@@ -1,3 +1,5 @@
+import { lookThrough } from './telescope.js';
+import { createExplorer } from './explore.js';
 import { content } from './content.js';
 import { hallway, exhibits } from './scene-map.js';
 import { parseRoute, pathFor } from './routes.js';
@@ -10,16 +12,24 @@ const layers = [$('scene-a'), $('scene-b')];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const navDialog = $('nav-dialog');
 const portrait = matchMedia('(max-aspect-ratio: 1/1) and (orientation: portrait)');
+const explorer = createExplorer(window, motion, portrait);
+const sky = $('sky');
+const telescope = {
+  item:'telescope', label:'The Telescope', subtitle:'LOOK THROUGH THE LENS',
+  anchor:[.797,.475], points:[[.68,.48],[.90,.30],[.92,.34],[.84,.43],[.88,.72],[.72,.71],[.77,.49],[.68,.53]]
+};
+const features = room => room === 'gate' ? [] : room === 'hall' ? hallway :
+  room === 'observatory' ? [...exhibits[room], telescope] : exhibits[room];
 const imageCache = new Map();
 const session = Math.random().toString(36).slice(2);
 let currentRoom = null, layerIndex = 0, routeVersion = 0, routedHash = null, activeDetail = null;
 let gateOpening = false, nextOrigin = null;
 let usingKeyboard = false, guideAfterClose = null, directoryOpener = null;
 const title = room => room === 'gate' ? 'At the threshold' : room === 'hall' ? 'The Hall' : content.rooms[room].title;
-const wait = ms => new Promise(resolve => setTimeout(resolve, motion.matches ? 0 : ms));
+const wait = ms => new Promise(resolve => setTimeout(resolve, explorer.reduced() ? 0 : ms));
 const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 function asset(room) {
-  const small = innerWidth <= 700;
+  const small = innerWidth <= 700 && (room === 'gate' || !portrait.matches || !mayPreload());
   const name = {door:'gate-v2',hall:'hall-map-v2'}[room] || room;
   return '/castle/assets/' + (room === 'gate' ? (small?'twilight-small':'twilight') : name+(small?'-768':'-1536')) + '.webp';
 }
@@ -49,7 +59,7 @@ function loading(message, retry) {
 }
 function go(room,detail,origin) {
   const hash = pathFor(room,detail);
-  nextOrigin = origin || null;
+  nextOrigin = room !== currentRoom ? origin : null;
   if (location.hash !== hash) history.pushState({castle:true, session, type:detail?'exhibit':'room', parentHash:location.hash || '#gate'},'',hash);
   route();
 }
@@ -59,8 +69,8 @@ function spatialButton(point,room) {
   const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs)-x, h = Math.max(...ys)-y;
   const local = point.points.map(p=>[(p[0]-x)/w*100,(p[1]-y)/h*100]);
   button.className = 'spatial-region';
-  button.type = 'button'; button.dataset.target = point.detail || point.room;
-  button.setAttribute('aria-label',(point.detail?'Open ':'Enter ')+point.label);
+  button.type = 'button'; button.dataset.target = point.detail || point.room || point.item;
+  button.setAttribute('aria-label',(point.detail?'Open ':point.item?'Use ':'Enter ')+point.label);
   button.style.cssText = `left:${x*100}%;top:${y*100}%;width:${w*100}%;height:${h*100}%`;
   // Keep the full architectural hit area. Only the light is clipped to the object.
   const light = document.createElement('span');
@@ -69,23 +79,20 @@ function spatialButton(point,room) {
   const marker = document.createElement('span');
   marker.className = 'region-marker'; marker.setAttribute('aria-hidden','true');
   marker.style.left = ((point.anchor[0]-x)/w*100)+'%'; marker.style.top = ((point.anchor[1]-y)/h*100)+'%';
-  marker.innerHTML = '<svg class="icon"><use href="#pin"/></svg><span class="region-label"></span>';
-  const label = marker.lastElementChild;
-  label.textContent = point.label.replace(/^The /,'');
-  if(point.room) {
-    const sub = document.createElement('small');
-    sub.textContent = point.subtitle; label.append(sub);
-  }
+  marker.innerHTML = '<svg class="icon"><use href="#pin"/></svg>';
   button.append(light,marker);
   button.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse') prewarm(point.room); });
   button.addEventListener('focus',()=>{ if(usingKeyboard) prewarm(point.room); });
-  button.addEventListener('click',()=>go(point.room || room,point.detail,point.anchor));
+  button.addEventListener('click',()=>{
+    if(point.item) lookThrough(sky, explorer.reduced);
+    else go(point.room || room,point.detail,point.anchor);
+  });
   return button;
 }
 
 function buildDirectory(room) {
   const list = $('destinations');
-  list.replaceChildren();
+  list.replaceChildren(); list.hidden = room === 'gate';
   if(room === 'gate') return;
   const points = room === 'hall' ? hallway : content.rooms[room].entries.map(id=>({
     detail:id, label:content.details[id].title
@@ -103,23 +110,12 @@ function buildDirectory(room) {
     a.addEventListener('click',e=>{
       if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      if(point.detail) directoryOpener = a;
+      if(point.detail) directoryOpener = $('menu-control');
       go(point.room || room, point.detail, point.anchor);
     });
     list.append(a);
   }
   list.scrollTop = 0;
-}
-
-function addMotes(world,room) {
-  const dust = document.createElement('div');
-  dust.className = 'motes'; dust.setAttribute('aria-hidden','true');
-  for(let i=0;i<(room==='gate'?36:16);i++) {
-    const fleck = document.createElement('i');
-    fleck.style.cssText = `left:${(i*37.91)%99}%;top:${10+(i*17.41)%89}%;animation-delay:-${i*1.3}s;animation-duration:${7+i%8}s`;
-    dust.append(fleck);
-  }
-  world.append(dust);
 }
 
 function doorAngles(gate,progress) {
@@ -129,10 +125,11 @@ function doorAngles(gate,progress) {
 function makeGate(world) {
   const hit = document.createElement('button');
   hit.className = 'gate-hit'; hit.setAttribute('aria-label','Push open the castle doors');
-  hit.title = 'Click or drag to enter';
+  hit.dataset.target = 'door';
   const cat = document.createElement('button');
   cat.className = 'cat'; cat.setAttribute('aria-label','Meet JiJi');
   cat.addEventListener('click',()=>go('workshop','jiji',[.945,.73]));
+  cat.dataset.target = 'jiji';
   world.append(hit,cat);
 
   const doorway = document.createElement('div');
@@ -150,7 +147,7 @@ function makeGate(world) {
     if(gateOpening || !e.isPrimary || e.button !== 0) return;
     start = {x:e.clientX,y:e.clientY}; progress = 0; suppressClick = false;
     hit.setPointerCapture(e.pointerId);
-    if(!motion.matches && mayPreload()) prepareDoor(doorway);
+    if(!explorer.reduced() && mayPreload()) prepareDoor(doorway);
     if(mayPreload()) loadImage('hall').then(img=>{
       gate.querySelector('.gate-interior').style.backgroundImage = `url("${img.src}")`;
     }).catch(()=>{});
@@ -161,7 +158,7 @@ function makeGate(world) {
     progress = Math.min(.85,distance/Math.min(stage.clientWidth*.35,220));
     if(distance > 6) {
       suppressClick = true;
-      if(!motion.matches) {
+      if(!explorer.reduced()) {
         doorway.classList.add('is-dragging'); app.classList.add('is-dragging');
         doorAngles(gate,progress);
       }
@@ -197,7 +194,8 @@ async function openGate() {
   gateOpening = true;
   const request = routeVersion;
   app.classList.add('is-opening');
-  if(!motion.matches && mayPreload()) prepareDoor(doorway);
+  explorer.chime('door');
+  if(!explorer.reduced() && mayPreload()) prepareDoor(doorway);
   const timer = setTimeout(()=>{ if(request === routeVersion) loading('Preparing the hall…'); },400);
   let image;
   try { image = await loadImage('hall'); }
@@ -208,16 +206,17 @@ async function openGate() {
   } finally { clearTimeout(timer); }
   if(request !== routeVersion || currentRoom !== 'gate') return;
   loading();
-  if(!motion.matches && mayPreload()) {
+  if(!explorer.reduced() && mayPreload()) {
     gate.querySelector('.gate-interior').style.backgroundImage = `url("${image.src}")`;
-    if(!dragged) await wait(260);
+    if(!dragged) await wait(460);
     if(request !== routeVersion) return;
     if(doorway.classList.contains('ready')) {
       doorway.classList.add('is-opening');
       doorway.classList.remove('is-dragging');
-      await wait(dragged ? 0 : 180);
+      await wait(dragged ? 0 : 260);
+      if(request !== routeVersion) return;
       doorAngles(gate,1);
-      await wait(580);
+      await wait(680);
     }
   }
   if(request === routeVersion && currentRoom === 'gate') go('hall',null,[.5,.54]);
@@ -231,9 +230,8 @@ function buildScene(layer,room,image) {
   const img = document.createElement('img'); img.className = 'scene-art';
   img.src = image.src; img.alt = ''; img.draggable = false;
   world.append(img); layer.append(ambient,world);
-  addMotes(world,room);
   if(room === 'gate') makeGate(world);
-  else (room === 'hall'?hallway:exhibits[room]).forEach(point=>world.append(spatialButton(point,room)));
+  else features(room).forEach(point=>world.append(spatialButton(point,room)));
   layoutWorld(layer);
 }
 function place(el,width,height,left,top) {
@@ -252,16 +250,10 @@ function layoutWorld(layer) {
     const door = layer.querySelector('.threshold');
     place(door,1536*scale,1024*scale,(w-1536*scale)/2,(h-1024*scale)/2);
   } else {
-    // The entire set of object anchors fits within this rectangle, even after rotation.
-    const mobile = portrait.matches;
-    const top = mobile ? Math.max(105,Math.min(h*.19,190)) : 0;
-    const directoryHeight = h < 660 ? 155 : h < 790 ? 181 : 246;
-    const dw = mobile ? Math.min(w,Math.max(320,(h-top-directoryHeight-84)*1.5)) : Math.min(w,h*1.75);
-    const dh = dw/1.5;
-    const y = mobile ? top : (h-dh)*.5;
-    place(world,dw,dh,(w-dw)/2,y);
-    layer.style.setProperty('--scene-bottom',(y+dh)+'px');
-    if(layer.classList.contains('is-visible')) app.style.setProperty('--scene-bottom',(y+dh)+'px');
+    // Portrait is a window on the room. The camera can turn to every object.
+    const dh = portrait.matches ? h : Math.min(w/1.5, h*1.26);
+    const dw = dh * 1.5;
+    place(world,dw,dh,(w-dw)/2,(h-dh)/2);
   }
   const img = world.querySelector('img');
   if(img.src && !img.src.endsWith(asset(layer.dataset.scene))) {
@@ -278,10 +270,10 @@ function updateHud(room) {
   $('room-ui').hidden = gate;
   $('scene-title').textContent = title(room) + ' — Cody Jiang’s castle';
   $('scene-location').textContent = title(room);
-  $('room-subtitle').textContent = gate ? '' : room === 'hall' ? 'Choose a room to explore.' : content.rooms[room].subtitle;
+  $('room-subtitle').textContent = gate ? '' : room === 'hall' ? 'Click a doorway or use W A S D to explore.' : content.rooms[room].subtitle;
   $('return-hall').hidden = gate || room === 'hall'; $('map-control').hidden = gate; $('room-guide').hidden = !content.rooms[room];
   $('skip-entrance').hidden = !gate;
-  app.style.setProperty('--scene-bottom',layers[layerIndex].style.getPropertyValue('--scene-bottom'));
+  explorer.enter(layers[layerIndex].querySelector('.world'), room, features(room));
   buildDirectory(room);
   document.title = gate ? 'Cody Jiang — A Castle of Small Worlds' : title(room) + ' — Cody Jiang';
   $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Inside the hall. Gallery on the left, study at the back left, observatory up the central stairs, workshop on the right.' : 'Entered '+title(room)+'. '+content.rooms[room].subtitle;
@@ -315,22 +307,26 @@ async function changeRoom(room,version) {
   const old = layers[layerIndex], next = layers[1-layerIndex];
   next.className = 'scene-layer is-arriving'; next.inert = true; buildScene(next,room,image);
   const oldWorld = old.querySelector('.world');
-  if(oldWorld) oldWorld.style.transformOrigin = nextOrigin ? nextOrigin.map(n=>n*100+'%').join(' ') : '50% 50%';
+  if(oldWorld && nextOrigin && previous!=='gate') {
+    const box = oldWorld.getBoundingClientRect();
+    old.style.setProperty('--portal', (box.x+box.width*nextOrigin[0])+'px '+(box.y+box.height*nextOrigin[1])+'px');
+  } else old.style.setProperty('--portal','50% 50%');
   nextOrigin = null;
   await frame(); if(version !== routeVersion) return false;
   old.className = 'scene-layer is-leaving'; old.inert = true;
   next.className = 'scene-layer is-visible'; next.inert = false;
   layerIndex = 1-layerIndex; currentRoom = room; updateHud(room);
   if(previous) {
+    explorer.chime('arrive');
     const target = room === 'hall' && content.rooms[previous] ? previous : null;
-    const focus = usingKeyboard ? target ? next.querySelector(`[data-target="${target}"]`) : next.querySelector('button') : $('scene-title');
+    const focus = usingKeyboard ? target ? next.querySelector(`[data-target="${target}"]`) : next.querySelector('.is-aimed') || next.querySelector('button') : $('scene-title');
     focus?.focus({preventScroll:true});
   }
-  await wait(previous?660:0); if(version !== routeVersion) return false;
+  await wait(previous?720:0); if(version !== routeVersion) return false;
   old.replaceChildren(); old.className = 'scene-layer';
   if(room === 'gate' && mayPreload()) {
     const idle = window.requestIdleCallback || (callback=>setTimeout(callback,1000));
-    idle(()=>{ if(currentRoom === 'gate') { prewarm('hall'); if(!motion.matches) prewarm('door'); } },{timeout:2000});
+    idle(()=>{ if(currentRoom === 'gate') { prewarm('hall'); if(!explorer.reduced()) prewarm('door'); } },{timeout:2000});
   }
   return true;
 }
@@ -350,15 +346,14 @@ function renderDetail(id) {
     links.append(a);
   });
   $('detail-location').textContent = title(currentRoom); $('share-status').textContent = '';
-  if(!detailDialog.open) detailDialog.showModal();
+  if(!detailDialog.open) { detailDialog.showModal(); explorer.chime('page'); }
   $('detail-body').scrollTop = 0;
 }
 function restoreFocus(id) {
-  const link = $('destinations').querySelector(`a[href="${pathFor(currentRoom,id)}"]`);
   const opener = directoryOpener;
   directoryOpener = null;
-  if (link && portrait.matches && link === opener) {
-    link.focus({preventScroll:true});
+  if (opener) {
+    opener.focus({preventScroll:true});
     return;
   }
   const button = layers[layerIndex].querySelector(`[data-target="${id}"]`) || $('room-guide');
@@ -381,8 +376,9 @@ async function route() {
   }
   if(location.hash && location.hash !== hash) history.replaceState({castle:true,type:detail?'exhibit':'room'},'',hash);
   routedHash = location.hash;
+  if(sky.open) sky.close();
   if(navDialog.open) navDialog.close();
-  document.querySelectorAll('#primary a,#mobile-nav a').forEach(a=>{
+  document.querySelectorAll('#mobile-nav a').forEach(a=>{
     const match = a.getAttribute('href') === (room === 'study' ? (detail==='contact'?'#study/contact':'#study/about') : pathFor(room));
     if(match) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
   });
@@ -416,7 +412,6 @@ $('browse-room').addEventListener('click',()=>{
   guideAfterClose = currentRoom;
   closeDetail();
 });
-for(const a of $('primary').querySelectorAll('a')) $('mobile-nav').append(a.cloneNode(true));
 $('menu-control').addEventListener('click',()=>navDialog.showModal());
 $('close-nav').addEventListener('click',()=>navDialog.close());
 $('mobile-nav').addEventListener('click',e=>{ if(e.target.closest('a')) navDialog.close(); });
@@ -444,10 +439,10 @@ $('share-exhibit').addEventListener('click',async()=>{
 });
 document.addEventListener('keydown',e=>{
   usingKeyboard = true;
-  if(e.key === 'Escape' && !detailDialog.open && !mapDialog.open && !guideDialog.open && !navDialog.open && content.rooms[currentRoom]) { e.preventDefault(); go('hall'); }
+  if(e.key === 'Escape' && !sky.open && !detailDialog.open && !mapDialog.open && !guideDialog.open && !navDialog.open && content.rooms[currentRoom]) { e.preventDefault(); go('hall'); }
 });
 document.addEventListener('pointerdown',()=>{ usingKeyboard = false; },{passive:true});
 const historyChange = () => { if(location.hash !== routedHash) route(); };
 window.addEventListener('popstate',historyChange); window.addEventListener('hashchange',historyChange);
-window.addEventListener('resize',()=>layers.forEach(layoutWorld));
+window.addEventListener('resize',()=>{ layers.forEach(layoutWorld); explorer.resize(); });
 route();

@@ -31,6 +31,9 @@ npm.cmd run test:browser
 | --- | --- |
 | `index.html` | 沉浸式入口、对话框、SEO 和分享信息 |
 | `castle/app.js` | 门、场景切换、导航、历史、焦点、加载与重试 |
+| `castle/explore.js` | 镜头、触摸和键盘操作、动态效果偏好 |
+| `castle/light.js` | 六处场景的光照、轨道、粒子和罗盘指引 |
+| `castle/telescope.js` | 可拖动的 JiJi 星图 |
 | `castle/routes.js` | 深链接和旧锚点迁移 |
 | `castle/scene-map.js` | 原型的建筑与物件多边形区域，坐标以 1536×1024 为基准 |
 | `castle/content.js` | 房间、事实描述、媒体、Demo / Code / PDF 链接和待补素材 |
@@ -43,7 +46,11 @@ npm.cmd run test:browser
 | `design-reference/cody-castle-prototype/` | 原始认可原型，保留为设计参考，不作为发布入口 |
 | `scripts/` | 本地服务、内容生成、图片优化、检查、真实项目与审阅截图采集 |
 
-月夜城堡首页可点击 Enter the Castle，或在城门上点击、拖动或按 Enter 和 Space。点击桥上的猫可以直达 JiJi。顶栏可直达项目、研究、介绍和联系页。右下角的环境音默认关闭，由 Web Audio 在本地生成。大厅左侧为 Gallery，左后为 Study，中间楼梯通往 Observatory，右侧为 Workshop。点击房间物件打开展品；Room guide 提供该房间全部条目，竖屏下还可直接在插画下方的目录中选择。罗盘地图和 Index 是辅助入口。Escape 关闭展品/地图；房间内再按 Escape 返回大厅。所有对话框使用原生 `dialog`，关闭展品后恢复焦点。
+点击城门或拖开门扇即可进入。桥上的猫可以直达 JiJi 的介绍。大厅左侧是 Gallery，左后是 Study，中间楼梯通往 Observatory，右侧是 Workshop。点场景里的光点或物件即可互动。观星台的望远镜里有一张可拖动的星图。
+
+- 桌面端用 A / D 转向，W / S 靠近和后退，E 互动，M 打开地图。方向键也能控制视角。Esc 关闭展品、星图和地图，房间内再按 Esc 回到大厅。
+- 竖屏横滑或点击左右箭头转向，点击发光的物件或下方标题进入。右上角菜单可直接选择页面和当前房间的条目。Room guide 提供完整展品目录。Index 直达简明内容页。
+- 右下角的星光图标切换动效并在本机记住选择。系统开启减少动态效果时自动停用动画，仍可转向和访问星图。光效会在页面隐藏或对话框打开时暂停。默认静音，开启后由 Web Audio 合成环境音和操作声。
 
 保留原型的 Gallery 路由 `#great-hall`。可分享的展品链接例如 `/#observatory/jepa`、`/#workshop/games`、`/#study/cv`。直接访问会恢复房间和展品。旧 `#experience` → `#study/experience`，`#projects` → `#great-hall`，其余旧 About / Resume / Contact / Album 锚点也有对应迁移。
 

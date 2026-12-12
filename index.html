@@ -44,7 +44,9 @@
     <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
-    <symbol id="menu" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M2 8h20M7 16h15"/></symbol>
+    <symbol id="glints" viewBox="0 0 24 24"><path d="M10 2q.9 9.5 8 11-7.1 1-8 9-1-8-8-9 7-1.5 8-11ZM18 1v7m-3.5-3.5h7M20 16v5m-2.5-2.5h5"/></symbol>
+    <symbol id="turn" viewBox="0 0 46 20"><path d="m35 3 8 7-8 7M1 10h41"/><path d="m23 7 3 3-3 3-3-3Z" fill="currentColor"/></symbol>
     <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1" stroke-width="2"/></symbol>
   </svg>
   <button class="skip-link" id="skip-entrance">Go straight to the hall</button>
@@ -57,13 +59,6 @@
       <div class="vignette" aria-hidden="true"></div>
       <header class="scene-hud">
         <a class="brand" href="#gate" aria-label="Cody Jiang home"><img src="/castle/assets/crest.svg" width="56" height="64" alt="">Cody Jiang</a>
-        <nav id="primary" aria-label="Main">
-          <a href="#gate">Home</a>
-          <a href="#great-hall">Projects</a>
-          <a href="#observatory">Research</a>
-          <a href="#study/about">About</a>
-          <a href="#study/contact">Contact</a>
-        </nav>
         <div class="hud-actions">
           <a class="index-control" href="/read.html"><svg class="icon"><use href="#book"/></svg>Index</a>
           <button id="menu-control" aria-label="Open navigation" aria-haspopup="dialog"><svg class="icon"><use href="#menu"/></svg></button>
@@ -73,7 +68,7 @@
         <div class="kicker" aria-hidden="true"><span class="flourish"></span>Interactive portfolio</div>
         <h2 id="welcome-title">A Castle <em>of</em><br>Small Worlds</h2>
         <p>I’m Cody Jiang, a software engineer exploring machine learning, gameplay AI, and interactive worlds.</p>
-        <button class="enter" id="enter"><svg class="icon"><use href="#entrance"/></svg>Enter the Castle</button>
+        <button class="enter" id="enter"><svg class="icon"><use href="#pin"/></svg>Enter the Castle<svg class="icon course"><use href="#turn"/></svg></button>
       </section>
       <footer class="gate-footer" id="gate-footer">
         <div class="social">
@@ -84,26 +79,57 @@
           <a href="mailto:cody.jiang@nyu.edu" aria-label="Email Cody" title="Email Cody"><svg class="icon"><use href="#mail"/></svg></a>
         </div>
       </footer>
-      <button id="sound" class="sound" aria-pressed="false" aria-label="Ambient sound" hidden><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="sound-label">Sound off</span></button>
+      <div class="settings">
+        <button id="effects" aria-label="Visual effects" aria-pressed="true" title="Turn off visual effects" hidden><svg class="icon"><use href="#glints"/></svg></button>
+        <button id="sound" class="sound" aria-pressed="false" aria-label="Ambient sound" hidden><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="sound-label">Sound off</span></button>
+      </div>
       <section id="room-ui" class="room-ui" hidden aria-labelledby="scene-location">
         <div class="room-name">
           <h2 id="scene-location"></h2>
           <p id="room-subtitle"></p>
+          <p class="gesture" aria-hidden="true">Swipe to turn · Tap a light to enter</p>
         </div>
-        <div id="destinations" class="destinations"></div>
+        <div class="gaze" id="gaze" hidden>
+          <button id="turn-left" aria-label="Look left"><svg class="icon"><use href="#turn"/></svg></button>
+          <button id="inspect"><span id="gaze-label"></span><small id="gaze-action"></small></button>
+          <button id="turn-right" aria-label="Look right"><svg class="icon"><use href="#turn"/></svg></button>
+        </div>
         <div class="room-footer">
           <button id="return-hall" hidden><svg class="icon"><use href="#entrance"/></svg>Hall</button>
           <button id="map-control" aria-label="Open castle floor plan" hidden><svg class="icon"><use href="#compass"/></svg>Map</button>
-          <button id="room-guide" hidden><svg class="icon"><use href="#list"/></svg>Room guide</button>
+          <button id="room-guide" hidden><svg class="icon"><use href="#book"/></svg>Room guide</button>
         </div>
       </section>
       <div id="loading-status" class="loading-status" role="status" hidden><span class="loading-orbit" aria-hidden="true"></span><span id="loading-text"></span><button id="retry-load" hidden>Try again</button></div>
       <p id="scene-announcement" class="sr-only" aria-live="polite"></p>
     </main>
   </div>
+  <dialog id="sky" aria-label="The telescope">
+    <div class="eyepiece">
+      <canvas aria-hidden="true"></canvas>
+      <svg viewBox="0 0 600 600" aria-hidden="true">
+        <circle cx="300" cy="300" r="293"/><circle cx="300" cy="300" r="287" stroke-dasharray="1 9"/>
+        <path d="M300 8v25m0 534v25M8 300h25m534 0h25M300 282v12m0 12v12M282 300h12m12 0h12"/>
+      </svg>
+    </div>
+    <h2>JiJi in the stars</h2>
+    <p>Drag to look around · Tap to return</p>
+    <button id="lower-scope" aria-label="Return to the observatory"><svg class="icon"><use href="#close"/></svg></button>
+  </dialog>
   <dialog id="nav-dialog" aria-label="Navigation">
     <button id="close-nav" class="close-dialog" aria-label="Close navigation"><svg class="icon"><use href="#close"/></svg></button>
-    <p class="detail-eyebrow">Cody Jiang</p><nav aria-label="Mobile" id="mobile-nav"></nav>
+    <p class="detail-eyebrow">Cody Jiang</p><nav id="mobile-nav" aria-label="Main">
+          <a href="#gate">Home</a>
+          <a href="#great-hall">Projects</a>
+          <a href="#observatory">Research</a>
+          <a href="#study/about">About</a>
+          <a href="#study/contact">Contact</a>
+        </nav>
+    <div id="destinations" class="destinations" hidden></div>
+    <div class="controls-note"><p class="detail-eyebrow">Exploration</p>
+      <p class="keys">A / D to turn, W to step closer, S to step back. Press E to interact and M to open the map inside.</p>
+      <p class="touch">Swipe across a room to turn. Tap a glimmer to explore.</p>
+    </div>
   </dialog>
   <dialog id="map-dialog" class="map-dialog" aria-labelledby="map-title">
     <button id="close-map" class="close-dialog" aria-label="Close floor plan"><svg class="icon"><use href="#close"/></svg></button>

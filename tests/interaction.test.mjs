@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
+import { lookThrough } from '../castle/telescope.js';
+import { createExplorer } from '../castle/explore.js';
 import { content } from '../castle/content.js';
 import { hallway, exhibits } from '../castle/scene-map.js';
 import { parseRoute, pathFor } from '../castle/routes.js';
@@ -16,11 +18,29 @@ async function waitForRoom(app,room) {
   for(let i=0;i<30 && app.$('app').dataset.room!==room;i++) await delay();
   assert.equal(app.$('app').dataset.room,room);
 }
-async function setup(hash='', {mobile=false,reduced=false,failRoom=null,saveData=true}={}) {
+async function setup(hash='', {mobile=false,reduced=false,failRoom=null,saveData=true,animation=false}={}) {
   const win = new Window({url:'https://castle.test/'+hash});
   win.document.write(shell.replace(/<script[^>]*>.*?<\/script>/gs,''));
   const stage = win.document.getElementById('stage');
   Object.defineProperties(stage,{clientWidth:{get:()=>mobile?390:1440},clientHeight:{get:()=>mobile?844:900}});
+  const frames=new Map();
+  let frameId=0, strokes=0;
+  if(animation) {
+    win.requestAnimationFrame=cb=>{frames.set(++frameId,cb);return frameId;};
+    win.cancelAnimationFrame=id=>frames.delete(id);
+    const draw=(...args)=>{assert.ok(args.filter(n=>typeof n==='number').every(Number.isFinite));strokes++;};
+    win.HTMLCanvasElement.prototype.getContext=()=>({
+      createRadialGradient:()=>({addColorStop(){}}),fillRect:draw,drawImage:draw,beginPath:draw,moveTo:draw,
+      lineTo:draw,stroke:draw,arc:draw,ellipse:draw,clearRect:draw,fill:draw,save:draw,restore:draw,
+      closePath:draw,setTransform:draw,transform:draw
+    });
+  }
+  function drawFrame(time) {
+    strokes=0;
+    const tick=[...frames.values()]; frames.clear();
+    for(const fn of tick) fn(time);
+    return strokes;
+  }
   const requests = [];
   let failed = !!failRoom;
   class Image {
@@ -45,7 +65,7 @@ async function setup(hash='', {mobile=false,reduced=false,failRoom=null,saveData
     dialog.showModal = () => { dialog._opener=win.document.activeElement; dialog.open = true; dialog.querySelector('button')?.focus(); };
     dialog.close = () => { dialog.open=false; dialog._opener?.focus(); dialog.dispatchEvent(new win.Event('close')); };
   }
-  const context = {document:win.document,window:win,location:win.location,history,Image,content,hallway,exhibits,parseRoute,pathFor,
+  const context = {document:win.document,window:win,location:win.location,history,Image,createExplorer,lookThrough,content,hallway,exhibits,parseRoute,pathFor,
     navigator:{connection:{saveData}},innerWidth:mobile?390:1440,
     matchMedia:query=>({matches:query.includes('reduced-motion')?reduced:query.includes('hover')?mobile:query.includes('portrait')?mobile:false}),
     requestAnimationFrame:cb=>queueMicrotask(cb),
@@ -56,7 +76,7 @@ async function setup(hash='', {mobile=false,reduced=false,failRoom=null,saveData
   await delay();
   const $ = id=>win.document.getElementById(id);
   const click = async selector=>{ const element=win.document.querySelector(selector); assert.ok(element,selector); element.click(); await delay(); };
-  return {win,$,history,requests,click,recover:()=>{failed=false;},dispose:()=>win.happyDOM.abort()};
+  return {win,$,history,requests,click,frames,drawFrame,recover:()=>{failed=false;},dispose:()=>win.happyDOM.abort()};
 }
 for(const mobile of [false,true]) {
   test(`${mobile?'portrait':'desktop'}: gate, room, exhibit, history, and keyboard escape`,async()=>{
@@ -134,13 +154,14 @@ test('a failed hall can be retried from the entrance',async()=>{
 
 test('portrait directory lists every project and restores its opener',async()=>{
   const app = await setup('#great-hall',{mobile:true});
+  await app.click('#menu-control');
   const links = app.$('destinations').querySelectorAll('a');
   assert.equal(links.length,content.rooms['great-hall'].entries.length);
   const last = links[links.length-1];
   await app.click('#destinations a[href="#great-hall/web"]');
   assert.equal(app.$('detail-title').textContent,'Web & Interactive Studies');
   await app.click('#close-detail');
-  assert.equal(app.win.document.activeElement,last);
+  assert.equal(app.win.document.activeElement,app.$('menu-control'));
   assert.equal(app.win.location.hash,'#great-hall');
   await app.dispose();
 });
@@ -166,5 +187,93 @@ test('reduced motion skips the entrance close-up',async()=>{
   await app.click('#enter');
   await waitForRoom(app,'hall');
   assert.equal(app.requests.some(src=>src.includes('gate-v2')),false);
+  await app.dispose();
+});
+
+function key(app,key) {
+  app.win.document.dispatchEvent(new app.win.KeyboardEvent('keydown',{key,cancelable:true}));
+}
+
+test('turning changes the keyboard target, E enters it, and the map owns its keys',async()=>{
+  const app=await setup('#hall',{reduced:true});
+  key(app,'a');
+  assert.equal(app.$('gaze-label').textContent,'The Study');
+  key(app,'d');
+  assert.equal(app.$('gaze-label').textContent,'The Observatory');
+  assert.equal(app.win.document.activeElement.dataset.target,'observatory');
+  key(app,'m');
+  assert.ok(app.$('map-dialog').open);
+  key(app,'a'); key(app,'e');
+  assert.equal(app.$('gaze-label').textContent,'The Observatory');
+  assert.equal(app.win.location.hash,'#hall');
+  await app.click('#close-map');
+  key(app,'e');
+  await waitForRoom(app,'observatory');
+  await app.dispose();
+});
+
+test('portrait turns reach every doorway without navigating until activation',async()=>{
+  const app=await setup('#hall',{mobile:true,reduced:true});
+  await app.click('#turn-left');
+  await app.click('#turn-left');
+  assert.equal(app.$('turn-left').disabled,true);
+  const seen = [];
+  for(const point of hallway) {
+    seen.push(app.$('gaze-label').textContent);
+    if(!app.$('turn-right').disabled) await app.click('#turn-right');
+  }
+  assert.deepEqual(seen,hallway.map(point=>point.label));
+  assert.equal(app.win.location.hash,'#hall');
+  await app.click('#inspect');
+  await waitForRoom(app,'workshop');
+  await app.dispose();
+});
+
+test('the telescope opens in place and returns to the same room',async()=>{
+  const app=await setup('#observatory',{mobile:true});
+  await app.click('#turn-right');
+  assert.equal(app.$('gaze-label').textContent,'The Telescope');
+  await app.click('#inspect');
+  assert.equal(app.$('sky').open,true);
+  key(app,'ArrowLeft');
+  assert.equal(app.$('gaze-label').textContent,'The Telescope');
+  await app.click('#lower-scope');
+  assert.equal(app.$('sky').open,false);
+  assert.equal(app.win.location.hash,'#observatory');
+  await app.dispose();
+});
+
+test('motion preference survives navigation and skips the close-up',async()=>{
+  const app=await setup('',{saveData:true});
+  await app.click('#effects');
+  assert.equal(app.win.localStorage.getItem('castle.motion'),'off');
+  assert.equal(app.win.document.documentElement.dataset.motion,'off');
+  await app.click('#enter');
+  await waitForRoom(app,'hall');
+  assert.equal(app.$('effects').getAttribute('aria-pressed'),'false');
+  await app.click('#effects');
+  assert.equal(app.win.document.documentElement.dataset.motion,'on');
+  await app.dispose();
+});
+
+test('all six scenes render finite coordinates with one frame loop, and pause behind dialogs',async()=>{
+  const app=await setup('',{animation:true});
+  let clock=1500;
+  function paint() {
+    assert.equal(app.frames.size,1);
+    for(let i=0;i<4;i++) assert.ok(app.drawFrame(clock+=50)>150);
+  }
+  paint();
+  await app.click('#enter'); paint();
+  for(const {room} of hallway) {
+    await app.click(`.is-visible [data-target="${room}"]`); paint();
+    await app.click('#map-control');
+    assert.equal(app.frames.size,0);
+    await app.click('#close-map'); paint();
+    await app.click('#return-hall'); paint();
+  }
+  await app.click('#effects');
+  assert.equal(app.frames.size,0);
+  assert.equal(app.win.document.querySelectorAll('.illumination').length,0);
   await app.dispose();
 });

@@ -37,3 +37,52 @@ button.addEventListener('click',async()=>{
   } catch { button.hidden = true; }
 });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) setEnabled(false); });
+
+// Short transients share the existing opt-in output. A filtered noise burst
+// supplies the contact sound, two decaying tones supply the room resonance.
+let sample, lastStep = -1;
+function knock(at,frequency,end,length,level,attack=.007) {
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  osc.frequency.setValueAtTime(frequency,at);
+  osc.frequency.exponentialRampToValueAtTime(end,at+length);
+  gain.gain.setValueAtTime(0,at);
+  gain.gain.linearRampToValueAtTime(level,at+attack);
+  gain.gain.exponentialRampToValueAtTime(.0001,at+length);
+  osc.connect(gain).connect(output);
+  osc.start(at); osc.stop(at+length);
+}
+function rustle(at,cutoff,length,level) {
+  if(!sample) {
+    sample = audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
+    const channel = sample.getChannelData(0);
+    for(let i=0;i<channel.length;i++) channel[i] = Math.random()*2-1;
+  }
+  const src = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+  src.buffer=sample; filter.type='lowpass'; filter.frequency.value=cutoff;
+  gain.gain.setValueAtTime(0,at);
+  gain.gain.linearRampToValueAtTime(level,at+length*.16);
+  gain.gain.exponentialRampToValueAtTime(.0001,at+length);
+  src.connect(filter).connect(gain).connect(output);
+  src.start(at); src.stop(at+length);
+}
+document.addEventListener('castle:sound',({detail})=>{
+  if(!audio || document.hidden || button.getAttribute('aria-pressed')!=='true') return;
+  const t=audio.currentTime;
+  if(detail==='step' && t-lastStep>.14) {
+    lastStep=t;
+    rustle(t,1100,.22,.19);
+    knock(t,119,44,.25,.092);
+    knock(t+.084,85,45,.3,.043);
+  } else if(detail==='door') {
+    knock(t,158,58,.29,.12);
+    rustle(t+.08,520,.88,.25);
+    knock(t+.13,97,52,.95,.062,.18);
+    knock(t+.22,185,134,.7,.027,.12);
+  } else if(detail==='page') {
+    rustle(t,2400,.29,.05);
+    rustle(t+.09,1600,.32,.07);
+  } else if(detail==='arrive') {
+    knock(t,587.33,587.33,1.2,.027,.05);
+    knock(t+.15,880,880,1.65,.015,.04);
+  }
+});

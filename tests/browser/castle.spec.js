@@ -1,16 +1,27 @@
 import { test, expect } from '@playwright/test';
-import { hallway, exhibits } from '../../castle/scene-map.js';
+import { hallway } from '../../castle/scene-map.js';
 async function scene(page,room) {
   await expect(page.locator('#app')).toHaveAttribute('data-room',room);
   await expect(page.locator(`.is-visible[data-scene="${room}"]`)).toBeVisible();
   await expect(page.locator('.is-leaving')).toHaveCount(0);
 }
+// On portrait screens a turn is necessary to see the next part of the room.
+async function face(page,target) {
+  const area = page.locator('.is-visible .spatial-region');
+  const objects = await area.evaluateAll(els=>els.map(el=>el.dataset.target));
+  const selected = await page.locator('.is-visible .is-aimed').getAttribute('data-target');
+  const delta = objects.indexOf(target)-objects.indexOf(selected);
+  expect(objects).toContain(target);
+  for(let i=0;i<Math.abs(delta);i++) {
+    await page.getByRole('button',{name:delta<0?'Look left':'Look right'}).tap();
+  }
+  await expect(page.locator('.is-visible .is-aimed')).toHaveAttribute('data-target',target);
+}
 async function spatial(page,target,isMobile) {
-  const point = [...hallway,...Object.values(exhibits).flat()].find(p=>(p.room || p.detail) === target);
-  const world = page.locator('.scene-layer.is-visible .world');
-  const box = await world.boundingBox();
-  const x = box.x + box.width*point.anchor[0], y = box.y + box.height*point.anchor[1];
-  if(isMobile) await page.touchscreen.tap(x,y); else await page.mouse.click(x,y);
+  if(isMobile) await face(page,target);
+  const marker = page.locator(`.is-visible [data-target="${target}"] .region-marker`);
+  await expect(marker).toBeInViewport({ratio:.95});
+  if(isMobile) await marker.tap(); else await marker.click();
 }
 test('gate opens with click/tap; all entrances and objects work',async({page,isMobile},testInfo)=>{
   const errors=[]; page.on('pageerror',err=>errors.push(err.message));
@@ -77,18 +88,33 @@ test('blocked scene displays retry and recovers without changing URL',async({pag
   await scene(page,'observatory'); await expect(page.locator('#loading-status')).toBeHidden();
   await expect(page).toHaveURL(/#observatory$/);
 });
-test('scene destinations stay on screen and meet touch-size bounds',async({page})=>{
+test('each doorway can be brought into view and tapped',async({page,isMobile})=>{
   await page.goto('/#hall'); await scene(page,'hall');
-  const dimensions = await page.locator('.is-visible .spatial-region').evaluateAll(buttons=>buttons.map(button=>{
-    const r=button.getBoundingClientRect();
-    return {label:button.getAttribute('aria-label'),x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom,vw:innerWidth,vh:innerHeight};
-  }));
-  for(const d of dimensions) {
-    expect(d.x,d.label).toBeGreaterThanOrEqual(0); expect(d.right,d.label).toBeLessThanOrEqual(d.vw);
-    expect(d.y,d.label).toBeGreaterThanOrEqual(0); expect(d.bottom,d.label).toBeLessThanOrEqual(d.vh);
-    expect(d.w,d.label).toBeGreaterThanOrEqual(44); expect(d.h,d.label).toBeGreaterThanOrEqual(44);
+  for(const {room} of hallway) {
+    if(isMobile) await face(page,room);
+    const target=page.locator(`.is-visible [data-target="${room}"]`);
+    await expect(target.locator('.region-marker')).toBeInViewport({ratio:.95});
+    const box=await target.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+test('telescope has its own view and the effects toggle persists',async({page,isMobile})=>{
+  await page.goto('/#observatory'); await scene(page,'observatory');
+  await spatial(page,'telescope',isMobile);
+  await expect(page.getByRole('dialog',{name:'The telescope'})).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sky')).toBeHidden();
+  await scene(page,'observatory');
+  const effects=page.getByRole('button',{name:'Visual effects'});
+  await effects.click();
+  await page.reload(); await scene(page,'observatory');
+  await expect(effects).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('.illumination')).toHaveCount(0);
+  await effects.click();
+  await expect(page.locator('.illumination')).toHaveCount(1);
 });
 test('the concise portfolio works with JavaScript disabled',async({browser},testInfo)=>{
   const ctx=await browser.newContext({javaScriptEnabled:false,viewport:testInfo.project.use.viewport});
