@@ -12,7 +12,11 @@ import { renderMedia, stopMedia } from '../castle/media.js';
 const shell = await readFile(new URL('../index.html',import.meta.url),'utf8');
 const source = (await readFile(new URL('../castle/app.js',import.meta.url),'utf8')).replace(/^import .+;\n/gm,'');
 const delay = () => new Promise(resolve=>setTimeout(resolve,25));
-async function setup(hash='', {mobile=false,reduced=false,failRoom=null}={}) {
+async function waitForRoom(app,room) {
+  for(let i=0;i<30 && app.$('app').dataset.room!==room;i++) await delay();
+  assert.equal(app.$('app').dataset.room,room);
+}
+async function setup(hash='', {mobile=false,reduced=false,failRoom=null,saveData=true}={}) {
   const win = new Window({url:'https://castle.test/'+hash});
   win.document.write(shell.replace(/<script[^>]*>.*?<\/script>/gs,''));
   const stage = win.document.getElementById('stage');
@@ -42,7 +46,7 @@ async function setup(hash='', {mobile=false,reduced=false,failRoom=null}={}) {
     dialog.close = () => { dialog.open=false; dialog._opener?.focus(); dialog.dispatchEvent(new win.Event('close')); };
   }
   const context = {document:win.document,window:win,location:win.location,history,Image,content,hallway,exhibits,parseRoute,pathFor,
-    navigator:{connection:{saveData:true}},innerWidth:mobile?390:1440,
+    navigator:{connection:{saveData}},innerWidth:mobile?390:1440,
     matchMedia:query=>({matches:query.includes('reduced-motion')?reduced:query.includes('hover')?mobile:query.includes('portrait')?mobile:false}),
     requestAnimationFrame:cb=>queueMicrotask(cb),
     setTimeout:(cb,ms)=>setTimeout(cb,Math.min(ms,12)),clearTimeout,console};
@@ -59,7 +63,7 @@ for(const mobile of [false,true]) {
     const app=await setup('',{mobile});
     assert.equal(app.$('app').dataset.room,'gate');
     await app.click('.gate-hit');
-    assert.equal(app.$('app').dataset.room,'hall');
+    await waitForRoom(app,'hall');
     assert.equal(app.win.document.querySelectorAll('.is-visible .spatial-region').length,4);
     assert.ok(!app.requests.some(src=>src.includes('study-') || src.includes('workshop-')),'Rooms should not eagerly load');
     await app.click('.is-visible [data-target="study"]');
@@ -75,7 +79,7 @@ for(const mobile of [false,true]) {
     const cancel = new app.win.Event('cancel',{cancelable:true}); app.$('detail-dialog').dispatchEvent(cancel); await delay();
     assert.equal(app.$('detail-dialog').open,false);
     app.win.document.dispatchEvent(new app.win.KeyboardEvent('keydown',{key:'Escape'})); await delay();
-    assert.equal(app.$('app').dataset.room,'hall');
+    await waitForRoom(app,'hall');
     await app.dispose();
   });
 }
@@ -106,5 +110,61 @@ test('reduced motion supports entry and nonspatial room-guide exhibits',async()=
   assert.equal(app.$('detail-title').textContent,'Airline Ticket Booking System');
   await app.click('#close-detail');
   assert.equal(app.win.location.hash,'#great-hall');
+  await app.dispose();
+});
+
+test('the visible entrance works even when the door close-up fails',async()=>{
+  const app = await setup('',{failRoom:'gate-v2',saveData:false});
+  assert.ok(app.requests[0].endsWith('twilight.webp'));
+  await app.click('#enter');
+  await waitForRoom(app,'hall');
+  assert.ok(app.requests.some(src=>src.includes('gate-v2')));
+  assert.equal(app.$('loading-status').hidden,true);
+  await app.dispose();
+});
+
+test('a failed hall can be retried from the entrance',async()=>{
+  const app = await setup('',{failRoom:'hall-map-v2'});
+  await app.click('#enter');
+  assert.equal(app.$('retry-load').hidden,false);
+  app.recover(); await app.click('#retry-load');
+  await waitForRoom(app,'hall');
+  await app.dispose();
+});
+
+test('portrait directory lists every project and restores its opener',async()=>{
+  const app = await setup('#great-hall',{mobile:true});
+  const links = app.$('destinations').querySelectorAll('a');
+  assert.equal(links.length,content.rooms['great-hall'].entries.length);
+  const last = links[links.length-1];
+  await app.click('#destinations a[href="#great-hall/web"]');
+  assert.equal(app.$('detail-title').textContent,'Web & Interactive Studies');
+  await app.click('#close-detail');
+  assert.equal(app.win.document.activeElement,last);
+  assert.equal(app.win.location.hash,'#great-hall');
+  await app.dispose();
+});
+
+test('the bridge cat opens the workshop and the room guide stays usable',async()=>{
+  const app = await setup('',{mobile:true,reduced:true});
+  assert.ok(app.requests[0].endsWith('twilight-small.webp'));
+  await app.click('.cat');
+  assert.equal(app.win.location.hash,'#workshop/jiji');
+  assert.equal(app.$('detail-media').childElementCount,0);
+  assert.equal(app.$('detail-title').textContent,'Meet JiJi');
+  await app.click('#browse-room');
+  assert.equal(app.win.location.hash,'#workshop');
+  assert.equal(app.$('guide-dialog').open,true);
+  await app.click('#guide-links a[href="#workshop/games"]');
+  assert.equal(app.$('detail-dialog').open,true);
+  assert.equal(app.$('guide-dialog').open,false);
+  await app.dispose();
+});
+
+test('reduced motion skips the entrance close-up',async()=>{
+  const app = await setup('',{reduced:true});
+  await app.click('#enter');
+  await waitForRoom(app,'hall');
+  assert.equal(app.requests.some(src=>src.includes('gate-v2')),false);
   await app.dispose();
 });

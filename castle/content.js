@@ -55,11 +55,11 @@ export const content = {
     "abyssalpact": {
       "title": "Gameplay AI for AbyssalPact",
       "eyebrow": "SELECTED WORK / GAME AI",
-      "summary": "Enemy AI for a turn-based card game built with a Unity, C#, and XLua hybrid runtime.",
+      "summary": "I built enemy AI for a turn-based card game using Unity, C#, and XLua.",
       "sections": [
         {
           "heading": "The system",
-          "body": "My work covers the enemy AI architecture and its runtime behavior. Extensible AI tags and metadata provide a foundation for different enemy behaviors."
+          "body": "Tags and metadata define how each enemy behaves. The same turn logic can handle different enemies as their abilities change."
         },
         {
           "heading": "What I built",
@@ -114,7 +114,7 @@ export const content = {
     "steam": {
       "title": "Steam Review Radar",
       "eyebrow": "SELECTED WORK / DATA & SOFTWARE",
-      "summary": "Platform behavior and signal-quality analysis, built around Steam reviews and a large-scale data pipeline.",
+      "summary": "A data pipeline for studying Steam reviews and the signals they give about player behavior.",
       "sections": [
         {
           "heading": "The system",
@@ -178,7 +178,7 @@ export const content = {
         },
         {
           "heading": "Starting these archived builds",
-          "body": "Project 150: click the game and hold Space briefly to begin. The Contra-like game: click the game, press 1 or 2 to select a player mode, then hold Space briefly. These GameMaker builds read keyboard input on game frames."
+          "body": "Click inside Project 150 and hold Space briefly. In the arcade game, first click inside the game, press 1 or 2 to choose a mode, then hold Space to start."
         }
       ],
       "links": [
@@ -242,20 +242,26 @@ export const content = {
         {
           "type": "image",
           "src": "/castle/media/project-150.webp",
+          "width": 1100,
+          "height": 618,
           "alt": "Actual Project 150 browser build, captured locally.",
           "caption": "Project 150 · actual browser build"
         },
         {
           "type": "image",
           "src": "/castle/media/arcade.webp",
+          "width": 1100,
+          "height": 618,
           "alt": "Actual Contra-like arcade browser build, captured locally.",
           "caption": "Contra-like arcade · actual browser build"
         },
         {
           "type": "video",
           "src": "/castle/media/arcade-demo.webm",
+          "width": 1366,
+          "height": 768,
           "poster": "/castle/media/arcade.webp",
-          "caption": "Silent, unedited recording of the original Contra-like browser build: title menu and the opening single-player platform scene."
+          "caption": "The arcade game’s title menu and opening single-player scene. Silent gameplay recording."
         }
       ],
       "missing": [
@@ -266,19 +272,11 @@ export const content = {
     "craft": {
       "title": "The Miniature Bench",
       "eyebrow": "WORKSHOP / PAINTING & KITBASHING",
-      "summary": "Small worlds made by hand: miniature painting, kitbashing, and the details that make a model feel personal.",
+      "summary": "I paint and customize Warhammer miniatures. Small changes to a pose or a piece of armour can give a model a different personality.",
       "sections": [
         {
           "heading": "On the bench",
-          "body": "Warhammer miniatures are part of my creative life, from painting Ultramarines to modifying models and building terrain."
-        },
-        {
-          "heading": "The collection",
-          "body": "This space is intended for finished pieces, close-up details, and work in progress, with room to show how each model takes shape."
-        },
-        {
-          "heading": "About the imagery",
-          "body": "The castle and its rooms are concept illustrations, not project screenshots. Scene artwork is illustrative; the finished gallery will use photographs of my own miniatures."
+          "body": "I work on Ultramarines and the terrain around them. The workshop is an illustration inspired by that hobby."
         }
       ],
       "links": [],
@@ -299,12 +297,8 @@ export const content = {
       "summary": "JiJi is my black shorthair cat and studio companion.",
       "sections": [
         {
-          "heading": "A personal corner",
-          "body": "There is room in the castle for the life around the projects, too. This small corner belongs to JiJi."
-        },
-        {
-          "heading": "Back to the workshop",
-          "body": "The game projects and miniature bench are just a few steps away."
+          "heading": "Around the castle",
+          "body": "Look for his silhouette on the bridge, beside the study window, and on the workshop bench."
         }
       ],
       "links": [],
@@ -322,7 +316,7 @@ export const content = {
       "sections": [
         {
           "heading": "February 2026 edition",
-          "body": "This link opens the February 2026 edition of the CV hosted on my existing website."
+          "body": "The full CV and the shorter versions below are from February 2026."
         },
         {
           "heading": "Areas of focus",
@@ -367,15 +361,15 @@ export const content = {
     "about": {
       "title": "Cody Jiang",
       "eyebrow": "STUDY / ABOUT",
-      "summary": "Zhihong Jiang / 姜知泓. I work on ML systems, gameplay AI, and software people can use.",
+      "summary": "I’m Zhihong Jiang (姜知泓). I build tools for exploring data and AI systems for game characters.",
       "sections": [
         {
           "heading": "Background",
-          "body": "My existing portfolio lists an NYU M.S. in Computer Science (expected December 2026), following an NYU B.S. in Computer Science with minors in Applied Mathematics and Game Design (2021–2024). Current education and employment details are awaiting an update."
+          "body": "I earned my B.S. in Computer Science at NYU (2021–2024), with minors in applied mathematics and game design. I’m also pursuing an M.S. in Computer Science at NYU, with graduation expected in December 2026."
         },
         {
           "heading": "Away from the screen",
-          "body": "I paint and kitbash miniatures, build small worlds, and share my space with JiJi, my black shorthair cat."
+          "body": "I paint Ultramarines, build terrain, and give miniatures new poses and details. JiJi, my black cat, keeps me company."
         },
         {
           "heading": "Why a castle?",
@@ -396,8 +390,9 @@ export const content = {
         {
           "type": "image",
           "src": "/castle/media/portrait.webp",
-          "alt": "Portrait of Cody Jiang from the existing portfolio.",
-          "caption": "From the existing portfolio",
+          "width": 640,
+          "height": 640,
+          "alt": "Portrait of Cody Jiang",
           "fullSrc": "/MyPhotos/tx1.jpg"
         }
       ]
@@ -413,7 +408,7 @@ export const content = {
         },
         {
           "heading": "Elsewhere",
-          "body": "The concise portfolio collects my background and archived project links. My itch.io page is another entrance to my game projects."
+          "body": "Find my game projects on itch.io or browse the portfolio index for research and software projects."
         }
       ],
       "links": [
@@ -434,11 +429,11 @@ export const content = {
     "options": {
       "title": "NVIDIA Options Market Pipeline",
       "eyebrow": "GALLERY / DATA ENGINEERING",
-      "summary": "An options-market pipeline and visualization project listed in the existing portfolio.",
+      "summary": "A data pipeline for exploring and visualizing NVIDIA options activity.",
       "sections": [
         {
           "heading": "Tools",
-          "body": "Python, Pandas, D3.js, and ETL. Dataset dates, current availability, and project outcomes have not yet been supplied."
+          "body": "The pipeline uses Python and pandas to extract and transform market data for visualizations in D3.js."
         }
       ],
       "links": [],
@@ -484,7 +479,7 @@ export const content = {
     "web": {
       "title": "Web & Interactive Studies",
       "eyebrow": "GALLERY / COURSEWORK ARCHIVE",
-      "summary": "Web experiments and response sites from the original portfolio. The original addresses remain available.",
+      "summary": "A selection of interactive essays, small games, and visual experiments from my web development coursework.",
       "sections": [
         {
           "heading": "An archive of small experiments",
@@ -552,6 +547,8 @@ export const content = {
         {
           "type": "image",
           "src": "/castle/media/coffee.webp",
+          "width": 1100,
+          "height": 871,
           "alt": "The original CSS coffee cup rendered in a browser.",
           "caption": "CSS coffee cup · actual coursework page"
         }
@@ -560,19 +557,19 @@ export const content = {
     "experience": {
       "title": "Background & Experience",
       "eyebrow": "STUDY / ARCHIVE",
-      "summary": "Experience preserved from the existing portfolio. Current roles, dates, attribution, and results should be reviewed against an updated CV.",
+      "summary": "Selected work in software engineering, machine learning, and game development.",
       "sections": [
         {
           "heading": "Gameplay / AI Systems Developer · AbyssalPact",
-          "body": "Listed from April 2025 in the previous portfolio. Enemy-turn execution, scoring, target selection, summon placement, fallback handling, extensible AI tags, and runtime debugging in Unity, C#, and XLua. Current status awaits confirmation."
+          "body": "I built the enemy-turn pipeline in Unity, C#, and XLua, covering scoring, target selection, summon placement, and fallback behavior. I also worked on AI tags and runtime debugging."
         },
         {
           "heading": "NYU Deep Learning course · September–December 2024",
-          "body": "JEPA sequential prediction course project: recurrent image/action modeling, training workflow, representation regularization, and probe-based evaluation."
+          "body": "I built a recurrent model that uses images and actions to predict future latent states, then evaluated the representations with probes."
         },
         {
           "heading": "AI-powered interview simulation · October 2023–March 2024",
-          "body": "Engineering work on NLP and audio/video analysis for structured interview feedback, using Python, PyTorch, Transformers, Torchaudio, and SpaCy. Collaborator attribution awaits confirmation."
+          "body": "I worked on structured interview feedback using language, audio, and video analysis with Python, PyTorch, Transformers, Torchaudio, and spaCy."
         },
         {
           "heading": "Software Engineering Intern · June–August 2023",
@@ -580,7 +577,7 @@ export const content = {
         },
         {
           "heading": "CNN application in cancer diagnosis · June–August 2021",
-          "body": "The previous portfolio describes model training, inference integration, UI, and NLP support. Institutional attribution, publication details, and numerical results are awaiting supporting materials and are not asserted here."
+          "body": "I helped with model training, inference integration, the user interface, and natural language processing."
         }
       ],
       "links": [
@@ -590,7 +587,7 @@ export const content = {
           "kind": "PDF"
         },
         {
-          "label": "Preserved previous portfolio · historical claims",
+          "label": "Archived portfolio",
           "href": "/legacy/index.html#experience"
         }
       ]
@@ -598,36 +595,44 @@ export const content = {
     "album": {
       "title": "Off the Resume",
       "eyebrow": "STUDY / PHOTO ALBUM",
-      "summary": "A few photographs preserved from the existing portfolio.",
+      "summary": "A few moments from GDC, graduation, and daily life.",
       "sections": [],
       "links": [],
       "media": [
         {
           "type": "image",
           "src": "/castle/media/gdc.webp",
+          "width": 1000,
+          "height": 1346,
           "alt": "GDC photograph",
-          "caption": "From the existing portfolio · GDC photograph",
+          "caption": "GDC photograph",
           "fullSrc": "/MyPhotos/GDC1.JPG"
         },
         {
           "type": "image",
           "src": "/castle/media/graduation.webp",
+          "width": 1000,
+          "height": 1497,
           "alt": "Graduation photograph",
-          "caption": "From the existing portfolio · Graduation photograph",
+          "caption": "Graduation photograph",
           "fullSrc": "/MyPhotos/grad1.jpg"
         },
         {
           "type": "image",
           "src": "/castle/media/life-1.webp",
+          "width": 1000,
+          "height": 750,
           "alt": "Life photograph 1",
-          "caption": "From the existing portfolio · Life photograph 1",
+          "caption": "Life photograph 1",
           "fullSrc": "/MyPhotos/life1.jpg"
         },
         {
           "type": "image",
           "src": "/castle/media/life-2.webp",
+          "width": 1000,
+          "height": 750,
           "alt": "Life photograph 2",
-          "caption": "From the existing portfolio · Life photograph 2",
+          "caption": "Life photograph 2",
           "fullSrc": "/MyPhotos/life2.jpg"
         }
       ]

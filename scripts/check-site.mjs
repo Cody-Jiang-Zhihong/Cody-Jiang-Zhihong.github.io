@@ -31,11 +31,16 @@ async function local(href, page) {
     }
   } catch { failures.push(`Missing local resource ${href} in ${page}`); }
 }
-for(const page of ['index.html','read.html','legacy/index.html']) {
+for(const page of ['index.html','read.html','404.html','legacy/index.html']) {
   const html = await readFile(resolve(root,page),'utf8');
   const win = new Window(); win.document.write(html);
-  for(const el of win.document.querySelectorAll('[href],[src]')) await local(el.getAttribute('href') || el.getAttribute('src'),page);
-  if(page !== 'legacy/index.html') {
+  for(const el of win.document.querySelectorAll('[href],[src]')) {
+    const href = el.getAttribute('href') || el.getAttribute('src');
+    if(el.localName.toLowerCase() === 'use' && href?.startsWith('#')) {
+      if(!win.document.querySelector('symbol'+href)) failures.push(`Missing SVG symbol ${href} in ${page}`);
+    } else await local(href,page);
+  }
+  if(page === 'index.html' || page === 'read.html') {
     const ids = [...win.document.querySelectorAll('[id]')].map(el=>el.id);
     if(new Set(ids).size !== ids.length) failures.push(`Duplicate IDs in ${page}`);
     if(!win.document.querySelector('meta[name="description"]')) failures.push(`Missing description in ${page}`);
@@ -52,6 +57,11 @@ for(const [id,d] of Object.entries(content.details)) {
     for(const track of item.tracks || []) await local(track.src,'index.html');
   }
   if(!Object.values(content.rooms).some(room=>room.entries.includes(id))) failures.push(`Unreachable exhibit: ${id}`);
+}
+for(const image of ['twilight','twilight-small']) await local('/castle/assets/'+image+'.webp','index.html');
+for(const css of ['base','styles','read']) {
+  const source = await readFile(resolve(root,'castle/'+css+'.css'),'utf8');
+  for(const [,url] of source.matchAll(/url\(['"]?([^'"()]+)['"]?\)/g)) await local(url,'castle/'+css+'.css');
 }
 for(const name of ['gate-v2','hall-map-v2','great-hall','observatory','study','workshop']) {
   for(const width of [768,1536]) await local(`/castle/assets/${name}-${width}.webp`,'index.html');

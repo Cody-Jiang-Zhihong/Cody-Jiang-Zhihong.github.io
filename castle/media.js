@@ -3,15 +3,14 @@
 export function renderMedia(container, media = []) {
   container.replaceChildren();
   for (const item of media) {
+    if (item.type === 'pending' || item.pending) continue;
     const figure = document.createElement('figure');
-    if (item.type === 'pending' || item.pending) {
-      figure.className = 'media-placeholder';
-      figure.textContent = item.label || 'Actual project media to be added.';
-    } else if (item.type === 'image') {
+    if (item.type === 'image') {
       const link = document.createElement('a');
       link.href = item.fullSrc || item.src; link.target = '_blank'; link.rel = 'noopener';
       link.setAttribute('aria-label', 'Open full image: ' + item.alt);
       const img = document.createElement('img');
+      if(item.width && item.height) { img.width = item.width; img.height = item.height; }
       img.src = item.src; img.alt = item.alt; img.loading = 'lazy'; img.decoding = 'async';
       link.append(img); figure.append(link);
       const failed = () => {
@@ -23,6 +22,7 @@ export function renderMedia(container, media = []) {
       img.addEventListener('error', failed);
     } else if (item.type === 'video') {
       const video = document.createElement('video');
+      if(item.width && item.height) { video.width = item.width; video.height = item.height; }
       video.controls = true; video.playsInline = true; video.preload = 'none';
       if (item.poster) video.poster = item.poster;
       video.src = item.src;

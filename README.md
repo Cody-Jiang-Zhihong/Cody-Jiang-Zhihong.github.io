@@ -35,23 +35,25 @@ npm.cmd run test:browser
 | `castle/scene-map.js` | 原型的建筑与物件多边形区域，坐标以 1536×1024 为基准 |
 | `castle/content.js` | 房间、事实描述、媒体、Demo / Code / PDF 链接和待补素材 |
 | `castle/media.js` | 真实图片、视频、占位和媒体失败重试 |
-| `castle/styles.css` | 场景、响应式构图和减少动态效果 |
+| `castle/base.css`、`castle/styles.css` | 共享排版、场景、响应式构图和减少动态效果 |
+| `castle/fonts/` | 本地 Cormorant Garamond 和 DM Sans 字体，附 SIL OFL 授权 |
+| `castle/ambience.js`、`castle/reader.js` | 可选环境音和直读页当前章节高亮 |
 | `read.html`、`castle/read.css` | 可直接阅读、无需 JavaScript 的作品集 |
 | `legacy/index.html`、`theStyle.css` | 历史版原网站及其样式 |
 | `design-reference/cody-castle-prototype/` | 原始认可原型，保留为设计参考，不作为发布入口 |
 | `scripts/` | 本地服务、内容生成、图片优化、检查、真实项目与审阅截图采集 |
 
-大门支持点击、拖动、Enter 和 Space。大厅左侧为 Gallery，左后为 Study，中间楼梯通往 Observatory，右侧为 Workshop。点击房间物件打开展品；Room guide 提供该房间其余条目。罗盘地图和 Index 是辅助入口。Escape 关闭展品/地图；房间内再按 Escape 返回大厅。所有对话框使用原生 `dialog`，关闭展品后恢复焦点。
+月夜城堡首页可点击 Enter the Castle，或在城门上点击、拖动或按 Enter 和 Space。点击桥上的猫可以直达 JiJi。顶栏可直达项目、研究、介绍和联系页。右下角的环境音默认关闭，由 Web Audio 在本地生成。大厅左侧为 Gallery，左后为 Study，中间楼梯通往 Observatory，右侧为 Workshop。点击房间物件打开展品；Room guide 提供该房间全部条目，竖屏下还可直接在插画下方的目录中选择。罗盘地图和 Index 是辅助入口。Escape 关闭展品/地图；房间内再按 Escape 返回大厅。所有对话框使用原生 `dialog`，关闭展品后恢复焦点。
 
 保留原型的 Gallery 路由 `#great-hall`。可分享的展品链接例如 `/#observatory/jepa`、`/#workshop/games`、`/#study/cv`。直接访问会恢复房间和展品。旧 `#experience` → `#study/experience`，`#projects` → `#great-hall`，其余旧 About / Resume / Contact / Album 锚点也有对应迁移。
 
 ## 资源和内容
 
-场景图保持原构图，提供 768 和 1536 像素 WebP。入口只预加载实际使用的大门尺寸；展品深链接跳过大门资源。大厅按空闲时机预热，房间在点击、悬停或键盘聚焦入口时加载。节省流量/慢速网络不执行推测预加载。图片失败与 12 秒场景超时均可重试。
+首页远景提供 1152 和 1672 像素两种 WebP，城门近景与室内场景保留 768 和 1536 像素两种 WebP。入口只预加载当前尺寸的远景。展品深链接跳过首页。大厅和门扇转场只在合适的网络条件下空闲预热。开启减少动态效果会跳过近景。房间图在点击、悬停或键盘聚焦入口时加载。节省流量/慢速网络不执行推测预加载。图片失败与 12 秒场景超时均可重试。
 
 原 `CNAME`、`myGame/`、`myResume/`、`MyPhotos/`、课程作业和 Flask/SQL 源码保留。旧简历链接的 Unicode 文件名已规范化；五份 PDF 均保留 February 2026 标签。旧游戏以原路径打开，建议使用桌面键盘。Flask HTML 模板明确标为静态存档，GitHub Pages 不提供其 Python 后端。
 
-真实游戏截图、静音录屏和课程页面截图来自现有可运行页面，来源记录见 [media-provenance.json](docs/media-provenance.json)。场景是概念插画，不代表项目界面或自己的模型照片。未提供的新简历、研究图表、项目链接和成果均保留明确占位。
+真实游戏截图、静音录屏和课程页面截图来自现有可运行页面，来源记录见 [media-provenance.json](docs/media-provenance.json)。场景是概念插画，不代表项目界面或自己的模型照片。未提供素材的维护清单保存在 content.js 的 pending 和 missing 字段，访客仅看到已提供的内容。
 
 - [改动说明与审阅入口](docs/CHANGES.md)
 - [需提供的素材与事实清单](docs/CONTENT-NEEDED.md)
