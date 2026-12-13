@@ -1,3 +1,5 @@
+import { lookThrough } from './telescope.js';
+import { createExplorer } from './explore.js';
 import { content } from './content.js';
 import { hallway, exhibits } from './scene-map.js';
 import { parseRoute, pathFor } from './routes.js';
@@ -8,17 +10,29 @@ const app = $('app'), stage = $('stage');
 const detailDialog = $('detail-dialog'), mapDialog = $('map-dialog'), guideDialog = $('guide-dialog');
 const layers = [$('scene-a'), $('scene-b')];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const touch = matchMedia('(hover: none)');
-const portrait = matchMedia('(max-width: 700px) and (orientation: portrait)');
-const imageCache = new Map(), visited = new Set();
+const navDialog = $('nav-dialog');
+const portrait = matchMedia('(max-aspect-ratio: 1/1) and (orientation: portrait)');
+const explorer = createExplorer(window, motion, portrait);
+const sky = $('sky');
+const telescope = {
+  item:'telescope', label:'The Telescope', subtitle:'LOOK THROUGH THE LENS',
+  anchor:[.797,.475], points:[[.68,.48],[.90,.30],[.92,.34],[.84,.43],[.88,.72],[.72,.71],[.77,.49],[.68,.53]]
+};
+const features = room => room === 'gate' ? [] : room === 'hall' ? hallway :
+  room === 'observatory' ? [...exhibits[room], telescope] : exhibits[room];
+const imageCache = new Map();
 const session = Math.random().toString(36).slice(2);
 let currentRoom = null, layerIndex = 0, routeVersion = 0, routedHash = null, activeDetail = null;
-let gateOpening = false, returnFocus = null, nextOrigin = null;
-let usingKeyboard = false;
+let gateOpening = false, nextOrigin = null;
+let usingKeyboard = false, guideAfterClose = null, directoryOpener = null;
 const title = room => room === 'gate' ? 'At the threshold' : room === 'hall' ? 'The Hall' : content.rooms[room].title;
-const wait = ms => new Promise(resolve => setTimeout(resolve, motion.matches ? 0 : ms));
+const wait = ms => new Promise(resolve => setTimeout(resolve, explorer.reduced() ? 0 : ms));
 const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-const asset = room => '/castle/assets/' + ({gate:'gate-v2',hall:'hall-map-v2'}[room] || room) + (innerWidth <= 700 ? '-768.webp' : '-1536.webp');
+function asset(room) {
+  const small = innerWidth <= 700 && (room === 'gate' || !portrait.matches || !mayPreload());
+  const name = {door:'gate-v2',hall:'hall-map-v2'}[room] || room;
+  return '/castle/assets/' + (room === 'gate' ? (small?'twilight-small':'twilight') : name+(small?'-768':'-1536')) + '.webp';
+}
 const mayPreload = () => !navigator.connection?.saveData && !/^(slow-)?2g$/.test(navigator.connection?.effectiveType || '');
 
 function loadImage(room) {
@@ -45,135 +59,242 @@ function loading(message, retry) {
 }
 function go(room,detail,origin) {
   const hash = pathFor(room,detail);
-  nextOrigin = origin || null;
+  nextOrigin = room !== currentRoom ? origin : null;
   if (location.hash !== hash) history.pushState({castle:true, session, type:detail?'exhibit':'room', parentHash:location.hash || '#gate'},'',hash);
   route();
 }
-function setCaption(point) {
-  document.querySelector('.scene-guidance').classList.toggle('has-hover',!!point);
-  if (point) { $('hover-title').textContent = point.label; $('hover-subtitle').textContent = point.subtitle; }
-}
-function spatialButton(point,index,room) {
+function spatialButton(point,room) {
   const button = document.createElement('button');
   const xs = point.points.map(p=>p[0]), ys = point.points.map(p=>p[1]);
   const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs)-x, h = Math.max(...ys)-y;
   const local = point.points.map(p=>[(p[0]-x)/w*100,(p[1]-y)/h*100]);
-  button.className = 'spatial-region' + (point.detail?' object-region':'');
-  button.type = 'button'; button.dataset.target = point.detail || point.room;
-  button.setAttribute('aria-label',(point.detail?'Open ':'Enter ')+point.label);
-  button.style.cssText = `left:${x*100}%;top:${y*100}%;width:${w*100}%;height:${h*100}%;clip-path:polygon(${local.map(p=>p[0]+'% '+p[1]+'%').join(',')});--reveal-delay:${.25+index*.25}s`;
-  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.classList.add('region-light'); svg.setAttribute('viewBox','0 0 100 100'); svg.setAttribute('preserveAspectRatio','none'); svg.setAttribute('aria-hidden','true');
-  const polygon = document.createElementNS('http://www.w3.org/2000/svg','polygon');
-  polygon.setAttribute('points',local.map(p=>p.join(',')).join(' ')); svg.append(polygon);
-  const marker = document.createElement('span'); marker.className = 'region-marker'; marker.setAttribute('aria-hidden','true');
+  button.className = 'spatial-region';
+  button.type = 'button'; button.dataset.target = point.detail || point.room || point.item;
+  button.setAttribute('aria-label',(point.detail?'Open ':point.item?'Use ':'Enter ')+point.label);
+  button.style.cssText = `left:${x*100}%;top:${y*100}%;width:${w*100}%;height:${h*100}%`;
+  // Keep the full architectural hit area. Only the light is clipped to the object.
+  const light = document.createElement('span');
+  light.className = 'region-light';
+  light.style.clipPath = `polygon(${local.map(p=>p[0]+'% '+p[1]+'%').join(',')})`;
+  const marker = document.createElement('span');
+  marker.className = 'region-marker'; marker.setAttribute('aria-hidden','true');
   marker.style.left = ((point.anchor[0]-x)/w*100)+'%'; marker.style.top = ((point.anchor[1]-y)/h*100)+'%';
-  button.append(svg,marker);
-  button.addEventListener('pointerenter',()=>{ if(!touch.matches) setCaption(point); prewarm(point.room); });
-  button.addEventListener('pointerleave',()=>setCaption(null));
-  button.addEventListener('focus',()=>{ if(button.matches(':focus-visible')) setCaption(point); prewarm(point.room); });
-  button.addEventListener('blur',()=>setCaption(null));
-  button.addEventListener('click',()=>{ setCaption(null); returnFocus = point.detail || point.room; go(point.room || room,point.detail,point.anchor); });
+  marker.innerHTML = '<svg class="icon"><use href="#pin"/></svg>';
+  button.append(light,marker);
+  button.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse') prewarm(point.room); });
+  button.addEventListener('focus',()=>{ if(usingKeyboard) prewarm(point.room); });
+  button.addEventListener('click',()=>{
+    if(point.item) lookThrough(sky, explorer.reduced);
+    else go(point.room || room,point.detail,point.anchor);
+  });
   return button;
 }
+
+function buildDirectory(room) {
+  const list = $('destinations');
+  list.replaceChildren(); list.hidden = room === 'gate';
+  if(room === 'gate') return;
+  const points = room === 'hall' ? hallway : content.rooms[room].entries.map(id=>({
+    detail:id, label:content.details[id].title
+  }));
+  const icons = {'great-hall':'gallery',study:'book',observatory:'scope',workshop:'work'};
+  for(const point of points) {
+    const a = document.createElement('a');
+    a.href = pathFor(point.room || room, point.detail);
+    a.innerHTML = `<svg class="icon"><use href="#${icons[point.room] || 'pin'}"/></svg><span></span>`;
+    a.lastElementChild.textContent = point.label.replace(/^The /,'');
+    if(point.subtitle) {
+      const small = document.createElement('small'); small.textContent = point.subtitle;
+      a.lastElementChild.append(small);
+    }
+    a.addEventListener('click',e=>{
+      if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if(point.detail) directoryOpener = $('menu-control');
+      go(point.room || room, point.detail, point.anchor);
+    });
+    list.append(a);
+  }
+  list.scrollTop = 0;
+}
+
 function doorAngles(gate,progress) {
   gate.style.setProperty('--left-angle',(progress*88)+'deg');
   gate.style.setProperty('--right-angle',(-progress*88)+'deg');
 }
-function makeGate(world,src) {
-  const gate = document.createElement('div'); gate.className = 'gate-opening';
-  gate.innerHTML = '<div class="gate-interior" aria-hidden="true"></div><div class="door-leaf door-left" aria-hidden="true"></div><div class="door-leaf door-right" aria-hidden="true"></div><button class="gate-hit" aria-label="Push open the castle doors"><span class="sr-only">Click, drag, or press Enter or Space to open the doors and enter the hall.</span></button>';
-  gate.querySelectorAll('.door-leaf').forEach(leaf=>leaf.style.backgroundImage=`url("${src}")`);
-  world.append(gate);
-  const button = gate.querySelector('button');
+function makeGate(world) {
+  const hit = document.createElement('button');
+  hit.className = 'gate-hit'; hit.setAttribute('aria-label','Push open the castle doors');
+  hit.dataset.target = 'door';
+  const cat = document.createElement('button');
+  cat.className = 'cat'; cat.setAttribute('aria-label','Meet JiJi');
+  cat.addEventListener('click',()=>go('workshop','jiji',[.945,.73]));
+  cat.dataset.target = 'jiji';
+  world.append(hit,cat);
+
+  const doorway = document.createElement('div');
+  doorway.className = 'threshold'; doorway.setAttribute('aria-hidden','true');
+  doorway.innerHTML = '<div class="gate-opening"><div class="gate-interior"></div><div class="door-leaf door-left"></div><div class="door-leaf door-right"></div></div>';
+  world.parentElement.append(doorway);
+  const gate = doorway.firstElementChild;
   let start = null, progress = 0, suppressClick = false;
-  button.addEventListener('pointerdown',e=>{
-    if(gateOpening || e.button !== 0) return;
+  function resetDrag() {
+    start = null; progress = 0;
+    doorway.classList.remove('is-dragging'); app.classList.remove('is-dragging');
+    doorAngles(gate,0);
+  }
+  hit.addEventListener('pointerdown',e=>{
+    if(gateOpening || !e.isPrimary || e.button !== 0) return;
     start = {x:e.clientX,y:e.clientY}; progress = 0; suppressClick = false;
-    button.setPointerCapture(e.pointerId); gate.classList.add('is-dragging');
+    hit.setPointerCapture(e.pointerId);
+    if(!explorer.reduced() && mayPreload()) prepareDoor(doorway);
+    if(mayPreload()) loadImage('hall').then(img=>{
+      gate.querySelector('.gate-interior').style.backgroundImage = `url("${img.src}")`;
+    }).catch(()=>{});
   });
-  button.addEventListener('pointermove',e=>{
-    if(!start || gateOpening) return;
+  hit.addEventListener('pointermove',e=>{
+    if(!start || gateOpening || !e.isPrimary) return;
     const distance = Math.hypot(e.clientX-start.x,e.clientY-start.y);
     progress = Math.min(.85,distance/Math.min(stage.clientWidth*.35,220));
-    if(distance > 6) { suppressClick = true; doorAngles(gate,progress); }
+    if(distance > 6) {
+      suppressClick = true;
+      if(!explorer.reduced()) {
+        doorway.classList.add('is-dragging'); app.classList.add('is-dragging');
+        doorAngles(gate,progress);
+      }
+    }
   });
-  button.addEventListener('pointerup',()=>{
-    if(!start) return;
-    start = null; gate.classList.remove('is-dragging');
-    if(progress > .13) openGate(gate);
-    else { doorAngles(gate,0); suppressClick = false; }
+  hit.addEventListener('pointerup',e=>{
+    if(!start || !e.isPrimary) return;
+    if(progress > .13) { start = null; openGate(); }
+    else resetDrag();
   });
-  button.addEventListener('pointercancel',()=>{ start = null; suppressClick = false; gate.classList.remove('is-dragging'); doorAngles(gate,0); });
-  button.addEventListener('click',e=>{ if(suppressClick && e.detail !== 0) { suppressClick = false; return; } suppressClick = false; openGate(gate); });
+  hit.addEventListener('pointercancel',resetDrag);
+  hit.addEventListener('click',e=>{
+    if(!suppressClick || !e.detail) openGate();
+    suppressClick = false;
+  });
 }
-async function openGate(gate) {
-  if(gateOpening || currentRoom !== 'gate') return;
-  gateOpening = true; const request = routeVersion;
-  app.classList.add('is-opening'); gate.querySelector('button').setAttribute('aria-busy','true');
-  const timer = setTimeout(()=>{ if(request === routeVersion) loading('Preparing the hall…'); },350);
+
+// A missing close-up must never block the actual entrance.
+async function prepareDoor(doorway) {
+  try {
+    const {src} = await loadImage('door');
+    doorway.style.backgroundImage = `url("${src}")`;
+    doorway.querySelectorAll('.door-leaf').forEach(leaf=>leaf.style.backgroundImage=doorway.style.backgroundImage);
+    doorway.classList.add('ready');
+  } catch { /* The direct crossfade still works. */ }
+}
+async function openGate() {
+  if(gateOpening) return;
+  if(currentRoom !== 'gate') return go('hall');
+  const layer = layers[layerIndex], doorway = layer.querySelector('.threshold');
+  const gate = doorway.querySelector('.gate-opening');
+  const dragged = doorway.classList.contains('is-dragging');
+  gateOpening = true;
+  const request = routeVersion;
+  app.classList.add('is-opening');
+  explorer.chime('door');
+  if(!explorer.reduced() && mayPreload()) prepareDoor(doorway);
+  const timer = setTimeout(()=>{ if(request === routeVersion) loading('Preparing the hall…'); },400);
   let image;
   try { image = await loadImage('hall'); }
   catch {
-    clearTimeout(timer); if(request !== routeVersion) return;
-    gateOpening = false; app.classList.remove('is-opening'); gate.querySelector('button').setAttribute('aria-busy','false');
-    doorAngles(gate,0); loading('The hall could not load.',()=>openGate(gate)); return;
+    if(request !== routeVersion) return;
+    updateHud('gate'); doorway.classList.remove('is-dragging','is-opening');
+    doorAngles(gate,0); loading('The hall could not load.',openGate); return;
+  } finally { clearTimeout(timer); }
+  if(request !== routeVersion || currentRoom !== 'gate') return;
+  loading();
+  if(!explorer.reduced() && mayPreload()) {
+    gate.querySelector('.gate-interior').style.backgroundImage = `url("${image.src}")`;
+    if(!dragged) await wait(460);
+    if(request !== routeVersion) return;
+    if(doorway.classList.contains('ready')) {
+      doorway.classList.add('is-opening');
+      doorway.classList.remove('is-dragging');
+      await wait(dragged ? 0 : 260);
+      if(request !== routeVersion) return;
+      doorAngles(gate,1);
+      await wait(680);
+    }
   }
-  clearTimeout(timer); if(request !== routeVersion || currentRoom !== 'gate') return;
-  loading(); gate.querySelector('.gate-interior').style.backgroundImage = `url("${image.src}")`;
-  gate.classList.add('is-opening'); doorAngles(gate,1);
-  await wait(720);
   if(request === routeVersion && currentRoom === 'gate') go('hall',null,[.5,.54]);
 }
+
 function buildScene(layer,room,image) {
   layer.replaceChildren(); layer.dataset.scene = room;
-  const ambient = document.createElement('div'); ambient.className = 'scene-ambient'; ambient.style.backgroundImage = `url("${image.src}")`; ambient.setAttribute('aria-hidden','true');
+  const ambient = document.createElement('div'); ambient.className = 'scene-ambient';
+  ambient.style.backgroundImage = `url("${image.src}")`; ambient.setAttribute('aria-hidden','true');
   const world = document.createElement('div'); world.className = 'world';
-  const img = document.createElement('img'); img.className = 'scene-art'; img.src = image.src; img.alt = ''; img.draggable = false; img.width = 1536; img.height = 1024;
+  const img = document.createElement('img'); img.className = 'scene-art';
+  img.src = image.src; img.alt = ''; img.draggable = false;
   world.append(img); layer.append(ambient,world);
-  if(room === 'gate') makeGate(world,image.src);
-  else (room === 'hall'?hallway:exhibits[room]).forEach((point,index)=>{
-    world.append(spatialButton(point,index,room));
-    const label = document.createElement('span'); label.className = 'region-label'; label.setAttribute('aria-hidden','true');
-    label.textContent = room === 'hall' ? point.label.replace('The ','') : String(index+1);
-    label.style.left = point.anchor[0]*100+'%'; label.style.top = point.anchor[1]*100+'%';
-    world.append(label);
-  });
-  if(!visited.has(room)) { world.classList.add('discovering'); visited.add(room); setTimeout(()=>world.classList.remove('discovering'),4000); }
+  if(room === 'gate') makeGate(world);
+  else features(room).forEach(point=>world.append(spatialButton(point,room)));
   layoutWorld(layer);
+}
+function place(el,width,height,left,top) {
+  Object.assign(el.style,{width:width+'px',height:height+'px',left:left+'px',top:top+'px'});
 }
 function layoutWorld(layer) {
   const world = layer.querySelector('.world'); if(!world) return;
-  const w = stage.clientWidth, h = stage.clientHeight, ratio = w/h;
-  const isGate = layer.dataset.scene === 'gate';
-  const contain = !isGate && (ratio < 1.15 || ratio > 2.1);
-  const scale = portrait.matches && isGate ? Math.min(h/1024,w/690) : contain ? Math.min(w/1536,(portrait.matches?h-280:h)/1024) : Math.max(w/1536,h/1024);
-  const dw = 1536*scale, dh = 1024*scale;
-  const top = portrait.matches ? isGate ? Math.max(105,(h-dh)/2) : Math.max(160,(h-dh)*.40) : (h-dh)/2;
-  Object.assign(world.style,{width:dw+'px',height:dh+'px',left:(w-dw)/2+'px',top:top+'px'});
-  world.style.setProperty('--world-width',dw+'px'); world.style.setProperty('--world-height',dh+'px');
-  world.style.setProperty('--door-left-x',(-434/1536*dw)+'px'); world.style.setProperty('--door-right-x',(-.5*dw)+'px'); world.style.setProperty('--door-y',(-205/1024*dh)+'px');
-  app.style.setProperty('--scene-bottom',(top+dh)+'px');
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if(layer.dataset.scene === 'gate') {
+    // Keep the castle, moon and JiJi in frame alongside the typeset title.
+    const mobile = portrait.matches;
+    const dh = mobile ? Math.min(h*.61,w*1.26) : Math.min(h*1.18,Math.max(h,w*9/16));
+    const dw = mobile ? Math.max(w,dh*16/9) : Math.max(w,h*1.53);
+    place(world,dw,dh,(w-dw)*(mobile ? .97 : .93),mobile?Math.max(0,h*.48-dh):0);
+    const scale = Math.max(w/1536,h/1024);
+    const door = layer.querySelector('.threshold');
+    place(door,1536*scale,1024*scale,(w-1536*scale)/2,(h-1024*scale)/2);
+  } else {
+    // Portrait is a window on the room. The camera can turn to every object.
+    const dh = portrait.matches ? h : Math.min(w/1.5, h*1.26);
+    const dw = dh * 1.5;
+    place(world,dw,dh,(w-dw)/2,(h-dh)/2);
+  }
+  const img = world.querySelector('img');
+  if(img.src && !img.src.endsWith(asset(layer.dataset.scene))) {
+    const room = layer.dataset.scene;
+    loadImage(room).then(image=>{
+      if(image.src.endsWith(asset(room))) img.src=image.src;
+    }).catch(()=>{});
+  }
 }
 function updateHud(room) {
-  app.dataset.room = room; app.classList.remove('is-opening'); gateOpening = false; setCaption(null);
+  const gate = room === 'gate';
+  app.dataset.room = room; app.classList.remove('is-opening','is-dragging'); gateOpening = false;
+  $('welcome').hidden = $('gate-footer').hidden = !gate;
+  $('room-ui').hidden = gate;
   $('scene-title').textContent = title(room) + ' — Cody Jiang’s castle';
-  $('scene-location').textContent = room === 'gate' ? 'AT THE THRESHOLD' : title(room).toUpperCase();
-  $('room-subtitle').textContent = room === 'gate' ? '' : room === 'hall' ? 'Four doorways. A few small worlds.' : content.rooms[room].subtitle;
-  $('return-hall').hidden = room === 'gate' || room === 'hall'; $('map-control').hidden = room === 'gate'; $('room-guide').hidden = !content.rooms[room];
-  $('skip-entrance').hidden = room !== 'gate';
-  $('scene-hint').textContent = room === 'gate' ? (touch.matches?'Tap or drag the doors to enter.':'Click, drag, or use Enter to open the doors.') : room === 'hall' ? 'Choose an archway. Or take the stairs.' : (touch.matches?'Tap an object to open its story.':'Explore the objects that catch your eye.');
-  document.title = room === 'gate' ? 'Cody Jiang — A Castle of Small Worlds' : title(room) + ' — Cody Jiang';
-  $('scene-announcement').textContent = room === 'gate' ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Inside the hall. Gallery on the left, study at the back left, observatory up the central stairs, workshop on the right.' : 'Entered '+title(room)+'. '+content.rooms[room].subtitle;
-  document.querySelectorAll('.plan-room').forEach(button=>{ if(button.dataset.room === room) button.setAttribute('aria-current','location'); else button.removeAttribute('aria-current'); });
-  $('plan-position').textContent = room === 'hall' ? 'You are here' : '';
+  $('scene-location').textContent = title(room);
+  $('room-subtitle').textContent = gate ? '' : room === 'hall' ? 'Click a doorway or use W A S D to explore.' : content.rooms[room].subtitle;
+  $('return-hall').hidden = gate || room === 'hall'; $('map-control').hidden = gate; $('room-guide').hidden = !content.rooms[room];
+  $('skip-entrance').hidden = !gate;
+  explorer.enter(layers[layerIndex].querySelector('.world'), room, features(room));
+  buildDirectory(room);
+  document.title = gate ? 'Cody Jiang — A Castle of Small Worlds' : title(room) + ' — Cody Jiang';
+  $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Inside the hall. Gallery on the left, study at the back left, observatory up the central stairs, workshop on the right.' : 'Entered '+title(room)+'. '+content.rooms[room].subtitle;
+  document.querySelectorAll('.plan-room').forEach(button=>{
+    const here = button.dataset.room === room;
+    if(here) button.setAttribute('aria-current','location'); else button.removeAttribute('aria-current');
+    const sub = button.querySelector('small');
+    sub.dataset.label ??= button.dataset.room === 'hall' ? 'Room selection' : sub.textContent;
+    sub.textContent = here?'You are here':sub.dataset.label;
+  });
 }
+
 async function changeRoom(room,version) {
   if(room === currentRoom) {
+    const unused = layers[1-layerIndex];
+    unused.replaceChildren(); unused.className = 'scene-layer';
     if(room === 'gate' && gateOpening) {
-      const gate = layers[layerIndex].querySelector('.gate-opening');
-      gateOpening = false; app.classList.remove('is-opening');
-      gate.classList.remove('is-opening','is-dragging'); doorAngles(gate,0); gate.querySelector('button').setAttribute('aria-busy','false');
+      updateHud(room);
+      const door = layers[layerIndex].querySelector('.threshold');
+      door.classList.remove('is-opening','is-dragging');
+      doorAngles(door.querySelector('.gate-opening'),0);
     }
     return true;
   }
@@ -186,36 +307,35 @@ async function changeRoom(room,version) {
   const old = layers[layerIndex], next = layers[1-layerIndex];
   next.className = 'scene-layer is-arriving'; next.inert = true; buildScene(next,room,image);
   const oldWorld = old.querySelector('.world');
-  if(oldWorld) oldWorld.style.transformOrigin = nextOrigin ? nextOrigin.map(n=>n*100+'%').join(' ') : '50% 50%';
+  if(oldWorld && nextOrigin && previous!=='gate') {
+    const box = oldWorld.getBoundingClientRect();
+    old.style.setProperty('--portal', (box.x+box.width*nextOrigin[0])+'px '+(box.y+box.height*nextOrigin[1])+'px');
+  } else old.style.setProperty('--portal','50% 50%');
   nextOrigin = null;
   await frame(); if(version !== routeVersion) return false;
   old.className = 'scene-layer is-leaving'; old.inert = true;
   next.className = 'scene-layer is-visible'; next.inert = false;
   layerIndex = 1-layerIndex; currentRoom = room; updateHud(room);
   if(previous) {
+    explorer.chime('arrive');
     const target = room === 'hall' && content.rooms[previous] ? previous : null;
-    const focus = usingKeyboard ? target ? next.querySelector(`[data-target="${target}"]`) : next.querySelector('button') : $('scene-title');
+    const focus = usingKeyboard ? target ? next.querySelector(`[data-target="${target}"]`) : next.querySelector('.is-aimed') || next.querySelector('button') : $('scene-title');
     focus?.focus({preventScroll:true});
   }
-  await wait(previous?660:0); if(version !== routeVersion) return false;
+  await wait(previous?720:0); if(version !== routeVersion) return false;
   old.replaceChildren(); old.className = 'scene-layer';
   if(room === 'gate' && mayPreload()) {
     const idle = window.requestIdleCallback || (callback=>setTimeout(callback,1000));
-    idle(()=>{ if(currentRoom === 'gate') prewarm('hall'); },{timeout:2000});
+    idle(()=>{ if(currentRoom === 'gate') { prewarm('hall'); if(!explorer.reduced()) prewarm('door'); } },{timeout:2000});
   }
   return true;
 }
 function renderDetail(id) {
   const d = content.details[id]; activeDetail = id;
-  document.title = d.title + ' — Cody Jiang';
+  document.title = id === 'about' ? 'About Cody Jiang' : d.title + ' — Cody Jiang';
   $('detail-eyebrow').textContent = d.eyebrow; $('detail-title').textContent = d.title; $('detail-summary').textContent = d.summary;
   renderMedia($('detail-media'),d.media);
-  const missing = $('detail-missing'); missing.replaceChildren(); missing.hidden = !d.missing?.length;
-  if(d.missing?.length) {
-    const h = document.createElement('h3'); h.textContent = 'Materials to be added';
-    const list = document.createElement('ul');
-    d.missing.forEach(text=>{ const li = document.createElement('li'); li.textContent = text; list.append(li); }); missing.append(h,list);
-  }
+  detailDialog.dataset.exhibit = id;
   const sections = $('detail-sections'); sections.replaceChildren();
   d.sections.forEach(s=>{ const section = document.createElement('section'), h = document.createElement('h3'), p = document.createElement('p'); h.textContent = s.heading; p.textContent = s.body; section.append(h,p); sections.append(section); });
   const links = $('detail-links'); links.replaceChildren();
@@ -223,18 +343,24 @@ function renderDetail(id) {
     const a = document.createElement('a'); a.href = l.href; a.textContent = l.label.replace(/\s*↗/g,'');
     if(/^https?:/.test(l.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
     if(l.kind) { const kind = document.createElement('span'); kind.className = 'link-kind'; kind.textContent = l.kind; a.prepend(kind); }
-    const arrow = document.createElement('span'); arrow.className = 'arrow-icon'; arrow.setAttribute('aria-hidden','true'); a.append(arrow); links.append(a);
+    links.append(a);
   });
   $('detail-location').textContent = title(currentRoom); $('share-status').textContent = '';
-  if(!detailDialog.open) detailDialog.showModal(); $('detail-body').scrollTop = 0;
+  if(!detailDialog.open) { detailDialog.showModal(); explorer.chime('page'); }
+  $('detail-body').scrollTop = 0;
 }
 function restoreFocus(id) {
+  const opener = directoryOpener;
+  directoryOpener = null;
+  if (opener) {
+    opener.focus({preventScroll:true});
+    return;
+  }
   const button = layers[layerIndex].querySelector(`[data-target="${id}"]`) || $('room-guide');
-  if(!button.hidden) button.focus({preventScroll:true});
+  if(button && !button.hidden) button.focus({preventScroll:true});
 }
 function closeDetail() {
   if(!activeDetail) return;
-  returnFocus = activeDetail;
   const state = history.state;
   if(state?.session === session && state.type === 'exhibit' && state.parentHash === pathFor(currentRoom)) history.back();
   else { history.replaceState({castle:true,type:'room'},'',pathFor(currentRoom)); route(); }
@@ -242,31 +368,56 @@ function closeDetail() {
 async function route() {
   const version = ++routeVersion; loading();
   const {room,detail,hash} = parseRoute(location.hash);
+  if(currentRoom==='gate' && gateOpening && room!=='hall' && room!=='gate') {
+    updateHud('gate');
+    const threshold = layers[layerIndex].querySelector('.threshold');
+    threshold.classList.remove('is-opening','is-dragging');
+    doorAngles(threshold.querySelector('.gate-opening'),0);
+  }
   if(location.hash && location.hash !== hash) history.replaceState({castle:true,type:detail?'exhibit':'room'},'',hash);
   routedHash = location.hash;
+  if(sky.open) sky.close();
+  if(navDialog.open) navDialog.close();
+  document.querySelectorAll('#mobile-nav a').forEach(a=>{
+    const match = a.getAttribute('href') === (room === 'study' ? (detail==='contact'?'#study/contact':'#study/about') : pathFor(room));
+    if(match) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+  });
   const closed = activeDetail;
-  if(detailDialog.open && activeDetail !== detail) { stopMedia($('detail-media')); detailDialog.close(); }
+  const reopenGuide = guideAfterClose === room && !detail;
+  guideAfterClose = null;
+  if(detailDialog.open && (activeDetail !== detail || room !== currentRoom)) detailDialog.close();
   if(mapDialog.open) mapDialog.close(); if(guideDialog.open) guideDialog.close();
   activeDetail = null;
   const ok = await changeRoom(room,version); if(!ok || version !== routeVersion) return;
   if(detail) renderDetail(detail);
-  else if(closed) { document.title = title(room)+' — Cody Jiang'; restoreFocus(closed); }
+  else if(closed) {
+    document.title = room === 'gate' ? 'Cody Jiang — A Castle of Small Worlds' : title(room)+' — Cody Jiang';
+    restoreFocus(closed);
+    if(reopenGuide) showGuide();
+  }
 }
 function showGuide() {
-  setCaption(null);
   $('guide-title').textContent = title(currentRoom);
   const links = $('guide-links'); links.replaceChildren();
   content.rooms[currentRoom].entries.forEach(id=>{
     const a = document.createElement('a'); a.href = pathFor(currentRoom,id);
     const h = document.createElement('strong'), p = document.createElement('span');
     h.textContent = content.details[id].title; p.textContent = content.details[id].eyebrow;
-    a.append(h,p); a.onclick = e=>{ e.preventDefault(); returnFocus = id; go(currentRoom,id); }; links.append(a);
+    a.append(h,p); a.onclick = e=>{ e.preventDefault(); go(currentRoom,id); }; links.append(a);
   });
   guideDialog.showModal();
 }
+$('enter').addEventListener('click',openGate);
+$('browse-room').addEventListener('click',()=>{
+  guideAfterClose = currentRoom;
+  closeDetail();
+});
+$('menu-control').addEventListener('click',()=>navDialog.showModal());
+$('close-nav').addEventListener('click',()=>navDialog.close());
+$('mobile-nav').addEventListener('click',e=>{ if(e.target.closest('a')) navDialog.close(); });
 $('return-hall').addEventListener('click',()=>go('hall'));
 $('skip-entrance').addEventListener('click',()=>go('hall'));
-$('map-control').addEventListener('click',()=>{ setCaption(null); mapDialog.showModal(); });
+$('map-control').addEventListener('click',()=>{ mapDialog.showModal(); });
 $('close-map').addEventListener('click',()=>mapDialog.close());
 $('close-detail').addEventListener('click',closeDetail);
 $('room-guide').addEventListener('click',showGuide);
@@ -275,7 +426,7 @@ $('revisit-gate').addEventListener('click',()=>go('gate'));
 document.querySelectorAll('.plan-room').forEach(button=>button.addEventListener('click',()=>go(button.dataset.room)));
 detailDialog.addEventListener('close',()=>{ if(!detailDialog.open) stopMedia($('detail-media')); });
 detailDialog.addEventListener('cancel',e=>{ e.preventDefault(); closeDetail(); });
-[detailDialog,mapDialog,guideDialog].forEach(dialog=>dialog.addEventListener('click',e=>{
+[detailDialog,mapDialog,guideDialog,navDialog].forEach(dialog=>dialog.addEventListener('click',e=>{
   if(e.target !== dialog) return;
   const r = dialog.getBoundingClientRect();
   if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
@@ -288,10 +439,10 @@ $('share-exhibit').addEventListener('click',async()=>{
 });
 document.addEventListener('keydown',e=>{
   usingKeyboard = true;
-  if(e.key === 'Escape' && !detailDialog.open && !mapDialog.open && !guideDialog.open && content.rooms[currentRoom]) { e.preventDefault(); go('hall'); }
+  if(e.key === 'Escape' && !sky.open && !detailDialog.open && !mapDialog.open && !guideDialog.open && !navDialog.open && content.rooms[currentRoom]) { e.preventDefault(); go('hall'); }
 });
 document.addEventListener('pointerdown',()=>{ usingKeyboard = false; },{passive:true});
 const historyChange = () => { if(location.hash !== routedHash) route(); };
 window.addEventListener('popstate',historyChange); window.addEventListener('hashchange',historyChange);
-window.addEventListener('resize',()=>layers.forEach(layoutWorld));
+window.addEventListener('resize',()=>{ layers.forEach(layoutWorld); explorer.resize(); });
 route();
