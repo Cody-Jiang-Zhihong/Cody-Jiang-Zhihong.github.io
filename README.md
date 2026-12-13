@@ -58,7 +58,7 @@ npm.cmd run test:browser
 
 首页远景提供 1152 和 1672 像素两种 WebP，城门近景与室内场景保留 768 和 1536 像素两种 WebP。入口只预加载当前尺寸的远景。展品深链接跳过首页。大厅和门扇转场只在合适的网络条件下空闲预热。开启减少动态效果会跳过近景。房间图在点击、悬停或键盘聚焦入口时加载。节省流量/慢速网络不执行推测预加载。图片失败与 12 秒场景超时均可重试。
 
-原 `CNAME`、`myGame/`、`myResume/`、`MyPhotos/`、课程作业和 Flask/SQL 源码保留。旧简历链接的 Unicode 文件名已规范化；五份 PDF 均保留 February 2026 标签。旧游戏以原路径打开，建议使用桌面键盘。Flask HTML 模板明确标为静态存档，GitHub Pages 不提供其 Python 后端。
+原 `CNAME`、`myGame/`、`myResume/`、`MyPhotos/`、课程作业和 Flask/SQL 源码保留。旧简历链接的 Unicode 文件名已规范化；默认展示 December 2026 版软件工程简介，五份 February 2026 PDF 归入折叠的历史版本。旧游戏以原路径打开，建议使用桌面键盘。Flask HTML 模板明确标为静态存档，GitHub Pages 不提供其 Python 后端。
 
 真实游戏截图、静音录屏和课程页面截图来自现有可运行页面，来源记录见 [media-provenance.json](docs/media-provenance.json)。场景是概念插画，不代表项目界面或自己的模型照片。未提供素材的维护清单保存在 content.js 的 pending 和 missing 字段，访客仅看到已提供的内容。
 

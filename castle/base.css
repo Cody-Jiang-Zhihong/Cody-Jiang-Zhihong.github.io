@@ -31,6 +31,19 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .links a,.detail-links a{display:flex;align-items:center;gap:.8rem;padding:.75rem 1rem;min-height:48px;border:1px solid var(--line);border-radius:4px;background:rgba(220,186,135,.045);font-size:.95rem;color:var(--ivory);transition:border-color .18s,background .18s;overflow-wrap:anywhere}
 .links a:hover,.detail-links a:hover{background:rgba(220,186,135,.11);border-color:var(--gold)}
 .link-kind{font:600 .75rem/1.5 var(--sans);text-transform:uppercase;color:var(--gold);letter-spacing:.06em;flex:0 0 4.5rem}
+.detail-summary,article .summary{text-wrap:pretty}
+.career-group,.detail-sections h3.career-group{font:650 .78rem/1.5 var(--sans);text-transform:uppercase;color:var(--gold);letter-spacing:.14em;margin:2.1rem 0 1.2rem}
+.career-entry{position:relative;margin-left:.32rem;padding:0 0 1.85rem 1.35rem;border-left:1px solid var(--line)}
+.career-entry:last-child,.career-entry:has(+.career-group){padding-bottom:0}
+.career-entry::before{content:"";position:absolute;left:-.26rem;top:.52rem;width:.46rem;height:.46rem;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 12px #efcc9155}
+.career-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:.2rem 1rem;justify-content:space-between}
+.career-heading h4{font:600 1.15rem/1.4 var(--sans);color:var(--ivory);margin:0;letter-spacing:-.012em}
+.career-dates{font-size:.85rem;line-height:1.55;color:var(--muted);font-variant-numeric:tabular-nums}
+.career-role{font-size:.96rem;line-height:1.5;color:var(--gold);margin:.2rem 0 .55rem}
+.resume-archive summary{font-size:.92rem;cursor:pointer;padding:.75rem 0;color:var(--muted)}
+.resume-archive summary:hover{color:var(--gold)}
+.resume-archive a+a{margin-top:.5rem}
+@media(max-width:550px){.career-entry{padding-left:1rem}.career-heading{display:block}.career-heading h4{font-size:1.08rem}.career-dates{display:block;margin-top:.14rem}}
 .media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
 .media:empty,.links:empty,.detail-links:empty{display:none}
 .media figure:only-child,.media figure:has(video){grid-column:1/-1}

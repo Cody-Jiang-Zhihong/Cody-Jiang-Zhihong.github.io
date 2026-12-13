@@ -81,7 +81,13 @@ function spatialButton(point,room) {
   marker.style.left = ((point.anchor[0]-x)/w*100)+'%'; marker.style.top = ((point.anchor[1]-y)/h*100)+'%';
   marker.innerHTML = '<svg class="icon"><use href="#pin"/></svg>';
   button.append(light,marker);
-  button.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse') prewarm(point.room); });
+  // The hall can slide underneath a stationary pointer as the gate opens.
+  // Wait for intentional motion before downloading another room.
+  if(point.room) button.addEventListener('pointermove',function warm(e) {
+    if(e.pointerType!=='mouse') return;
+    button.removeEventListener('pointermove',warm);
+    prewarm(point.room);
+  });
   button.addEventListener('focus',()=>{ if(usingKeyboard) prewarm(point.room); });
   button.addEventListener('click',()=>{
     if(point.item) lookThrough(sky, explorer.reduced);
@@ -337,14 +343,40 @@ function renderDetail(id) {
   renderMedia($('detail-media'),d.media);
   detailDialog.dataset.exhibit = id;
   const sections = $('detail-sections'); sections.replaceChildren();
-  d.sections.forEach(s=>{ const section = document.createElement('section'), h = document.createElement('h3'), p = document.createElement('p'); h.textContent = s.heading; p.textContent = s.body; section.append(h,p); sections.append(section); });
+  function add(parent, tag, text, cls) {
+    const el = document.createElement(tag);
+    if(cls) el.className = cls;
+    if(text) el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+  for(const s of d.sections) {
+    if(s.group) add(sections,'h3',s.group,'career-group');
+    if(s.position) {
+      const entry = add(sections,'div',null,'career-entry');
+      const head = add(entry,'div',null,'career-heading');
+      add(head,'h4',s.heading);
+      add(head,'span',s.dates,'career-dates');
+      add(entry,'div',s.position,'career-role');
+      add(entry,'p',s.body);
+    } else {
+      const section = add(sections,'section');
+      add(section,'h3',s.heading);
+      add(section,'p',s.body);
+    }
+  }
   const links = $('detail-links'); links.replaceChildren();
-  d.links.forEach(l=>{
-    const a = document.createElement('a'); a.href = l.href; a.textContent = l.label.replace(/\s*↗/g,'');
+  let archive;
+  for(const l of d.links) {
+    if(l.archive && !archive) {
+      archive = add(links,'details',null,'resume-archive');
+      add(archive,'summary','Earlier CVs & resumes · February 2026');
+    }
+    const a = add(l.archive ? archive : links,'a',l.label.replace(/\s*↗/g,''));
+    a.href = l.roomHref || l.href;
     if(/^https?:/.test(l.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
     if(l.kind) { const kind = document.createElement('span'); kind.className = 'link-kind'; kind.textContent = l.kind; a.prepend(kind); }
-    links.append(a);
-  });
+  }
   $('detail-location').textContent = title(currentRoom); $('share-status').textContent = '';
   if(!detailDialog.open) { detailDialog.showModal(); explorer.chime('page'); }
   $('detail-body').scrollTop = 0;
@@ -379,7 +411,7 @@ async function route() {
   if(sky.open) sky.close();
   if(navDialog.open) navDialog.close();
   document.querySelectorAll('#mobile-nav a').forEach(a=>{
-    const match = a.getAttribute('href') === (room === 'study' ? (detail==='contact'?'#study/contact':'#study/about') : pathFor(room));
+    const match = a.getAttribute('href') === (room === 'study' ? pathFor('study',['contact','experience'].includes(detail) ? detail : 'about') : pathFor(room));
     if(match) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
   });
   const closed = activeDetail;

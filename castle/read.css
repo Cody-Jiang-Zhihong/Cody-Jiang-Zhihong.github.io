@@ -27,7 +27,7 @@ article p.summary{font-size:1.12rem;color:#f3f5fc;line-height:1.65}
 .media,.links{margin-block:1.45rem .65rem}
 #cody .media{float:right;margin:1.8rem 0 1rem 1.65rem;width:clamp(90px,23%,165px)}
 #cody img{aspect-ratio:4/5;object-fit:cover}
-#experience-record h4{padding-top:.6rem}
+.career-entry{break-inside:avoid}
 #games .media img{object-fit:contain}
 #web .media img{width:min(100%,530px);aspect-ratio:1100/871}
 .links{clear:both}
@@ -59,7 +59,7 @@ footer{border-top:1px solid var(--line);padding:1.8rem 0 3.5rem;flex-wrap:wrap}
   nav,.masthead,.in-room,footer,video{display:none}
   .intro{padding:0}
   .layout{display:block}
-  h1,h2,h3,h4,p,a{color:#111!important;break-after:avoid}
+  h1,h2,h3,h4,p,a,.career-role,.career-dates{color:#111!important;break-after:avoid}
   a[href^="https"]::after{content:attr(href);overflow-wrap:anywhere}
   .links a{padding:.25rem 0}
 }

@@ -23,7 +23,8 @@ export const content = {
       "description": "Machine learning, world models, and the questions that follow when AI becomes part of software development.",
       "entries": [
         "jepa",
-        "debt"
+        "debt",
+        "voyager"
       ]
     },
     "workshop": {
@@ -53,20 +54,25 @@ export const content = {
   },
   "details": {
     "abyssalpact": {
-      "title": "Gameplay AI for AbyssalPact",
-      "eyebrow": "SELECTED WORK / GAME AI",
-      "summary": "I built enemy AI for a turn-based card game using Unity, C#, and XLua.",
+      "title": "The Last Inquisition",
+      "eyebrow": "ABYSS GAME / GAMEPLAY AI",
+      "summary": "I develop gameplay and AI systems for this turn-based deckbuilder at Abyss Game. The game was presented at GDC 2026. You can request access to the beta playtest on Steam.",
       "sections": [
         {
-          "heading": "The system",
-          "body": "Tags and metadata define how each enemy behaves. The same turn logic can handle different enemies as their abilities change."
+          "heading": "How an enemy takes a turn",
+          "body": "I wrote the enemy-turn logic in Unity with C# and XLua. It scores available spells and summons, checks which targets and grid positions are legal, and chooses a move. If an action fails, the turn can still finish."
         },
         {
-          "heading": "What I built",
-          "body": "I built the enemy-turn execution pipeline, including scoring, target selection, summon placement, and fallback handling, with runtime parameters and debugging safeguards."
+          "heading": "Why did it play that card?",
+          "body": "I built a Lua card-tag registry so different decks can use different strategies. Decision traces record how each move scored. I can change the weights and action limits during play to see how those choices change."
         }
       ],
       "links": [
+        {
+          "label": "The Last Inquisition · Beta playtest",
+          "href": "https://store.steampowered.com/app/4469140/The_Last_Inquisition/",
+          "kind": "Steam"
+        },
         {
           "label": "Explore my games on itch.io",
           "href": "https://cody-jiang.itch.io/"
@@ -79,23 +85,22 @@ export const content = {
         }
       ],
       "missing": [
-        "Demo / release link",
         "Approved source-code link",
-        "Current role, dates, and team attribution"
+        "Gameplay footage and decision trace examples"
       ]
     },
     "jepa": {
       "title": "JEPA World Model",
       "eyebrow": "RESEARCH / NYU COURSE PROJECT",
-      "summary": "An end-to-end implementation and training workflow for future latent-state prediction, developed for the NYU Deep Learning course, September–December 2024.",
+      "summary": "For NYU’s Deep Learning course in fall 2024, I trained a recurrent JEPA world model in PyTorch on 2.5 million image-action frames.",
       "sections": [
         {
-          "heading": "Approach",
-          "body": "The recurrent variant combines image sequences with action inputs to predict future latent states. The work spans model implementation and the training workflow."
+          "heading": "Predicting the next state",
+          "body": "The model combines an image sequence with a sequence of actions to predict a representation of what comes next."
         },
         {
-          "heading": "Training & evaluation",
-          "body": "The workflow uses VICReg/BYOL-style regularization constraints and probe-based evaluation to examine the learned representations. This is a course project."
+          "heading": "Testing the model",
+          "body": "I tested VICReg and BYOL-style regularization, then evaluated how the model handled wall collisions and layouts it hadn’t seen during training."
         }
       ],
       "links": [],
@@ -106,23 +111,22 @@ export const content = {
         }
       ],
       "missing": [
-        "Course report / poster",
-        "Approved code repository",
-        "Experiment settings and verified results"
+        "Course report or poster",
+        "Approved code repository"
       ]
     },
     "steam": {
       "title": "Steam Review Radar",
-      "eyebrow": "SELECTED WORK / DATA & SOFTWARE",
-      "summary": "A data pipeline for studying Steam reviews and the signals they give about player behavior.",
+      "eyebrow": "NYU BIG DATA / FALL 2025",
+      "summary": "My teammates and I built a pipeline to find near-duplicate reviews and rank helpfulness across roughly two million Steam reviews.",
       "sections": [
         {
-          "heading": "The system",
-          "body": "A large-scale pipeline brings Steam review data into a workflow for examining platform behavior and the quality of review signals."
+          "heading": "From reviews to rankings",
+          "body": "We processed the data with pandas and PyArrow and stored it in Parquet. A Poisson regression model ranked helpfulness with a Spearman correlation of 0.72."
         },
         {
-          "heading": "Approach",
-          "body": "The analysis uses Negative Binomial modeling and XGBoost, connecting statistical methods and machine learning with the data pipeline."
+          "heading": "Finding near-duplicates",
+          "body": "We used MinHash locality-sensitive hashing to identify reviews that shared much of their text, even when the wording differed slightly."
         }
       ],
       "links": [],
@@ -133,22 +137,21 @@ export const content = {
         }
       ],
       "missing": [
-        "Demo and code links",
-        "Dataset scope, personal contribution, and verified findings"
+        "Demo and code links"
       ]
     },
     "debt": {
-      "title": "AI-Generated Code & Technical Debt",
-      "eyebrow": "RESEARCH / SOFTWARE ENGINEERING",
-      "summary": "A system for analyzing technical debt in AI-generated code, combining code analysis with a practical data-processing workflow.",
+      "title": "Incremental Code Analysis",
+      "eyebrow": "NYU VIDA CENTER / SEP 2025 – MAY 2026",
+      "summary": "I cut repeat scans of Git repositories from hours to minutes by tracking which files actually changed across branches.",
       "sections": [
         {
-          "heading": "The system",
-          "body": "The AI-Generated Code Technical Debt Analysis System brings static analysis and visualization together to examine technical debt in generated software."
+          "heading": "Following changes across branches",
+          "body": "My Python and Dask pipeline walks the Git commit graph. It caches results by commit and file fingerprint so a scan can reuse previous work when a branch shares files with another."
         },
         {
-          "heading": "Approach",
-          "body": "The project uses Python and Dask for processing, with Git and Docker in the workflow. Static analysis provides material for inspection and visualization."
+          "heading": "Where technical debt builds up",
+          "body": "The analysis flags duplicate and unreachable code, dependency drift and inconsistent API calls. I built D3.js dashboards to trace each issue across modules and commits."
         }
       ],
       "links": [],
@@ -159,8 +162,7 @@ export const content = {
         }
       ],
       "missing": [
-        "Demo and code links",
-        "Study method, personal contribution, and verified findings"
+        "Public dashboard examples and code links"
       ]
     },
     "games": {
@@ -173,8 +175,8 @@ export const content = {
           "body": "Open Project 150 or a Contra-like arcade game with 1P / 2P modes. The original browser builds remain available at their existing addresses. These older games are best played with a desktop keyboard."
         },
         {
-          "heading": "More games",
-          "body": "My itch.io page is another entrance to this part of my work. AbyssalPact also has its own exhibit in the Gallery."
+          "heading": "Gameplay AI",
+          "body": "In the Gallery, I walk through how enemies choose their cards in The Last Inquisition, our turn-based deckbuilder at Abyss Game."
         },
         {
           "heading": "Starting these archived builds",
@@ -182,6 +184,11 @@ export const content = {
         }
       ],
       "links": [
+        {
+          "label": "The Last Inquisition · Beta playtest",
+          "href": "https://store.steampowered.com/app/4469140/The_Last_Inquisition/",
+          "kind": "Steam"
+        },
         {
           "label": "Play Project 150",
           "href": "/myGame/PROJECT_150/index.html",
@@ -272,11 +279,19 @@ export const content = {
     "craft": {
       "title": "The Miniature Bench",
       "eyebrow": "WORKSHOP / PAINTING & KITBASHING",
-      "summary": "I paint and customize Warhammer miniatures. Small changes to a pose or a piece of armour can give a model a different personality.",
+      "summary": "I paint Warhammer 40,000 miniatures, from the blue armour of the Ultramarines to the gold of the Adeptus Custodes. I also paint squads for Kill Team.",
       "sections": [
         {
-          "heading": "On the bench",
-          "body": "I work on Ultramarines and the terrain around them. The workshop is an illustration inspired by that hobby."
+          "heading": "Kill Team",
+          "body": "I’ve painted Angels of Death, Scout Squad and Plague Marines. My Angels of Death and Scouts both wear Ultramarines blue. The Plague Marines gave me a chance to try a very different palette."
+        },
+        {
+          "heading": "Finding the right pose",
+          "body": "I use small magnets to try different head positions and arm poses. On my Marneus Calgar, I can swap the bare head for a Terminator helmet and change the angle of his arms. Even a slight turn of the head changes where he seems to be looking."
+        },
+        {
+          "heading": "Beyond the models",
+          "body": "I build terrain for the tabletop too. The workshop here is an illustration inspired by my hobby."
         }
       ],
       "links": [],
@@ -287,8 +302,7 @@ export const content = {
         }
       ],
       "missing": [
-        "Original model photographs",
-        "Model names, dates, materials, and process notes"
+        "Original photos of finished miniatures and works in progress"
       ]
     },
     "jiji": {
@@ -312,64 +326,72 @@ export const content = {
     "cv": {
       "title": "Curriculum Vitae",
       "eyebrow": "STUDY / BACKGROUND & EXPERIENCE",
-      "summary": "A direct route to my academic and professional background.",
+      "summary": "My December 2026 engineering profile covers my work on WowNow, NYU Libraries and The Last Inquisition, along with research at NYU’s VIDA Center and Game Innovation Lab.",
       "sections": [
         {
-          "heading": "February 2026 edition",
-          "body": "The full CV and the shorter versions below are from February 2026."
+          "heading": "Education",
+          "body": "NYU Tandon · M.S. in Computer Science, expected December 2026 · Merit Scholarship\nNYU · B.S. in Computer Science, May 2024 · Minors in Applied Mathematics and Game Design"
         },
         {
-          "heading": "Areas of focus",
-          "body": "My background brings together computer science study at NYU and project work in ML systems, gameplay AI, and software engineering."
+          "heading": "Languages and tools",
+          "body": "I use TypeScript, React and Go for web applications, Python and SQL for data systems, and C# and Lua for gameplay. I’ve deployed services with Docker, Kubernetes, OpenShift and AWS."
         }
       ],
       "links": [
         {
+          "label": "Software engineering profile · December 2026",
+          "href": "/myResume/Cody-Jiang-Engineering-Dec2026.pdf",
+          "kind": "PDF"
+        },
+        {
+          "label": "Experience and research timeline",
+          "roomHref": "#study/experience",
+          "href": "/read.html#experience"
+        },
+        {
           "label": "Curriculum vitae · February 2026",
           "href": "/myResume/ZhihongJiang_CurriculumVitae_Feb2026.pdf",
-          "kind": "PDF"
+          "kind": "PDF",
+          "archive": true
         },
         {
           "label": "Basic CV · February 2026",
           "href": "/myResume/[Basic]ZhihongJiang_CurriculumVitae_Feb2026.pdf",
-          "kind": "PDF"
+          "kind": "PDF",
+          "archive": true
         },
         {
           "label": "Systems resume · February 2026",
           "href": "/myResume/[SDE]ZhihongJiang_résumé_Feb2026.pdf",
-          "kind": "PDF"
+          "kind": "PDF",
+          "archive": true
         },
         {
           "label": "Data resume · February 2026",
           "href": "/myResume/[DS]ZhihongJiang_résumé_Feb2026.pdf",
-          "kind": "PDF"
+          "kind": "PDF",
+          "archive": true
         },
         {
           "label": "ML resume · February 2026",
           "href": "/myResume/[MLE]ZhihongJiang_résumé_Feb2026.pdf",
-          "kind": "PDF"
-        },
-        {
-          "label": "Background & experience",
-          "href": "/read.html#experience"
+          "kind": "PDF",
+          "archive": true
         }
-      ],
-      "missing": [
-        "A newer CV and current SDE / DS / MLE resumes, if available"
       ]
     },
     "about": {
       "title": "Cody Jiang",
       "eyebrow": "STUDY / ABOUT",
-      "summary": "I’m Zhihong Jiang (姜知泓). I build tools for exploring data and AI systems for game characters.",
+      "summary": "I’m Zhihong “Cody” Jiang (姜知泓), a software engineer in New York. I’ve built checkout and fulfillment systems, tools for searching library collections, and AI that decides how enemies play their cards.",
       "sections": [
         {
-          "heading": "Background",
-          "body": "I earned my B.S. in Computer Science at NYU (2021–2024), with minors in applied mathematics and game design. I’m also pursuing an M.S. in Computer Science at NYU, with graduation expected in December 2026."
+          "heading": "Computer science at NYU",
+          "body": "I’m pursuing an M.S. in Computer Science at NYU Tandon, with graduation expected in December 2026. I earned my B.S. in Computer Science at NYU in May 2024, with minors in Applied Mathematics and Game Design."
         },
         {
           "heading": "Away from the screen",
-          "body": "I paint Ultramarines, build terrain, and give miniatures new poses and details. JiJi, my black cat, keeps me company."
+          "body": "I paint Ultramarines, Adeptus Custodes and a variety of Kill Team squads. I also build terrain and experiment with miniature poses. JiJi, my black cat, keeps me company at the workbench."
         },
         {
           "heading": "Why a castle?",
@@ -378,8 +400,14 @@ export const content = {
       ],
       "links": [
         {
-          "label": "Read the concise portfolio",
-          "href": "/read.html#about"
+          "label": "Background & experience",
+          "roomHref": "#study/experience",
+          "href": "/read.html#experience"
+        },
+        {
+          "label": "The miniature bench",
+          "roomHref": "#workshop/craft",
+          "href": "/read.html#craft"
         },
         {
           "label": "Email Cody",
@@ -429,11 +457,11 @@ export const content = {
     "options": {
       "title": "NVIDIA Options Market Pipeline",
       "eyebrow": "GALLERY / DATA ENGINEERING",
-      "summary": "A data pipeline for exploring and visualizing NVIDIA options activity.",
+      "summary": "For this project, I cleaned over two million NVIDIA options records from 2020 through 2022.",
       "sections": [
         {
-          "heading": "Tools",
-          "body": "The pipeline uses Python and pandas to extract and transform market data for visualizations in D3.js."
+          "heading": "Comparing contracts",
+          "body": "I grouped contracts by moneyness and days to expiry, then built D3.js views to compare returns and risk across quarters."
         }
       ],
       "links": [],
@@ -444,8 +472,7 @@ export const content = {
         }
       ],
       "missing": [
-        "Demo and code links",
-        "Dataset dates, personal contribution, and verified results"
+        "Demo and code links"
       ]
     },
     "airline": {
@@ -556,39 +583,75 @@ export const content = {
     },
     "experience": {
       "title": "Background & Experience",
-      "eyebrow": "STUDY / ARCHIVE",
-      "summary": "Selected work in software engineering, machine learning, and game development.",
+      "eyebrow": "STUDY / PROFESSIONAL EXPERIENCE",
+      "summary": "I build full-stack web applications, search tools for digital collections, and gameplay AI.",
       "sections": [
         {
-          "heading": "Gameplay / AI Systems Developer · AbyssalPact",
-          "body": "I built the enemy-turn pipeline in Unity, C#, and XLua, covering scoring, target selection, summon placement, and fallback behavior. I also worked on AI tags and runtime debugging."
+          "heading": "Lori Vision Studio Inc.",
+          "position": "Lead Full-Stack Engineer · WowNow",
+          "dates": "Sep – Dec 2026",
+          "body": "I led WowNow’s first independent U.S. launch, coordinating a 21-component Kubernetes rollout. I built the React and TypeScript checkout and connected the Go backend to Square and TaxJar so the final charge matched the order total. I also built a streaming image editor that could retry a failed save without generating the image again.",
+          "group": "Engineering"
         },
         {
-          "heading": "NYU Deep Learning course · September–December 2024",
-          "body": "I built a recurrent model that uses images and actions to predict future latent states, then evaluated the representations with probes."
+          "heading": "NYU Libraries · Knowledge Access",
+          "position": "Data Research Assistant",
+          "dates": "Jun – Dec 2026",
+          "body": "I audited 89 metadata fields across 27,386 Faculty Digital Archive records. Using the archive API, I recovered collection assignments for 21,196 records. I fixed false matches in publisher data and raised the number of publishers with a candidate identifier from 88 to 197 out of 365. I also added blinded comparisons to a book search tool built with FAISS."
         },
         {
-          "heading": "AI-powered interview simulation · October 2023–March 2024",
-          "body": "I worked on structured interview feedback using language, audio, and video analysis with Python, PyTorch, Transformers, Torchaudio, and spaCy."
+          "heading": "Abyss Game",
+          "position": "Gameplay and AI Systems Developer",
+          "dates": "Apr 2025 – Present",
+          "body": "I build enemy AI for The Last Inquisition, a turn-based deckbuilder presented at GDC 2026. My Unity code scores spells and summons, selects legal targets and places units on the board. Decision traces show why an enemy chose a move, and runtime controls let us tune its behavior during play."
         },
         {
-          "heading": "Software Engineering Intern · June–August 2023",
-          "body": "Anhui Yuntai Transportation Development Limited. Mobile operations workflows and a C++ reporting module for bus routes, revenue, trip duration, and passenger flow."
+          "heading": "AI Interview Simulation Tool",
+          "position": "Engineering Assistant",
+          "dates": "Oct 2023 – Mar 2024",
+          "body": "I built Python components that analyzed speech and text with PyTorch, torchaudio, Transformers and spaCy. The tool used those signals to give feedback on how an answer was structured and which terms the speaker used."
         },
         {
-          "heading": "CNN application in cancer diagnosis · June–August 2021",
-          "body": "I helped with model training, inference integration, the user interface, and natural language processing."
+          "heading": "Anhui Yuntai Transportation Development Ltd.",
+          "position": "Software Engineering Intern · Data Analyst Intern",
+          "dates": "Summers 2022 & 2023",
+          "body": "In 2023 I built mobile workflows for dispatch, vehicle rentals and fleet monitoring and connected them to the company’s ERP system. In 2022 I built a C++ reporting module and analyzed ridership, travel times and revenue to identify routes that needed schedule changes."
+        },
+        {
+          "heading": "NYU VIDA Center",
+          "position": "Incremental Code Analysis",
+          "dates": "Sep 2025 – May 2026",
+          "body": "I built a Python and Dask pipeline that follows Git history across branches and reuses results for unchanged files. Repeat scans went from hours to minutes. D3.js views show where duplicate code and dependency drift accumulate over time.",
+          "group": "Research & lab projects"
+        },
+        {
+          "heading": "NYU Game Innovation Lab",
+          "position": "Design Voyager",
+          "dates": "2025 – 2026",
+          "body": "I implemented a Monte Carlo tree search playtester in Boardwalk to evaluate game mechanics proposed by a language model. Our team accepted 32 of 77 candidates and scored 190 combinations across eight measures, then compared the scores with human judgments."
+        },
+        {
+          "heading": "Medical Image Classification",
+          "position": "Research project · Proceedings of SPIE",
+          "dates": "Jun – Aug 2021",
+          "body": "I trained a convolutional neural network to classify histopathology images and integrated it into a research prototype. I co-authored “A new application in cancer diagnosis based on convolutional neural network,” published in Proceedings of SPIE."
         }
       ],
       "links": [
         {
-          "label": "February 2026 CV",
-          "href": "/myResume/ZhihongJiang_CurriculumVitae_Feb2026.pdf",
+          "label": "Software engineering profile · December 2026",
+          "href": "/myResume/Cody-Jiang-Engineering-Dec2026.pdf",
           "kind": "PDF"
         },
         {
-          "label": "Archived portfolio",
-          "href": "/legacy/index.html#experience"
+          "label": "The Last Inquisition · Beta playtest",
+          "href": "https://store.steampowered.com/app/4469140/The_Last_Inquisition/",
+          "kind": "Steam"
+        },
+        {
+          "label": "Research projects",
+          "roomHref": "#observatory",
+          "href": "/read.html#research"
         }
       ]
     },
@@ -636,6 +699,23 @@ export const content = {
           "fullSrc": "/MyPhotos/life2.jpg"
         }
       ]
+    },
+    "voyager": {
+      "title": "Design Voyager",
+      "eyebrow": "NYU GAME INNOVATION LAB / 2025 – 2026",
+      "summary": "How do you test a game rule that a language model just invented? At NYU’s Game Innovation Lab, I built a playtester to see how well its judgments matched human ratings.",
+      "sections": [
+        {
+          "heading": "Automated playtesting",
+          "body": "I implemented Monte Carlo tree search in Boardwalk and connected it to a Python pipeline that generates, runs, checks and stores proposed mechanics."
+        },
+        {
+          "heading": "Comparing games",
+          "body": "Our team accepted 32 of 77 candidate mechanics. We evaluated 190 combinations across eight measures and compared the results with human ratings."
+        }
+      ],
+      "links": [],
+      "media": []
     }
   }
 };
