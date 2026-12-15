@@ -28,8 +28,8 @@
   </script>
   <link rel="modulepreload" href="/castle/content.js">
   <link rel="stylesheet" href="/castle/base.css?v=night1">
-  <link rel="stylesheet" href="/castle/styles.css?v=night1">
-  <script type="module" src="/castle/app.js?v=night1"></script>
+  <link rel="stylesheet" href="/castle/styles.css?v=towers1">
+  <script type="module" src="/castle/app.js?v=towers1"></script>
   <script type="module" src="/castle/ambience.js?v=night1"></script>
 </head>
 <body>
@@ -91,6 +91,8 @@
         <button id="sound" class="sound" aria-pressed="false" aria-label="Ambient sound" hidden><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="sound-label">Sound off</span></button>
       </div>
       <section id="room-ui" class="room-ui" hidden aria-labelledby="scene-location">
+        <div id="stride" aria-hidden="true" hidden><i></i></div>
+        <div id="walk-spark" aria-hidden="true"></div>
         <div class="room-name">
           <h2 id="scene-location"></h2>
           <p id="room-subtitle"></p>
@@ -135,8 +137,8 @@
         </nav>
     <div id="destinations" class="destinations" hidden></div>
     <div class="controls-note"><p class="detail-eyebrow">Exploration</p>
-      <p class="keys">A / D to turn, W to step closer, S to step back. Press E to interact and M to open the map inside.</p>
-      <p class="touch">Swipe across a room to turn. Tap a glimmer to explore.</p>
+      <p class="keys">Walk with WASD. Drag to look around or use the arrow keys. Click the floor to walk there, or choose a glimmer to visit an exhibit. E interacts, M opens the map.</p>
+      <p class="touch">Drag to look around. Use the left stick or tap the floor to walk. Tap a glimmer to visit a room or exhibit.</p>
     </div>
   </dialog>
   <dialog id="map-dialog" class="map-dialog" aria-labelledby="map-title">
@@ -144,12 +146,26 @@
     <p class="detail-eyebrow">Castle map</p>
     <h2 id="map-title">Around the castle</h2>
     <div class="floor-plan">
+      <svg class="keep-plan" viewBox="0 0 680 550" fill="none" stroke="#d5ac6a" stroke-width="2" aria-hidden="true">
+        <defs><pattern id="steps" width="83" height="9" patternUnits="userSpaceOnUse"><path d="M0 1h83" stroke="#d5ac6a"/></pattern></defs>
+        <path d="M200 540V457H30V303H200V30H290V10H390V70H480V303H650V457H480V540Z" fill="#173347"/>
+        <path d="M200 180h27m37 0h53m46 0h54m36 0h27M290 30V180M390 70V180M200 303v54m0 46v54m280-154v54m0 46v54M200 260h98m84 0h98"/>
+        <path d="M318 540V403H200v-46H318V180h44v177h118v46H362V540" stroke="none" fill="#ba4a36" opacity=".6"/>
+        <path d="M298 260h84v90h-84z" fill="url(#steps)"/>
+        <path d="M340 335v-60m-7 8 7-9 7 9M238 200h15m174 0h15" stroke="#fff4c4" stroke-width="3"/>
+        <g fill="#dda953" stroke="none">
+          <path d="M258 493h14v14h-14zM408 493h14v14h-14z M258 413h14v14h-14zM408 413h14v14h-14z M258 333h14v14h-14zM408 333h14v14h-14z M258 253h14v14h-14zM408 253h14v14h-14z"/>
+        </g>
+        <circle cx="340" cy="380" r="33" fill="#0b1d30"/><path d="M340 352l6 21 21 7-21 6-6 21-6-21-21-6 21-7z" fill="#d5ac6a"/>
+        <g id="plan-compass"><circle r="14" stroke="#ffe7ad" fill="#051724"/><path d="M0-18 9 9 0 4-9 9Z" fill="#ffde7c" stroke="#ffde7c"/></g>
+      </svg>
       <svg class="plan-lines" viewBox="0 0 560 300" preserveAspectRatio="none" aria-hidden="true"><path d="M80 85V210H480V85M205 85V210M355 85V210M80 85H480M280 85V210"/></svg>
       <button class="plan-room" data-room="great-hall"><svg class="icon"><use href="#gallery"/></svg><strong>Gallery</strong><small>Projects</small></button>
       <button class="plan-room" data-room="study"><svg class="icon"><use href="#book"/></svg><strong>Study</strong><small>About & CV</small></button>
       <button class="plan-room" data-room="observatory"><svg class="icon"><use href="#scope"/></svg><strong>Observatory</strong><small>Research</small></button>
       <button class="plan-room" data-room="workshop"><svg class="icon"><use href="#work"/></svg><strong>Workshop</strong><small>Games & craft</small></button>
       <button class="plan-room plan-hall" data-room="hall"><svg class="icon"><use href="#entrance"/></svg><strong>Hall</strong><small id="plan-position">You are here</small></button>
+      <button type="button" id="plan-terrace" aria-label="Walk to the moon terrace" hidden>Terrace</button>
     </div>
     <button id="revisit-gate" class="text-link">Return to the front door</button>
   </dialog>

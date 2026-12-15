@@ -1,3 +1,4 @@
+import { createWalk } from './walk.js';
 import { illuminate } from './light.js?v=night1';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
@@ -6,11 +7,25 @@ const settingsKey = 'castle.motion';
 
 // The panorama and the hit areas share a projection. Only the foreground dust
 // has independent depth. A viewport resize never changes the selected object.
-export function createExplorer(win, motion, portrait) {
+export function createExplorer(win, motion, portrait, visit) {
   const doc = win.document, $ = id => doc.getElementById(id);
   const stage = $('stage'), app = $('app'), effects = $('effects');
   const gaze = $('gaze'), caption = doc.querySelector('.room-name');
   let touring=false, tourPoint=0, frozen=false, shot;
+  let walk,walking=false,unavailable=false;
+  const keys=doc.querySelector('.controls-note .keys'), touch=doc.querySelector('.controls-note .touch');
+  const walkKeys=keys.textContent,walkTouch=touch.textContent;
+  const gesture=doc.querySelector('.gesture');
+  function prepare(){
+    if(!walk&&!unavailable&&!reduced()&&world&&!touring){
+      try{
+        walk=createWalk(win,chime,visit,()=>{
+          unavailable=true;walk=null;walking=false;configure();
+        });
+      }catch(error){win.console.warn('Using the illustrated rooms.',error)}
+      unavailable=!walk;
+    }
+  }
   let off = false;
   try { off = win.localStorage.getItem(settingsKey)==='off'; } catch {}
   const reduced = () => motion.matches || off;
@@ -72,10 +87,12 @@ export function createExplorer(win, motion, portrait) {
     frame = win.requestAnimationFrame(tick);
   }
   function resume() {
+    if(walking)return walk.resume();
     if(!world || !lights || reduced() || blocked()) return stop();
     if(!frame) frame = win.requestAnimationFrame(tick);
   }
   function resize() {
+    if(walking)return walk.resize();
     if(!world) return;
     vw = stage.clientWidth; vh = stage.clientHeight;
     width = parseFloat(world.style.width); height = parseFloat(world.style.height);
@@ -94,6 +111,17 @@ export function createExplorer(win, motion, portrait) {
     doc.documentElement.dataset.motion = reduced()?'off':'on';
     if(!world) return;
     stop(); lights?.remove(); lights = null;
+    if(!gate())prepare();
+    walking=!!walk&&!gate()&&!touring&&!reduced();
+    if(!walking)walk?.dispose();
+    keys.textContent=walking?walkKeys:'A and D turn, W and S move closer or back. E interacts and M opens the map.';
+    touch.textContent=walking?walkTouch:'Swipe to turn. Tap a glimmer to explore.';
+    gesture.textContent=walking?'Drag to look · Tap the floor to walk':'Swipe to turn · Tap a light to enter';
+    if(room==='hall')$('room-subtitle').textContent=walking?'WASD to walk · Drag to look · Click the floor to move':'Click a doorway or use W A S D to explore.';
+    if(walking){
+      walk.enter(world,room,points);
+      return;
+    }
     if(!reduced()) lights = illuminate(world,room,win.devicePixelRatio || 1);
     if(!lights) { steps = glance = pitch = 0; }
     resize(); resume();
@@ -121,12 +149,14 @@ export function createExplorer(win, motion, portrait) {
     if(!lights) project(1);
   }
   function turn(by) {
+    if(walking)return walk.cycle(by);
     if(!points.length) return;
     const middle = points.findIndex(p=>p.anchor[0]>=.5);
     const start = focus >= 0 ? focus + by : by > 0 ? middle : middle-1;
     look(start);
   }
   function inspect() {
+    if(walking)return walk.inspect();
     if(gate()) return world.querySelector(world.dataset.aim==='jiji'?'.cat':'.gate-hit').click();
     if(active()) world.querySelector('[data-target="'+idOf(active())+'"]').click();
     else look(nearest());
@@ -150,7 +180,7 @@ export function createExplorer(win, motion, portrait) {
     if(!lights) project(1);
   }
   function keydown(e) {
-    if(touring || !world || !e.key || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || blocked() || app.classList.contains('is-opening')) return;
+    if(walking || touring || !world || !e.key || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || blocked() || app.classList.contains('is-opening')) return;
     const action = {
       a:()=>turn(-1),arrowleft:()=>turn(-1),d:()=>turn(1),arrowright:()=>turn(1),
       w:()=>step(1),arrowup:()=>step(1),s:()=>step(-1),arrowdown:()=>step(-1),
@@ -166,12 +196,12 @@ export function createExplorer(win, motion, portrait) {
     }
   }
   function begin(e) {
-    if(touring || gate() || e.button!==0 || !e.isPrimary) return;
+    if(walking || touring || gate() || e.button!==0 || !e.isPrimary) return;
     suppress = false;
     drag = {id:e.pointerId,x:e.clientX,y:e.clientY,offset:0,initial:selected};
   }
   function move(e) {
-    if(touring)return;
+    if(walking||touring)return;
     if(drag && drag.id===e.pointerId) {
       const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
       if(!suppress && Math.hypot(dx,dy)>8) {
@@ -218,6 +248,7 @@ export function createExplorer(win, motion, portrait) {
     world.addEventListener('pointerup',end,options);
     world.addEventListener('pointercancel',end,options);
     world.addEventListener('pointerleave',()=>{
+      if(walking)return;
       pointer = null; glance = pitch = 0; world.dataset.aim = '';
       if(!drag && !onPhone() && focus!==selected) show(selected);
     },options);
@@ -225,7 +256,7 @@ export function createExplorer(win, motion, portrait) {
       if(suppress && e.detail) { e.stopPropagation(); e.preventDefault(); suppress=false; }
     },{...options,capture:true});
     world.addEventListener('focusin',e=>{
-      if(!e.target.matches(':focus-visible')) return;
+      if(walking||!e.target.matches(':focus-visible')) return;
       const i = points.findIndex(p=>idOf(p)===e.target.dataset.target);
       if(i>=0 && i!==selected) look(i);
     },options);
@@ -253,10 +284,14 @@ export function createExplorer(win, motion, portrait) {
     if(enabled) tourPoint=index;
     if(!enabled){
       frozen=false;
-      if(world&&!gate()) look(Math.min(points.length-1,tourPoint));
+      if(world&&!gate()){
+        configure();
+        if(walking)walk.look(tourPoint);
+        else look(Math.min(points.length-1,tourPoint));
+      }
       resume();
     }
   }
-  return {enter,resize,reduced,chime,tour,freeze(value){frozen=value;resume()}};
+  return {enter,resize,reduced,chime,tour,returnToHall:()=>walk?.returnToHall(),freeze(value){frozen=value;resume()}};
 
 }

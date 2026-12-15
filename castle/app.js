@@ -1,6 +1,6 @@
 import { crossing, createTour } from './journey.js?v=night1';
 import { lookThrough } from './telescope.js?v=night1';
-import { createExplorer } from './explore.js?v=night1';
+import { createExplorer } from './explore.js?v=towers1';
 import { content } from './content.js';
 import { hallway, exhibits } from './scene-map.js?v=night1';
 import { parseRoute, pathFor } from './routes.js';
@@ -13,7 +13,7 @@ const layers = [$('scene-a'), $('scene-b')];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const navDialog = $('nav-dialog');
 const portrait = matchMedia('(max-aspect-ratio: 1/1) and (orientation: portrait)');
-const explorer = createExplorer(window, motion, portrait);
+const explorer = createExplorer(window, motion, portrait, room=>go(room));
 const sky = $('sky');
 const telescope = {
   item:'telescope', label:'The Telescope', subtitle:'LOOK THROUGH THE LENS',
@@ -60,6 +60,7 @@ function loading(message, retry) {
 }
 function go(room,detail,origin) {
   tour.end();
+  if(room==='hall' && currentRoom==='hall' && app.classList.contains('walking')) explorer.returnToHall();
   const hash = pathFor(room,detail);
   nextOrigin = room !== currentRoom ? origin : null;
   if (location.hash !== hash) history.pushState({castle:true, session, type:detail?'exhibit':'room', parentHash:location.hash || '#gate'},'',hash);
@@ -314,7 +315,7 @@ function updateHud(room) {
   explorer.enter(layers[layerIndex].querySelector('.world'), room, features(room));
   buildDirectory(room);
   document.title = gate ? 'Cody Jiang — A Castle of Small Worlds' : title(room) + ' — Cody Jiang';
-  $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Inside the hall. Gallery on the left, study at the back left, observatory up the central stairs, workshop on the right.' : 'Entered '+title(room)+'. '+content.rooms[room].subtitle;
+  $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Inside the hall. The gallery is on the left, the workshop on the right. Upstairs are the study, observatory and moon terrace.' : 'Entered '+title(room)+'. '+content.rooms[room].subtitle;
   document.querySelectorAll('.plan-room').forEach(button=>{
     const here = button.dataset.room === room;
     if(here) button.setAttribute('aria-current','location'); else button.removeAttribute('aria-current');
@@ -337,6 +338,22 @@ async function changeRoom(room,version) {
     return true;
   }
   const previous = currentRoom;
+  // Keep the drawing surface and depth buffer intact across real thresholds.
+  // Only the hit targets and portfolio data change as the visitor walks.
+  if(app.classList.contains('walking') && room!=='gate'){
+    const layer=layers[layerIndex],world=layer.querySelector('.world');
+    layer.dataset.scene=room;
+    world.querySelectorAll('.spatial-region').forEach(n=>n.remove());
+    for(const point of features(room))world.append(spatialButton(point,room));
+    const image=world.querySelector('img');
+    image.src=asset(room);
+    layer.querySelector('.scene-ambient').style.backgroundImage='url("'+image.src+'")';
+    currentRoom=room;nextOrigin=null;
+    updateHud(room);
+    explorer.chime('arrive');
+    $('scene-title').focus({preventScroll:true});
+    return true;
+  }
   const timer = setTimeout(()=>{ if(version === routeVersion) loading('Entering '+title(room)+'…'); },250);
   let image;
   try { image = await loadImage(room); }
@@ -365,7 +382,7 @@ async function changeRoom(room,version) {
     explorer.chime('arrive');
     const target = room === 'hall' && content.rooms[previous] ? previous : null;
     const focus = usingKeyboard ? target ? next.querySelector(`[data-target="${target}"]`) : next.querySelector('.is-aimed') || next.querySelector('button') : $('scene-title');
-    if(!app.classList.contains('touring')) focus?.focus({preventScroll:true});
+    if(!app.classList.contains('touring')) (app.classList.contains('walking') ? $('scene-title') : focus)?.focus({preventScroll:true});
   }
   await wait(previous?940:0); if(version !== routeVersion) return false;
   old.replaceChildren(); old.className = 'scene-layer';

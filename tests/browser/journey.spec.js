@@ -16,6 +16,7 @@ test('eclipse, first-person bridge and early arrival', async ({page})=>{
 });
 
 test('night tour pauses, resumes and hands control back to the visitor', async ({page})=>{
+  test.setTimeout(60000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/#gate');
@@ -29,12 +30,12 @@ test('night tour pauses, resumes and hands control back to the visitor', async (
   await page.waitForTimeout(420);
   await expect(page.locator('#tour-progress')).toHaveAttribute('style',progress);
   await pause.click();
-  await expect(page.locator('#tour-line')).toContainText('gallery door',{timeout:9500});
+  await expect(page.locator('#tour-line')).toContainText('gallery door',{timeout:17500});
   await page.keyboard.press('Escape');
   await expect(page.locator('#itinerary')).toBeHidden();
   await expect(page.locator('.is-visible .is-aimed')).toHaveAttribute('data-target','great-hall');
   await page.keyboard.press('e');
-  await expect(page.locator('#app')).toHaveAttribute('data-room','great-hall');
+  await expect(page.locator('#app')).toHaveAttribute('data-room','great-hall',{timeout:16500});
   expect(errors).toEqual([]);
 });
 

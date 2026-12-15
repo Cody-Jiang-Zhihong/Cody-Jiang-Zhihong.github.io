@@ -455,3 +455,74 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
   .entrance-options .enter .icon{display:none}
   #tour{font-size:.78rem}
 }
+
+/* The geometric scene, markers and touch stick all use viewport coordinates. */
+.app.walking .scene-layer .world.volume{inset:0!important;width:100%!important;height:100%!important;mask-image:none;scale:none!important;translate:none!important;transform:none;touch-action:none}
+.volume .scene-art,.volume .region-light{display:none}
+.keep{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.keep:active{cursor:grabbing}
+.keep-marker{width:56px;height:56px;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none}
+.keep-marker .region-marker{left:50%;top:50%;pointer-events:auto}
+.keep-marker .icon{width:16px;height:20px;filter:drop-shadow(0 1px 2px #511d05) drop-shadow(0 0 6px #ffb437)}
+.keep-marker.outside{opacity:0;pointer-events:none}
+.keep-marker.outside .region-marker{pointer-events:none}
+.app.walking .vignette{background:linear-gradient(#000e20cd,transparent 20%,transparent 69%,#010b19e6),radial-gradient(ellipse,transparent 48%,#04132857)}
+.walking .gaze{pointer-events:auto}
+.walking .gaze #inspect{pointer-events:auto}
+.walking .gaze .icon{width:25px}
+.walking .room-name{transition:opacity .6s}
+.walking .room-name.has-target{opacity:0;animation:none}
+#walk-spark{position:absolute;width:28px;height:15px;border:1px solid #ffe392;box-shadow:0 0 15px #ffca69,inset 0 0 10px #ffae45;opacity:0;border-radius:50%;translate:-50% -50%;pointer-events:none}
+#stride{display:none;align-items:center;justify-content:center;position:absolute;bottom:calc(var(--bottom) + 64px);left:var(--edge);width:88px;height:88px;pointer-events:auto;touch-action:none;border-radius:50%;border:1px solid #ffe2aa87;background:radial-gradient(#09112177,#000a1326);box-shadow:0 0 0 5px #0c14234d,inset 0 0 0 8px #07192b22}
+#stride::before,#stride::after{content:'';position:absolute;inset:7% 49.5%;background:linear-gradient(#ffe4b8 7%,transparent 7%,transparent 93%,#ffe4b8 93%)}
+#stride::after{rotate:90deg}
+#stride i{width:30px;height:30px;border-radius:50%;box-shadow:0 1px 8px #07132188;background:#ffedbe91;border:1px solid #fff1c0}
+#stride.active i{background:var(--gold)}
+@media(pointer:coarse),(orientation:portrait){
+  .walking #stride{display:flex}
+  .app.walking .room-name,.app.walking .room-name.has-target{top:max(72px,calc(env(safe-area-inset-top) + 52px));bottom:auto;width:100%;opacity:1}
+  .app.walking .room-name h2{font-size:clamp(1.7rem,3.8dvh,3.1rem)}
+  .app.walking .room-name p{display:none}
+  .app.walking .gaze{padding:0;max-width:none;width:calc(100% - 120px);justify-content:center;bottom:calc(var(--bottom) + 68px);left:auto;right:7px;translate:none;gap:0}
+  .app.walking .gaze :is(#turn-left,#turn-right){display:grid;width:39px}
+  .app.walking #inspect{min-width:0;text-wrap:balance;white-space:normal}
+  .app.walking #gaze-label{font-size:clamp(1.25rem,5.9vw,2rem)}
+  .app.walking #gaze-action{font-size:.62rem}
+  .app.walking .gaze::before,.app.walking .gaze::after{display:none}
+  .app.walking[data-room=hall]:not(.has-turned) .room-name .gesture{display:block;font-size:.78rem;animation:instruction 7s both}
+  .app.walking .vignette{background:linear-gradient(#030a19d6,transparent 26%,transparent 64%,#020815e3)}
+}
+@media(max-height:640px) and (pointer:coarse){
+  .walking #stride{width:72px;height:72px;left:15px;bottom:calc(var(--bottom) + 49px)}
+  .app.walking .gaze{bottom:calc(var(--bottom) + 51px);width:calc(100% - 93px)}
+  .app.walking .room-name{top:55px}
+  .app.walking[data-room=hall]:not(.has-turned) .room-name .gesture{display:none}
+}
+.rose{position:absolute;translate:-50% -50%;aspect-ratio:1;border-radius:50%;cursor:pointer;touch-action:none;transition:box-shadow .55s}
+.rose:hover,.rose:focus-visible{box-shadow:0 0 34px #ffd47069,inset 0 0 27px #ffd67075}
+
+.keep-plan{display:none}
+.map-dialog.mapped{width:min(94vw,760px);padding:clamp(1rem,3dvh,2.4rem)}
+.mapped .floor-plan{position:relative;display:block;margin:1.1rem auto;width:min(100%,77dvh);aspect-ratio:680/550}
+.mapped .plan-lines,.mapped .plan-room .icon,.mapped .plan-room small{display:none}
+.mapped .keep-plan{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#plan-compass{filter:drop-shadow(0 0 10px #ffcf70)}
+.mapped .floor-plan :is(button.plan-room,#plan-terrace){
+  position:absolute;inset:var(--y) auto auto var(--x);translate:-50% -50%;width:auto;max-width:32%;
+  border:none;border-radius:0;background:none;min-height:44px;display:flex;align-items:center;justify-content:center;
+  color:var(--ivory);text-shadow:0 0 4px #040e19,0 1px 7px #030f1c,0 1px 12px #030f1c;
+  font:500 clamp(1rem,3.6vw,1.6rem)/1.1 var(--serif);
+}
+.mapped .plan-room strong{font:inherit}
+.mapped .floor-plan :is(button:hover,button[aria-current],#plan-terrace:hover){color:var(--gold);text-decoration:underline;text-underline-offset:5px}
+.mapped [data-room=great-hall]{--x:17%;--y:69%}
+.mapped [data-room=workshop]{--x:83%;--y:69%}
+.mapped [data-room=study]{--x:35.5%;--y:17%}
+.mapped [data-room=observatory]{--x:50%;--y:6.5%}
+.mapped [data-room=hall]{--x:50%;--y:81%}
+.mapped #plan-terrace{--x:64.5%;--y:20%}
+@media(max-width:485px){
+  .mapped .floor-plan :is(button.plan-room,#plan-terrace){min-height:37px}
+  .mapped [data-room=observatory]{--y:1%}
+  .mapped [data-room=study]{--y:20%}
+}

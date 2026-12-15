@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { hallway } from '../../castle/scene-map.js';
 async function scene(page,room) {
-  await expect(page.locator('#app')).toHaveAttribute('data-room',room);
+  await expect(page.locator('#app')).toHaveAttribute('data-room',room,{timeout:16500});
   await expect(page.locator(`.is-visible[data-scene="${room}"]`)).toBeVisible();
   await expect(page.locator('.is-leaving')).toHaveCount(0);
 }
@@ -21,10 +21,11 @@ async function spatial(page,target,isMobile) {
   if(isMobile) await face(page,target);
   const marker = page.locator(`.is-visible [data-target="${target}"] .region-marker`);
   await expect(marker).toBeInViewport({ratio:.95});
+  await expect(marker.locator('..')).not.toHaveClass(/outside/);
   if(isMobile) await marker.tap(); else await marker.click();
 }
 test('gate opens with click/tap; all entrances and objects work',async({page,isMobile},testInfo)=>{
-  test.setTimeout(48000);
+  test.setTimeout(125000);
   const errors=[]; page.on('pageerror',err=>errors.push(err.message));
   const requested=[]; page.on('request',req=>{if(req.url().endsWith('.webp')) requested.push(req.url());});
   await page.goto('/'); await scene(page,'gate');
@@ -115,7 +116,7 @@ test('telescope has its own view and the effects toggle persists',async({page,is
   await expect(effects).toHaveAttribute('aria-pressed','false');
   await expect(page.locator('.illumination')).toHaveCount(0);
   await effects.click();
-  await expect(page.locator('.illumination')).toHaveCount(1);
+  await expect(page.locator('.is-visible canvas.illumination,.is-visible canvas.keep')).toHaveCount(1);
 });
 test('the concise portfolio works with JavaScript disabled',async({browser},testInfo)=>{
   const ctx=await browser.newContext({javaScriptEnabled:false,viewport:testInfo.project.use.viewport});

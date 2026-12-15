@@ -31,7 +31,11 @@ npm.cmd run test:browser
 | --- | --- |
 | `index.html` | 沉浸式入口、对话框、SEO 和分享信息 |
 | `castle/app.js` | 门、场景切换、导航、历史、焦点、加载与重试 |
-| `castle/explore.js` | 镜头、触摸和键盘操作、动态效果偏好 |
+| `castle/explore.js` | 在三维漫游、插画夜游和静态模式之间切换，保存偏好 |
+| `castle/walk.js` | 第一人称移动、转向、手柄、相机投影、路径和碰撞 |
+| `castle/vault.js` | WebGL 光照、雾效和静态视角的颜色与深度缓存 |
+| `castle/masonry.js` | 建筑结构、三维展品、特效、地图坐标与楼梯高度 |
+| `castle/glass.js` | 本地绘制石材、猫纹挂旗、地毯、彩窗等纹理 |
 | `castle/light.js` | 六处场景的动效与星星的飞行轨迹 |
 | `castle/journey.js` | 透视投影的过桥镜头与 14 幕夜游的时间轴 |
 | `scripts/press.mjs` | 以 SVG 和 sharp 生成城堡远景、门扇、五个房间与纸纹 |
@@ -48,11 +52,12 @@ npm.cmd run test:browser
 | `design-reference/cody-castle-prototype/` | 原始认可原型，保留为设计参考，不作为发布入口 |
 | `scripts/` | 本地服务、内容生成、图片优化、检查、真实项目与审阅截图采集 |
 
-点击城门可走过长桥，Skip 或 Esc 跳过过场，也可直接拖开门扇。点击月亮可触发一次 11 秒的月食。首页的 JiJi’s night tour 会用约 77 秒讲述一颗星星回到 JiJi 身边的故事。可随时暂停或结束，结束后留在当前房间自由探索。桥上的猫可以直达 JiJi 的介绍。大厅左侧是 Gallery，左后是 Study，中间楼梯通往 Observatory，右侧是 Workshop。点场景里的光点或物件即可互动。观星台的望远镜里有一张可拖动的星图。
+点击城门可走过长桥，Skip 或 Esc 跳过过场，也可直接拖开门扇。点击月亮可触发一次 11 秒的月食。首页的 JiJi’s night tour 会用约 77 秒讲述一颗星星回到 JiJi 身边的故事。可随时暂停或结束，结束后留在当前房间自由探索。桥上的猫可以直达 JiJi 的介绍。大厅左右两翼分别是 Gallery 和 Workshop，中央楼梯通往二层的 Study、Observatory 和观景露台。点场景里的光点或物件即可互动。观星台的望远镜里有一张可拖动的星图。
 
-- 桌面端用 A / D 转向，W / S 靠近和后退，E 互动，M 打开地图。方向键也能控制视角。Esc 关闭展品、星图和地图，房间内再按 Esc 回到大厅。
-- 竖屏横滑或点击左右箭头转向，点击发光的物件或下方标题进入。右上角菜单可直接选择页面和当前房间的条目。Room guide 提供完整展品目录。Index 直达简明内容页。
-- 右下角的星光图标切换动效并在本机记住选择。系统开启减少动态效果时自动停用动画，仍可转向和访问星图。光效会在页面隐藏或对话框打开时暂停。默认静音，开启后由 Web Audio 合成环境音和操作声。
+- 键盘使用 WASD 移动，Shift 加速。拖动鼠标或使用方向键转动视角，E 互动，M 打开地图。点击地面或门口的星光会沿可行走路径前往目的地，移动或按 Esc 取消。
+- 手机使用左侧摇杆行走，拖动画面环顾四周，点击地面或星光也可以移动。地图带有朝向标记，点 Terrace 可以从不同房间走向露台。点击大厅高处的玫瑰窗可触发持续 16 秒的星雨。
+- 默认静音，可通过扬声器开启环境音和脚步声。网页隐藏或弹窗打开时暂停场景。系统开启减少动态效果或关闭动效时保留静态插画导览。设备不支持 WebGL 时保留动态插画与可互动展品。JiJi 的 77 秒故事依然采用原有绘本，结束时进入当前房间的三维漫游。
+- 三维几何以米为单位，入口沿 +Z 方向。修改房间或家具时，同步检查 `wings`、`fixtures`、`clear()` 和 `index.html` 中的地图。运行 `node --test tests/walk.test.mjs` 可以检查楼层、路径与透视。
 
 保留原型的 Gallery 路由 `#great-hall`。可分享的展品链接例如 `/#observatory/jepa`、`/#workshop/games`、`/#study/cv`。直接访问会恢复房间和展品。旧 `#experience` → `#study/experience`，`#projects` → `#great-hall`，其余旧 About / Resume / Contact / Album 锚点也有对应迁移。
 
