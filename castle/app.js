@@ -1,7 +1,8 @@
-import { lookThrough } from './telescope.js';
-import { createExplorer } from './explore.js';
+import { crossing, createTour } from './journey.js?v=night1';
+import { lookThrough } from './telescope.js?v=night1';
+import { createExplorer } from './explore.js?v=night1';
 import { content } from './content.js';
-import { hallway, exhibits } from './scene-map.js';
+import { hallway, exhibits } from './scene-map.js?v=night1';
 import { parseRoute, pathFor } from './routes.js';
 import { renderMedia, stopMedia } from './media.js';
 
@@ -31,7 +32,7 @@ const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAn
 function asset(room) {
   const small = innerWidth <= 700 && (room === 'gate' || !portrait.matches || !mayPreload());
   const name = {door:'gate-v2',hall:'hall-map-v2'}[room] || room;
-  return '/castle/assets/' + (room === 'gate' ? (small?'twilight-small':'twilight') : name+(small?'-768':'-1536')) + '.webp';
+  return '/castle/assets/press/' + (room === 'gate' ? (small?'twilight-small':'twilight') : name+(small?'-768':'-1536')) + '.webp';
 }
 const mayPreload = () => !navigator.connection?.saveData && !/^(slow-)?2g$/.test(navigator.connection?.effectiveType || '');
 
@@ -58,6 +59,7 @@ function loading(message, retry) {
   stage.setAttribute('aria-busy', String(!!message && !retry));
 }
 function go(room,detail,origin) {
+  tour.end();
   const hash = pathFor(room,detail);
   nextOrigin = room !== currentRoom ? origin : null;
   if (location.hash !== hash) history.pushState({castle:true, session, type:detail?'exhibit':'room', parentHash:location.hash || '#gate'},'',hash);
@@ -134,9 +136,19 @@ function makeGate(world) {
   hit.dataset.target = 'door';
   const cat = document.createElement('button');
   cat.className = 'cat'; cat.setAttribute('aria-label','Meet JiJi');
-  cat.addEventListener('click',()=>go('workshop','jiji',[.945,.73]));
+  cat.addEventListener('click',()=>go('workshop','jiji',[.881,.68]));
   cat.dataset.target = 'jiji';
-  world.append(hit,cat);
+  const moon = document.createElement('button');
+  moon.className = 'moon-hit';
+  moon.dataset.target = 'moon';
+  moon.setAttribute('aria-label','Eclipse the moon');
+  moon.title = 'Eclipse the moon';
+  moon.addEventListener('click',()=>{
+    if(explorer.reduced()) return;
+    world.dataset.eclipse=String(Number(world.dataset.eclipse || 0)+1);
+    explorer.chime('eclipse');
+  });
+  world.append(hit,cat,moon);
 
   const doorway = document.createElement('div');
   doorway.className = 'threshold'; doorway.setAttribute('aria-hidden','true');
@@ -185,7 +197,9 @@ function makeGate(world) {
 // A missing close-up must never block the actual entrance.
 async function prepareDoor(doorway) {
   try {
-    const {src} = await loadImage('door');
+    const image = await loadImage('door');
+    const {src} = image;
+    doorway.plate = image;
     doorway.style.backgroundImage = `url("${src}")`;
     doorway.querySelectorAll('.door-leaf').forEach(leaf=>leaf.style.backgroundImage=doorway.style.backgroundImage);
     doorway.classList.add('ready');
@@ -198,10 +212,11 @@ async function openGate() {
   const gate = doorway.querySelector('.gate-opening');
   const dragged = doorway.classList.contains('is-dragging');
   gateOpening = true;
+  $('skip-film').hidden=explorer.reduced() || !mayPreload();
   const request = routeVersion;
   app.classList.add('is-opening');
   explorer.chime('door');
-  if(!explorer.reduced() && mayPreload()) prepareDoor(doorway);
+  const ready=!explorer.reduced() && mayPreload() && prepareDoor(doorway);
   const timer = setTimeout(()=>{ if(request === routeVersion) loading('Preparing the hall…'); },400);
   let image;
   try { image = await loadImage('hall'); }
@@ -214,15 +229,27 @@ async function openGate() {
   loading();
   if(!explorer.reduced() && mayPreload()) {
     gate.querySelector('.gate-interior').style.backgroundImage = `url("${image.src}")`;
-    if(!dragged) await wait(460);
+    if(!dragged) await wait(870);
     if(request !== routeVersion) return;
-    if(doorway.classList.contains('ready')) {
+    await Promise.race([ready,wait(310)]);
+    if(request !== routeVersion) return;
+    if(doorway.classList.contains('ready') && !explorer.reduced()){
+      if(!dragged) {
+        const release=crossing(layer,doorway,doorway.plate,2450);
+        try {
+          await wait(2470);
+          if(request !== routeVersion)return;
+          doorway.classList.add('unlocked');
+          explorer.chime('lock');
+          await wait(930);
+        } finally {release()}
+        if(request !== routeVersion) return;
+      }
       doorway.classList.add('is-opening');
       doorway.classList.remove('is-dragging');
-      await wait(dragged ? 0 : 260);
-      if(request !== routeVersion) return;
+      explorer.chime('door');
       doorAngles(gate,1);
-      await wait(680);
+      await wait(dragged?670:1080);
     }
   }
   if(request === routeVersion && currentRoom === 'gate') go('hall',null,[.5,.54]);
@@ -249,9 +276,13 @@ function layoutWorld(layer) {
   if(layer.dataset.scene === 'gate') {
     // Keep the castle, moon and JiJi in frame alongside the typeset title.
     const mobile = portrait.matches;
-    const dh = mobile ? Math.min(h*.61,w*1.26) : Math.min(h*1.18,Math.max(h,w*9/16));
-    const dw = mobile ? Math.max(w,dh*16/9) : Math.max(w,h*1.53);
-    place(world,dw,dh,(w-dw)*(mobile ? .97 : .93),mobile?Math.max(0,h*.48-dh):0);
+    const dh = mobile ? Math.min(h*.56,w*1.34) : Math.max(h,Math.min(h*1.32,w/1.6));
+    const dw = dh * 1.6;
+    const left = mobile ? (w/2-dw*.734) : (w-dw)*(w>dw?1:.78);
+    const top = mobile ? Math.max(h*.025,h*.54-dh) : Math.max(-dh*.042,(h-dh)*.49);
+    place(world,dw,dh,left,top);
+    world.style.setProperty('--gate-x',(w/2-left-dw*.76)+'px');
+    world.style.setProperty('--gate-y',(h/2-top-dh*.553)+'px');
     const scale = Math.max(w/1536,h/1024);
     const door = layer.querySelector('.threshold');
     place(door,1536*scale,1024*scale,(w-1536*scale)/2,(h-1024*scale)/2);
@@ -271,7 +302,8 @@ function layoutWorld(layer) {
 }
 function updateHud(room) {
   const gate = room === 'gate';
-  app.dataset.room = room; app.classList.remove('is-opening','is-dragging'); gateOpening = false;
+  $('skip-film').hidden=true;
+  app.dataset.room = room; app.classList.remove('is-opening','is-dragging','unlocked'); gateOpening = false;
   $('welcome').hidden = $('gate-footer').hidden = !gate;
   $('room-ui').hidden = gate;
   $('scene-title').textContent = title(room) + ' — Cody Jiang’s castle';
@@ -299,7 +331,7 @@ async function changeRoom(room,version) {
     if(room === 'gate' && gateOpening) {
       updateHud(room);
       const door = layers[layerIndex].querySelector('.threshold');
-      door.classList.remove('is-opening','is-dragging');
+      door.classList.remove('is-opening','is-dragging','unlocked');
       doorAngles(door.querySelector('.gate-opening'),0);
     }
     return true;
@@ -308,7 +340,14 @@ async function changeRoom(room,version) {
   const timer = setTimeout(()=>{ if(version === routeVersion) loading('Entering '+title(room)+'…'); },250);
   let image;
   try { image = await loadImage(room); }
-  catch { clearTimeout(timer); if(version === routeVersion) loading('This space could not load. You can retry or use the Index.',()=>route()); return false; }
+  catch {
+    clearTimeout(timer);
+    if(version === routeVersion) {
+      tour.end();
+      loading('This space could not load. You can retry or use the Index.',()=>route());
+    }
+    return false;
+  }
   clearTimeout(timer); if(version !== routeVersion) return false; loading();
   const old = layers[layerIndex], next = layers[1-layerIndex];
   next.className = 'scene-layer is-arriving'; next.inert = true; buildScene(next,room,image);
@@ -326,9 +365,9 @@ async function changeRoom(room,version) {
     explorer.chime('arrive');
     const target = room === 'hall' && content.rooms[previous] ? previous : null;
     const focus = usingKeyboard ? target ? next.querySelector(`[data-target="${target}"]`) : next.querySelector('.is-aimed') || next.querySelector('button') : $('scene-title');
-    focus?.focus({preventScroll:true});
+    if(!app.classList.contains('touring')) focus?.focus({preventScroll:true});
   }
-  await wait(previous?720:0); if(version !== routeVersion) return false;
+  await wait(previous?940:0); if(version !== routeVersion) return false;
   old.replaceChildren(); old.className = 'scene-layer';
   if(room === 'gate' && mayPreload()) {
     const idle = window.requestIdleCallback || (callback=>setTimeout(callback,1000));
@@ -399,11 +438,12 @@ function closeDetail() {
 }
 async function route() {
   const version = ++routeVersion; loading();
+  $('skip-film').hidden=true;
   const {room,detail,hash} = parseRoute(location.hash);
   if(currentRoom==='gate' && gateOpening && room!=='hall' && room!=='gate') {
     updateHud('gate');
     const threshold = layers[layerIndex].querySelector('.threshold');
-    threshold.classList.remove('is-opening','is-dragging');
+    threshold.classList.remove('is-opening','is-dragging','unlocked');
     doorAngles(threshold.querySelector('.gate-opening'),0);
   }
   if(location.hash && location.hash !== hash) history.replaceState({castle:true,type:detail?'exhibit':'room'},'',hash);
@@ -439,7 +479,20 @@ function showGuide() {
   });
   guideDialog.showModal();
 }
+const tour=createTour({app,explorer,visit(room,first){
+  const hash=pathFor(room);
+  if(location.hash!==hash){
+    const state={castle:true,type:'room'};
+    if(first)history.pushState(state,'',hash);
+    else history.replaceState(state,'',hash);
+  }
+  route();
+}});
 $('enter').addEventListener('click',openGate);
+$('skip-film').addEventListener('click',()=>go('hall'));
+document.addEventListener('keydown',e=>{
+  if(gateOpening && e.key==='Escape'){e.preventDefault();go('hall')}
+});
 $('browse-room').addEventListener('click',()=>{
   guideAfterClose = currentRoom;
   closeDetail();
@@ -474,7 +527,7 @@ document.addEventListener('keydown',e=>{
   if(e.key === 'Escape' && !sky.open && !detailDialog.open && !mapDialog.open && !guideDialog.open && !navDialog.open && content.rooms[currentRoom]) { e.preventDefault(); go('hall'); }
 });
 document.addEventListener('pointerdown',()=>{ usingKeyboard = false; },{passive:true});
-const historyChange = () => { if(location.hash !== routedHash) route(); };
+const historyChange = () => { if(location.hash !== routedHash) {tour.end();route()} };
 window.addEventListener('popstate',historyChange); window.addEventListener('hashchange',historyChange);
 window.addEventListener('resize',()=>{ layers.forEach(layoutWorld); explorer.resize(); });
 route();

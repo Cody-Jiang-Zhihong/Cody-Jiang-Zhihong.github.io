@@ -1,6 +1,6 @@
 html,body,.stage,.app{width:100%;height:100%;overflow:hidden;overflow:clip}
 .app,.stage{position:relative;height:100dvh;isolation:isolate;--edge:max(var(--gutter),env(safe-area-inset-left),env(safe-area-inset-right));--bottom:max(3.8vh,env(safe-area-inset-bottom))}
-.app{background:#090f19}
+.app{background:#0b202e}
 .symbols{position:absolute;width:0;height:0;overflow:hidden}
 .icon{width:1.35rem;height:1.35rem;flex-shrink:0;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;fill:none}
 .scene-layer,.scene-ambient,.vignette,.room-ui{position:absolute;inset:0;pointer-events:none}
@@ -10,11 +10,11 @@ html,body,.stage,.app{width:100%;height:100%;overflow:hidden;overflow:clip}
 .scene-ambient{inset:-6%;background-size:cover;background-position:center;filter:blur(32px) brightness(.24)}
 .world,.threshold{position:absolute;isolation:isolate;transform:scale(1);transition:transform .68s cubic-bezier(.2,.65,.3,1)}
 .is-arriving .world{transform:scale(1.065)}
-.scene-layer.is-leaving{transform-origin:var(--portal,50% 50%);transform:scale(1.52);transition:transform .76s cubic-bezier(.44,0,.3,1),opacity .46s .19s;z-index:2}
-.is-leaving .threshold{transform:scale(1.48)}
+.scene-layer.is-leaving{transform-origin:var(--portal,50% 50%);transform:scale(1.72);transition:transform 1s cubic-bezier(.44,0,.3,1),opacity .62s .22s;z-index:2}
+.is-leaving .threshold{transform:scale(2.72)}
 .scene-art{display:block;width:100%;height:100%;pointer-events:none;user-select:none}
 .vignette{z-index:3;background:linear-gradient(#070c16ed,rgba(9,14,25,.39) 13%,transparent 30%,transparent 69%,#060c19b0 87%,#060c19fa),radial-gradient(ellipse,transparent 55%,#02091545)}
-[data-room=gate] .vignette{background:linear-gradient(180deg,#02091499,transparent 19%,transparent 77%,#030912a6),linear-gradient(90deg,#020a177a 0%,#07102040 34%,transparent 63%)}
+[data-room=gate] .vignette{background:linear-gradient(180deg,#02091499,transparent 19%,transparent 77%,#030912a6),linear-gradient(90deg,#06132112 0%,#07102008 34%,transparent 59%)}
 /* The visitor can head directly to a room, or step through the doors. */
 .scene-hud{transition:opacity .32s;position:absolute;inset:0 0 auto;z-index:8;display:flex;align-items:center;gap:clamp(1.6rem,3.5vw,4.25rem);padding:max(3.7vh,env(safe-area-inset-top)) var(--edge) 0;text-shadow:0 2px 12px #000;pointer-events:none}
 .scene-hud>*{pointer-events:auto}
@@ -26,7 +26,7 @@ html,body,.stage,.app{width:100%;height:100%;overflow:hidden;overflow:clip}
 .flourish::before,.flourish::after{content:"";position:absolute;top:50%;transform:translateY(-50%) rotate(45deg);background:var(--gold)}
 .flourish::before{width:.43rem;height:.43rem;left:-2px}
 .flourish::after{width:.28rem;height:.28rem;right:0}
-.welcome h2{font-size:clamp(3.75rem,min(7.65vw,12.2vh),10.2rem);line-height:.96;letter-spacing:-.044em;margin-left:-.035em;white-space:nowrap;text-wrap:nowrap}
+.welcome h2{font-size:clamp(3.75rem,min(7.95vw,12.8vh),10.2rem);line-height:.96;letter-spacing:-.044em;margin-left:-.035em;white-space:nowrap;text-wrap:nowrap}
 .welcome em{color:var(--gold);font-weight:500;letter-spacing:-.06em}
 .welcome p{font-size:clamp(1rem,1.23vw,1.28rem);letter-spacing:.006em;line-height:1.65;color:#e1e6ef;max-width:min(26em,38vw);margin:clamp(1.2rem,3.3vh,2.2rem) 0 clamp(1.8rem,4.2vh,3rem);text-wrap:pretty}
 .gate-footer,.settings{position:absolute;z-index:6;bottom:var(--bottom);transition:opacity .25s}
@@ -49,24 +49,24 @@ html,body,.stage,.app{width:100%;height:100%;overflow:hidden;overflow:clip}
 
 /* Close-up spans the viewport, with the two leaves registered to the 1536px illustration. */
 .gate-hit,.cat{position:absolute;touch-action:none}
-.gate-hit{inset:20% 10% 10% 57%;cursor:grab;border-radius:30%}
+.gate-hit{inset:14% 13% 10% 59%;cursor:grab;border-radius:30%}
 .gate-hit:active{cursor:grabbing}
 .gate-hit::before,.cat::before{content:"";position:absolute;inset:42% 14% 15% 39%;background:radial-gradient(ellipse,#ffcb715c,transparent 68%);opacity:0;transition:opacity .45s}
 .gate-hit:is(:hover,:focus-visible)::before,.cat:is(:hover,:focus-visible)::before{opacity:1}
-.cat{left:94.5%;top:74%;width:max(6%,44px);height:max(12%,44px);transform:translate(-50%,-50%);border-radius:50%}
+.cat{left:88.15%;top:67%;width:max(6%,44px);height:max(12%,44px);transform:translate(-50%,-50%);border-radius:50%}
 .cat::before{inset:-35%;background:radial-gradient(ellipse,#ffd78432,transparent 65%)}
 .cat:is(:hover,:focus-visible)::after{content:"Meet JiJi";position:absolute;bottom:110%;right:10%;color:var(--ivory);font:500 1.28rem var(--serif);text-shadow:0 0 10px black,0 2px 5px black;white-space:nowrap}
-.threshold{opacity:0;pointer-events:none;background-size:100% 100%;transition:opacity .22s,transform .75s}
-.gate-opening{position:absolute;left:28.2552%;top:20.0195%;width:43.4896%;height:68.8477%;perspective:1500px;overflow:hidden;background:#382919}
+.threshold{opacity:0;pointer-events:none;background-size:100% 100%;transition:opacity .14s,transform .95s}
+.gate-opening{position:absolute;left:28.25%;top:20%;width:43.5%;height:68.875%;perspective:1500px;overflow:hidden;background:#382919}
 .gate-interior{position:absolute;inset:0;background-position:center;background-size:cover;box-shadow:inset 0 0 55px #000a}
-.door-leaf{position:absolute;inset:0 auto 0 0;width:50%;background-size:459.88% 145.25%;background-position:36.1065% 64.263%;transition:transform .76s cubic-bezier(.25,.58,.26,1),filter .8s;backface-visibility:hidden;transform-origin:left;transform:rotateY(var(--left-angle,0deg))}
-.door-right{left:50%;background-position:63.8935% 64.263%;transform-origin:right;transform:rotateY(var(--right-angle,0deg))}
+.door-leaf{position:absolute;inset:0 auto 0 0;width:50%;background-size:459.77% 145.19%;background-position:36.102% 64.257%;transition:transform 1.18s cubic-bezier(.63,.02,.19,1),filter 1s;backface-visibility:hidden;transform-origin:left;transform:rotateY(var(--left-angle,0deg))}
+.door-right{left:50%;background-position:63.898% 64.257%;transform-origin:right;transform:rotateY(var(--right-angle,0deg))}
 .threshold.is-dragging .door-leaf{transition:none}
 .threshold.ready:is(.is-opening,.is-dragging){opacity:1}
 .threshold.is-opening .door-leaf{filter:brightness(.65)}
 .app:is(.is-opening,.is-dragging) :is(.welcome,.gate-footer,.settings,.scene-hud){opacity:0;pointer-events:none}
 .app.is-opening .welcome{transform:translate(-9%,-47%)}
-.app.is-opening [data-scene=gate] .world{transform-origin:77% 61%;transform:scale(2.28);transition:transform .98s cubic-bezier(.45,0,.23,1)}
+.app.is-opening [data-scene=gate] .world{transform-origin:76% 55.3%;transform:translate(var(--gate-x),var(--gate-y)) scale(2.72);transition:transform 1.65s cubic-bezier(.61,0,.33,1)}
 
 /* Room navigation */
 .room-ui{z-index:5}
@@ -87,7 +87,7 @@ html,body,.stage,.app{width:100%;height:100%;overflow:hidden;overflow:clip}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* Reading surfaces */
-dialog{position:fixed;border:1px solid #bc9c6b96;color:var(--ink);border-radius:6px;width:580px;max-width:calc(100vw - 36px);max-height:90dvh;overscroll-behavior:contain;background:radial-gradient(ellipse at 0 0,#23334799,transparent 63%),linear-gradient(120deg,#121e2f,#0b1320);padding:2.8rem;box-shadow:0 30px 90px #0009,inset 0 0 0 5px #0d1828,inset 0 0 0 6px #e4c58a21;scrollbar-color:#7e725f #0e1621;scrollbar-width:thin}
+dialog{position:fixed;border:1px solid #bc9c6b96;color:var(--ink);border-radius:1px;width:580px;max-width:calc(100vw - 36px);max-height:90dvh;overscroll-behavior:contain;background:linear-gradient(120deg,#163446,#0a202e);padding:2.8rem;box-shadow:0 30px 90px #0009,inset 0 0 0 5px #0d1828,inset 0 0 0 6px #e4c58a21;scrollbar-color:#7e725f #0e1621;scrollbar-width:thin}
 dialog[open]{animation:appear .34s ease-out}
 dialog::backdrop{background:#030912a1;backdrop-filter:blur(7px)}
 @keyframes appear{from{opacity:0;translate:0 12px}}
@@ -137,12 +137,12 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
 .noscript-message a{display:inline-block;color:var(--gold);padding:1rem 0;text-decoration:underline}
 
 /* Protect the navigation over bright clouds. */
-.scene-hud::before{content:"";position:absolute;inset:0 0 -36px;z-index:-1;background:linear-gradient(#040c19a8,transparent)}
+.scene-hud::before{content:"";position:absolute;inset:0 0 -36px;z-index:-1;background:linear-gradient(#040c1961,transparent)}
 [data-room=gate] .scene-ambient{display:none}
 [data-scene=gate] .world{mask-image:linear-gradient(transparent,#000 6%)}
 @media(min-aspect-ratio:1/1) and (max-aspect-ratio:13/10){
   .welcome h2{font-size:7.3vw}
-  [data-room=gate] .vignette{background:linear-gradient(90deg,#03101ee5,#05112270 44%,transparent 75%),linear-gradient(0deg,#060f1ae0,transparent 25%)}
+  [data-room=gate] .vignette{background:linear-gradient(90deg,#03101ee5,#051122af 38%,transparent 67%),linear-gradient(0deg,#060f1ae0,transparent 25%)}
 }
 @media(max-width:700px){
   .scene-hud{gap:.6rem}
@@ -176,8 +176,8 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
   .plan-hall .icon{display:none}
 }
 @media(orientation:portrait){
-  [data-scene=gate] .world{mask-image:linear-gradient(transparent,#000 9%,#000 72%,transparent 100%)}
-  [data-room=gate] .vignette{background:linear-gradient(#030914b8,transparent 18%,transparent 39%,#090f19 61%)}
+  [data-scene=gate] .world{mask-image:linear-gradient(transparent,#000 11%,#000 71%,transparent 100%)}
+  [data-room=gate] .vignette{background:linear-gradient(#081c2e99,transparent 15%,transparent 42%,#0b202e 61%)}
   .welcome{inset:auto var(--edge) calc(var(--bottom) + max(65px,8.8dvh));transform:none;text-align:center;pointer-events:none}
   .welcome h2{font-size:clamp(3rem,min(15vw,8.25dvh),6rem);line-height:.93}
   .kicker{justify-content:center;font-size:.75rem;letter-spacing:.18em;margin-bottom:1rem;gap:.75rem}
@@ -220,7 +220,7 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
 
 /* The painted surface itself is the control. Only a glint stays visible. */
 .world,.spatial-region,.region-light,.region-marker{touch-action:pinch-zoom;user-select:none;-webkit-user-select:none}
-.illumination{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
+.illumination{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:normal}
 .world.turning,.world.turning *{cursor:grabbing}
 .spatial-region,.region-light,.region-marker{position:absolute}
 .spatial-region{pointer-events:none;outline:none!important}
@@ -255,12 +255,12 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
 .enter .course{width:3rem;height:1.3rem;transition:translate .4s}
 .enter:hover,.enter:focus-visible{color:#fff8e8}
 .enter:is(:hover,:focus-visible) .course{translate:10px}
-.welcome>*{animation:arrive .9s cubic-bezier(.16,.87,.32,1) backwards}
+.welcome>*{animation:imprint 1s cubic-bezier(.16,.87,.32,1) backwards}
 .welcome h2{animation-delay:.09s}
 .welcome p{animation-delay:.19s}
-.enter{animation-delay:.29s}
+.entrance-options{animation-delay:.29s}
 @keyframes arrive{from{opacity:0;translate:0 16px;filter:blur(5px)}}
-.threshold.is-opening .gate-interior::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#fff4ce,#ecac67ab 50%,transparent);animation:spill 1.18s both}
+.threshold.is-opening .gate-interior::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#fff4ce,#ecac67ab 50%,transparent);animation:spill 1.53s both}
 @keyframes spill{0%,26%,100%{opacity:0}55%{opacity:.68}}
 .app:is(.is-dragging,.is-opening) .scene-hud>*{pointer-events:none}
 .room-name,.gaze{text-shadow:0 1px 6px #02070c,0 0 18px #03070e}
@@ -335,7 +335,7 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
   #gaze-label{font-size:clamp(1.55rem,7.3vw,2.6rem)}
   #gaze-action{font-size:.7rem;letter-spacing:.09em;line-height:1.4}
   .app:not([data-room=gate]) .vignette{background:linear-gradient(#020814ed,rgba(9,14,25,.45) 14%,transparent 32%,transparent 60%,#050b17cf 81%,#040a16)}
-  .app.is-opening [data-scene=gate] .world{transform-origin:77% 46%}
+
   .room-footer{gap:.25rem}
   .room-footer button,#room-guide{font-size:0;gap:0}
   #room-guide .icon{display:block}
@@ -381,4 +381,77 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
   .eyepiece{width:min(94vw,70dvh)}
   #sky[open]{gap:.45rem}
   #sky h2{margin-top:.6rem}
+}
+
+/* The grain is one stationary sheet above the moving plates, below the type. */
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:url('/castle/assets/press/fiber.webp') repeat;background-size:221px;opacity:.127;mix-blend-mode:hard-light}
+@keyframes imprint{from{opacity:.16;translate:0 10px;clip-path:inset(0 96% 0 0)}to{clip-path:inset(0 -6% 0 -4%)}}
+.entrance-options{display:flex;align-items:center;gap:clamp(1.3rem,2.15vw,3rem);pointer-events:auto;width:fit-content}
+#tour{display:flex;align-items:center;justify-content:center;gap:.44rem;color:#f2e4ca;font-size:.91rem;letter-spacing:.01em;min-height:46px}
+#tour svg{color:#fc7653;transition:transform .25s}
+#tour:hover svg{transform:translateX(3px)}
+#tour:hover{color:var(--gold)}
+.moon-hit{position:absolute;left:53.5%;width:17.8%;top:13.6%;height:34%;border-radius:50%;cursor:crosshair;touch-action:manipulation}
+.moon-hit::before{content:"";position:absolute;inset:7% 5%;background:radial-gradient(ellipse,#fff8de40,transparent 69%);opacity:0;transition:opacity .4s}
+.moon-hit:is(:hover,:focus-visible)::before{opacity:1}
+[data-motion=off] .moon-hit{display:none}
+#skip-film{display:flex;position:absolute;right:var(--edge);bottom:var(--bottom);z-index:12;gap:.55rem;align-items:center;color:var(--ivory);text-shadow:0 2px 6px black;min-height:48px}
+#skip-film svg{width:34px}
+.crossing{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;animation:appearBridge .44s both}
+@keyframes appearBridge{from{opacity:0}}
+.threshold.ready.unlocked{opacity:1}
+.threshold.unlocked:not(.is-opening)::after{content:"";position:absolute;left:50%;top:55.625%;width:18%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:inherit;background-size:555.556% 370.37%;background-position:50% 57.705%;animation:turnKey .91s cubic-bezier(.7,0,.31,1) both;box-shadow:0 0 0 2px #df9752}
+@keyframes turnKey{0%{rotate:0deg}70%{filter:brightness(1.7);box-shadow:0 0 55px 15px #f8ad4991}100%{rotate:180deg}}
+.app.is-opening .world>*:is(.gate-hit,.cat,.moon-hit){visibility:hidden}
+.app.touring :is(.spatial-region,.room-ui,.welcome,.gate-footer,.scene-hud,.settings,.region-marker,.region-light,.gate-hit,.cat,.moon-hit){visibility:hidden;pointer-events:none}
+.app.touring .scene-layer{pointer-events:none}
+#itinerary{position:absolute;z-index:9;inset:auto 0 0;padding:5rem var(--edge) var(--bottom);background:linear-gradient(transparent,#081821db 56%,#081821);text-align:center}
+#tour-line{font:500 clamp(1.65rem,2.7vw,3rem)/1.1 var(--serif);color:var(--ivory);text-wrap:balance;text-shadow:0 2px 5px #081821}
+#itinerary>div{display:flex;align-items:center;gap:1rem;width:min(100%,35rem);margin:1rem auto 0}
+#itinerary button{color:var(--gold);font-size:.9rem;min-height:44px}
+.track{height:2px;flex:1;background:var(--line)}
+#tour-progress{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:var(--gold)}
+@media(orientation:portrait){
+  .entrance-options{margin-inline:auto;gap:1.5rem}
+  .entrance-options .enter{font-size:1.36rem;gap:.55rem}
+  .entrance-options .course{width:2.15rem}
+  #tour{font-size:.87rem}
+  .scene-layer[data-scene=gate] .world{mask-image:linear-gradient(transparent,#000 7%,#000 73%,transparent)}
+}
+@media(max-width:390px),(orientation:landscape) and (max-width:890px){
+  .entrance-options{gap:1.1rem}
+  .entrance-options .enter{font-size:1.24rem}
+  .entrance-options .course{display:none}
+  #tour{font-size:.8rem}
+}
+@media(max-width:340px){
+  .entrance-options{gap:.78rem}
+  .enter .icon{display:none}
+}
+@media(max-aspect-ratio:5/4) and (orientation:landscape){
+  .welcome h2{font-size:6.9vw}
+  .welcome{left:var(--edge)}
+  .welcome p{max-width:35vw}
+}
+/* Let the bridge extend to the foot of the screen during the walk. */
+.app:is(.is-opening,.is-dragging)[data-room=gate] .vignette{opacity:0}
+.vignette{transition:opacity .32s}
+@media(orientation:portrait) and (min-aspect-ratio:47/100){
+  .scene-layer[data-scene=gate] .world{mask-image:linear-gradient(transparent,#000 7%,#000 73%,transparent),linear-gradient(90deg,#000 91%,transparent);mask-composite:intersect}
+}
+@media(min-aspect-ratio:21/10){
+  .scene-layer[data-scene=gate] .world{mask-image:linear-gradient(90deg,transparent,#000 15%)}
+}
+@media(orientation:landscape) and (max-width:1180px){
+  .entrance-options{gap:1.1rem}
+  .entrance-options .course{display:none}
+  .entrance-options .enter{font-size:1.37rem}
+  #tour{font-size:.83rem}
+}
+
+@media(orientation:landscape) and (max-width:740px){
+  .entrance-options{gap:.5rem}
+  .entrance-options .enter{font-size:1.125rem;gap:.25rem}
+  .entrance-options .enter .icon{display:none}
+  #tour{font-size:.78rem}
 }

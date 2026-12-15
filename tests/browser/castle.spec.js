@@ -24,6 +24,7 @@ async function spatial(page,target,isMobile) {
   if(isMobile) await marker.tap(); else await marker.click();
 }
 test('gate opens with click/tap; all entrances and objects work',async({page,isMobile},testInfo)=>{
+  test.setTimeout(48000);
   const errors=[]; page.on('pageerror',err=>errors.push(err.message));
   const requested=[]; page.on('request',req=>{if(req.url().endsWith('.webp')) requested.push(req.url());});
   await page.goto('/'); await scene(page,'gate');

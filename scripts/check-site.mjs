@@ -58,13 +58,14 @@ for(const [id,d] of Object.entries(content.details)) {
   }
   if(!Object.values(content.rooms).some(room=>room.entries.includes(id))) failures.push(`Unreachable exhibit: ${id}`);
 }
-for(const image of ['twilight','twilight-small']) await local('/castle/assets/'+image+'.webp','index.html');
+await local('/castle/assets/press/social-castle.jpg','index.html');
+for(const image of ['twilight','twilight-small','fiber']) await local('/castle/assets/press/'+image+'.webp','index.html');
 for(const css of ['base','styles','read']) {
   const source = await readFile(resolve(root,'castle/'+css+'.css'),'utf8');
   for(const [,url] of source.matchAll(/url\(['"]?([^'"()]+)['"]?\)/g)) await local(url,'castle/'+css+'.css');
 }
 for(const name of ['gate-v2','hall-map-v2','great-hall','observatory','study','workshop']) {
-  for(const width of [768,1536]) await local(`/castle/assets/${name}-${width}.webp`,'index.html');
+  for(const width of [768,1536]) await local(`/castle/assets/press/${name}-${width}.webp`,'index.html');
 }
 if((await readFile(resolve(root,'CNAME'),'utf8')).trim() !== 'codyjiang.com') failures.push('CNAME changed');
 if(process.argv.includes('--http')) {

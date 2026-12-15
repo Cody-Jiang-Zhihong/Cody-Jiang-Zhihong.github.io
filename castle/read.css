@@ -1,6 +1,6 @@
 html{scroll-padding-top:2.25rem;scroll-behavior:smooth}
 body{background:#0a1321;line-height:1.75}
-header{background:linear-gradient(90deg,#07101fed,#081322a8 50%,#07101f22 80%),linear-gradient(0deg,#0a1321,transparent 24%,#07101f55),url('/castle/assets/twilight.webp') right 33% / cover}
+header{background:linear-gradient(90deg,#07101fed,#081322a8 50%,#07101f22 80%),linear-gradient(0deg,#0a1321,transparent 24%,#07101f55),url('/castle/assets/press/twilight.webp') right 33% / cover}
 .masthead,.intro,.layout,footer{width:min(1120px,100% - 2*var(--gutter));margin-inline:auto}
 .masthead,footer{display:flex;align-items:center;justify-content:space-between;gap:.85rem}
 .masthead{padding-block:1.65rem}
@@ -35,11 +35,11 @@ article p.summary{font-size:1.12rem;color:#f3f5fc;line-height:1.65}
 .in-room{margin-top:.8rem}
 .in-room:hover,footer a:hover{text-decoration:underline;text-underline-offset:5px}
 footer{border-top:1px solid var(--line);padding:1.8rem 0 3.5rem;flex-wrap:wrap}
-.lost{background:linear-gradient(90deg,#07101ff7,#07101fa3),url('/castle/assets/twilight.webp') center / cover;display:grid;place-items:center;min-height:100dvh}
+.lost{background:linear-gradient(90deg,#07101ff7,#07101fa3),url('/castle/assets/press/twilight.webp') center / cover;display:grid;place-items:center;min-height:100dvh}
 .lost main{max-width:min(90%,38rem);margin:3rem 0}
 .lost img{margin-bottom:1.5rem}
 @media(max-width:820px){
-  header{background-image:linear-gradient(90deg,#07101fd9,#07101f44),linear-gradient(0deg,#0a1321,transparent 65%,#07101f88),url('/castle/assets/twilight-small.webp');background-position:70% center}
+  header{background-image:linear-gradient(90deg,#07101fd9,#07101f44),linear-gradient(0deg,#0a1321,transparent 65%,#07101f88),url('/castle/assets/press/twilight-small.webp');background-position:70% center}
   .masthead{padding-block:1.15rem}
   .intro{padding-block:3rem}
   .intro h1{max-width:11ch;font-size:clamp(3rem,10vw,4.8rem);line-height:.99}

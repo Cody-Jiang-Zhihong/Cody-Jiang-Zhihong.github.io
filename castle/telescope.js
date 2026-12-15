@@ -59,21 +59,39 @@ export function lookThrough(dialog,reduced) {
       const twinkle=.78+.22*Math.sin(time*1.85+phase);
       star(...point,.42+1.6*strength,phase>5?'#ffda9b':'#cde6ff',twinkle*(.42+.58*strength));
     }
+    // A travelling point of light stitches JiJi together, one star at a time.
+    const tracing=reduced()?Infinity:Math.max(0,time-.35)*4.25;
+    let completed=0;
     for(const path of [outline,body,tail,eyes]) {
       const points=path.map(([x,y])=>project(x/534,(y+76)/534,1));
+      const progress=tracing-completed;
+      completed+=points.length-1;
+      if(progress<0) break;
       if(path!==eyes) {
-        c.globalAlpha=.72; c.strokeStyle='#f4cd8a'; c.lineWidth=1.6;
+        c.globalAlpha=.78; c.strokeStyle='#f4cd8a'; c.lineWidth=1.6;
         c.beginPath();
-        points.forEach((p,i)=>{
-          if(!p) return;
-          if(!points[i-1]) c.moveTo(...p); else c.lineTo(...p);
-        });
+        let tip;
+        for(let i=0;i<points.length;i++){
+          const p=points[i], last=points[i-1];
+          if(!p) continue;
+          if(i>progress){
+            if(last){
+              const f=progress-i+1;
+              tip=p.map((v,k)=>last[k]+f*(v-last[k]));
+              c.lineTo(...tip);
+            }
+            break;
+          }
+          if(last)c.lineTo(...p);else c.moveTo(...p);
+        }
         c.stroke();
+        if(tip) star(...tip,5,'#fffadc',1);
       }
-      for(const point of points) {
-        if(!point) continue;
+      const blink=reduced() ? 1 : 1-.96*Math.pow(Math.max(0,Math.cos(time*1.35)),95);
+      for(const [i,point] of points.entries()) {
+        if(!point || (i>progress && path!==eyes)) continue;
         c.shadowBlur=16; c.shadowColor=path===eyes?'#89eaff':'#ffaf44';
-        star(...point,path===eyes?5:3.5,path===eyes?'#b6ffff':'#fff5cb',1);
+        star(...point,path===eyes?5*blink:3.5,path===eyes?'#b6ffff':'#fff5cb',1);
         c.shadowBlur=0;
       }
     }

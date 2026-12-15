@@ -10,27 +10,27 @@
   <meta property="og:title" content="Cody Jiang — A Castle of Small Worlds">
   <meta property="og:description" content="Explore Cody Jiang’s projects in ML systems, gameplay AI, research, and creative work. Enter the castle or read the concise portfolio.">
   <meta property="og:url" content="https://codyjiang.com/">
-  <meta property="og:image" content="https://codyjiang.com/castle/assets/social-castle.jpg">
+  <meta property="og:image" content="https://codyjiang.com/castle/assets/press/social-castle.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Illustration of Cody’s castle hall, with warm stone, brass light, and blue windows">
+  <meta property="og:image:alt" content="JiJi watching a red-roofed castle under a golden moon">
   <meta name="twitter:card" content="summary_large_image">
   <title>Cody Jiang — A Castle of Small Worlds</title>
-  <link rel="icon" href="/castle/assets/crest.svg">
+  <link rel="icon" href="/castle/assets/crest.svg?v=night1">
   <link rel="preload" as="font" href="/castle/fonts/cormorant-garamond-latin-500-normal.woff2" type="font/woff2" crossorigin>
   <script>
     if (!location.hash || ['#gate','#home'].includes(location.hash)) {
       const image = document.createElement('link');
       image.rel = 'preload'; image.as = 'image'; image.fetchPriority = 'high';
-      image.href = '/castle/assets/' + (innerWidth <= 700 ? 'twilight-small.webp' : 'twilight.webp');
+      image.href = '/castle/assets/press/' + (innerWidth <= 700 ? 'twilight-small.webp' : 'twilight.webp');
       document.head.append(image);
     }
   </script>
   <link rel="modulepreload" href="/castle/content.js">
-  <link rel="stylesheet" href="/castle/base.css">
-  <link rel="stylesheet" href="/castle/styles.css">
-  <script type="module" src="/castle/app.js"></script>
-  <script type="module" src="/castle/ambience.js"></script>
+  <link rel="stylesheet" href="/castle/base.css?v=night1">
+  <link rel="stylesheet" href="/castle/styles.css?v=night1">
+  <script type="module" src="/castle/app.js?v=night1"></script>
+  <script type="module" src="/castle/ambience.js?v=night1"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -58,7 +58,7 @@
       <div id="scene-b" class="scene-layer" inert></div>
       <div class="vignette" aria-hidden="true"></div>
       <header class="scene-hud">
-        <a class="brand" href="#gate" aria-label="Cody Jiang home"><img src="/castle/assets/crest.svg" width="56" height="64" alt="">Cody Jiang</a>
+        <a class="brand" href="#gate" aria-label="Cody Jiang home"><img src="/castle/assets/crest.svg?v=night1" width="56" height="64" alt="">Cody Jiang</a>
         <div class="hud-actions">
           <a class="index-control" href="/read.html"><svg class="icon"><use href="#book"/></svg>Index</a>
           <button id="menu-control" aria-label="Open navigation" aria-haspopup="dialog"><svg class="icon"><use href="#menu"/></svg></button>
@@ -68,8 +68,15 @@
         <div class="kicker" aria-hidden="true"><span class="flourish"></span>Interactive portfolio</div>
         <h2 id="welcome-title">A Castle <em>of</em><br>Small Worlds</h2>
         <p>I’m Cody Jiang, a software engineer building web applications, data tools, and gameplay AI.</p>
-        <button class="enter" id="enter"><svg class="icon"><use href="#pin"/></svg>Enter the Castle<svg class="icon course"><use href="#turn"/></svg></button>
+        <div class="entrance-options"><button class="enter" id="enter"><svg class="icon"><use href="#pin"/></svg>Enter the Castle<svg class="icon course"><use href="#turn"/></svg></button>
+          <button id="tour" hidden aria-label="Watch JiJi’s night tour"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M3 2l10 6-10 6z"/></svg>JiJi’s night tour</button>
+        </div>
       </section>
+      <div id="itinerary" hidden>
+        <p id="tour-line" aria-live="polite"></p>
+        <div><button id="pause-tour">Pause</button><span class="track"><i id="tour-progress"></i></span><button id="stop-tour">End tour</button></div>
+      </div>
+      <button id="skip-film" hidden>Skip <svg class="icon" aria-hidden="true"><use href="#turn"/></svg></button>
       <footer class="gate-footer" id="gate-footer">
         <div class="social">
           <a href="https://github.com/Cody-Jiang-Zhihong" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">

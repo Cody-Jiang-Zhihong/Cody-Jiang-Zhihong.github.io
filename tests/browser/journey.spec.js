@@ -1,0 +1,50 @@
+import { test, expect } from '@playwright/test';
+
+test('eclipse, first-person bridge and early arrival', async ({page})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Eclipse the moon'}).click();
+  await expect(page.locator('.is-visible .world')).toHaveAttribute('data-eclipse','1');
+  await page.locator('#enter').click();
+  await expect(page.locator('.crossing')).toBeVisible();
+  await page.locator('#skip-film').click();
+  await expect(page.locator('#app')).toHaveAttribute('data-room','hall');
+  await expect(page.locator('#skip-film')).toBeHidden();
+  await expect(page.locator('.crossing')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('night tour pauses, resumes and hands control back to the visitor', async ({page})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/#gate');
+  await page.locator('#tour').click();
+  await expect(page.locator('#tour-line')).toContainText('JiJi');
+  await expect(page.locator('#app')).toHaveAttribute('data-room','hall');
+  const pause=page.locator('#pause-tour');
+  await pause.click();
+  await expect(pause).toHaveText('Resume');
+  const progress=await page.locator('#tour-progress').getAttribute('style');
+  await page.waitForTimeout(420);
+  await expect(page.locator('#tour-progress')).toHaveAttribute('style',progress);
+  await pause.click();
+  await expect(page.locator('#tour-line')).toContainText('gallery door',{timeout:9500});
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#itinerary')).toBeHidden();
+  await expect(page.locator('.is-visible .is-aimed')).toHaveAttribute('data-target','great-hall');
+  await page.keyboard.press('e');
+  await expect(page.locator('#app')).toHaveAttribute('data-room','great-hall');
+  expect(errors).toEqual([]);
+});
+
+test('reduced motion skips the tour and bridge, keeping the hall accessible',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#gate');
+  await expect(page.locator('.gate-hit')).toBeVisible();
+  await expect(page.locator('#tour')).toBeHidden();
+  await expect(page.locator('.moon-hit')).toBeHidden();
+  await page.locator('#enter').click();
+  await expect(page.locator('#app')).toHaveAttribute('data-room','hall',{timeout:3000});
+  await expect(page.locator('.crossing')).toHaveCount(0);
+});

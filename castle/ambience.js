@@ -73,6 +73,10 @@ document.addEventListener('castle:sound',({detail})=>{
     rustle(t,1100,.22,.19);
     knock(t,119,44,.25,.092);
     knock(t+.084,85,45,.3,.043);
+  } else if(detail==='lock' || detail==='eclipse'){
+    for(const [i,f] of [293.66,440,587.33,880,1174.66].entries()){
+      knock(t+.14*i,f,f,1.4,.023,.024);
+    }
   } else if(detail==='door') {
     knock(t,158,58,.29,.12);
     rustle(t+.08,520,.88,.25);

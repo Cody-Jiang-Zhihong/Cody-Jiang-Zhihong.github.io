@@ -1,4 +1,4 @@
-import { illuminate } from './light.js';
+import { illuminate } from './light.js?v=night1';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
 const idOf = point => point.room || point.detail || point.item;
@@ -10,6 +10,7 @@ export function createExplorer(win, motion, portrait) {
   const doc = win.document, $ = id => doc.getElementById(id);
   const stage = $('stage'), app = $('app'), effects = $('effects');
   const gaze = $('gaze'), caption = doc.querySelector('.room-name');
+  let touring=false, tourPoint=0, frozen=false, shot;
   let off = false;
   try { off = win.localStorage.getItem(settingsKey)==='off'; } catch {}
   const reduced = () => motion.matches || off;
@@ -18,7 +19,7 @@ export function createExplorer(win, motion, portrait) {
   let width, height, vw, vh, focus = -1, selected = -1, steps = 0;
   let drag, suppress = false, pointer = null, glance = 0, pitch = 0;
   let x = 0, y = 0, scale = 1, frame = 0, last = 0, t = 0;
-  const blocked = () => doc.hidden || !!doc.querySelector('dialog[open]');
+  const blocked = () => frozen || doc.hidden || !!doc.querySelector('dialog[open]');
   const nearest = () => points.reduce((best,p,i) =>
     Math.abs(p.anchor[0]-.5) < Math.abs(points[best].anchor[0]-.5) ? i : best,0);
   const gate = () => room === 'gate';
@@ -26,6 +27,13 @@ export function createExplorer(win, motion, portrait) {
   const active = () => points[focus];
   function target() {
     const anchor = points[selected]?.anchor;
+    if(touring && shot?.room===room){
+      const [ax,ay]=points[tourPoint]?.anchor || [.5,.5];
+      const z = (onPhone()?1.13:1.42) + .095*Math.sin(t*.79);
+      const limitX = Math.max(0,(width*z-vw)/2);
+      const limitY = Math.max(0,(height*z-vh)/2);
+      return [clamp((.5-ax)*width*z,-limitX,limitX),clamp((.55-ay)*height*z,-limitY,limitY),z];
+    }
     const z = !lights ? 1 + steps*.23 : 1.026 + (anchor && !onPhone() ? .135 : 0) + steps * .23;
     const spanX = Math.max(0,(width*z-vw)/2), spanY = Math.max(0,(height*z-vh)/2);
     if(gate()) {
@@ -49,17 +57,17 @@ export function createExplorer(win, motion, portrait) {
   }
   function tick(now) {
     frame = 0;
-    if(!last || now-last >= (portrait.matches?31:16)) {
+    if(!last || now-last >= 30) {
       const dt = Math.min(.065,(now-last)/1000 || .016);
       last = now; t += dt;
-      project(1-Math.exp(-dt*(drag?26:7)));
+      project(1-Math.exp(-dt*(touring?1.08:drag?26:7)));
       // Convert the pointer to the illustration's normalized coordinates.
       const cursor = pointer && [
         .5+(pointer[0]-parseFloat(world.style.left)-width/2-x)/(width*scale),
         .5+(pointer[1]-parseFloat(world.style.top)-height/2-y)/(height*scale)
       ];
-      lights?.draw(t,dt,{x:x/width,y:y/height,scale,cursor,
-        aim:active(),door:gate() && world.dataset.aim==='door'});
+      lights?.draw(t,dt,{x:x/width,y:y/height,scale,cursor,visible:vw/width,
+        shot:shot?.room===room?shot:null,aim:touring?null:active(),door:gate() && world.dataset.aim==='door'});
     }
     frame = win.requestAnimationFrame(tick);
   }
@@ -79,6 +87,8 @@ export function createExplorer(win, motion, portrait) {
   }
   function configure() {
     effects.hidden = motion.matches;
+    $('tour').hidden = reduced();
+    if(reduced() && touring) $('stop-tour').click();
     effects.setAttribute('aria-pressed',String(!reduced()));
     effects.title = off ? 'Turn on visual effects' : 'Turn off visual effects';
     doc.documentElement.dataset.motion = reduced()?'off':'on';
@@ -140,7 +150,7 @@ export function createExplorer(win, motion, portrait) {
     if(!lights) project(1);
   }
   function keydown(e) {
-    if(!world || !e.key || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || blocked() || app.classList.contains('is-opening')) return;
+    if(touring || !world || !e.key || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || blocked() || app.classList.contains('is-opening')) return;
     const action = {
       a:()=>turn(-1),arrowleft:()=>turn(-1),d:()=>turn(1),arrowright:()=>turn(1),
       w:()=>step(1),arrowup:()=>step(1),s:()=>step(-1),arrowdown:()=>step(-1),
@@ -156,11 +166,12 @@ export function createExplorer(win, motion, portrait) {
     }
   }
   function begin(e) {
-    if(gate() || e.button!==0 || !e.isPrimary) return;
+    if(touring || gate() || e.button!==0 || !e.isPrimary) return;
     suppress = false;
     drag = {id:e.pointerId,x:e.clientX,y:e.clientY,offset:0,initial:selected};
   }
   function move(e) {
+    if(touring)return;
     if(drag && drag.id===e.pointerId) {
       const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
       if(!suppress && Math.hypot(dx,dy)>8) {
@@ -236,5 +247,16 @@ export function createExplorer(win, motion, portrait) {
   $('turn-right').addEventListener('click',()=>turn(1));
   $('inspect').addEventListener('click',inspect);
   configure();
-  return {enter,resize,reduced,chime};
+  function tour(enabled,index=0,cue){
+    shot=cue;
+    touring=enabled;
+    if(enabled) tourPoint=index;
+    if(!enabled){
+      frozen=false;
+      if(world&&!gate()) look(Math.min(points.length-1,tourPoint));
+      resume();
+    }
+  }
+  return {enter,resize,reduced,chime,tour,freeze(value){frozen=value;resume()}};
+
 }

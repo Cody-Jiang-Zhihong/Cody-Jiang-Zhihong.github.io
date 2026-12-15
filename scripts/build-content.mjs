@@ -37,13 +37,13 @@ export const html = `<!doctype html>
 <title>Cody Jiang — Projects, Experience, CV & Contact</title>
 <meta name="description" content="A directly readable portfolio of Zhihong (Cody) Jiang: ML systems, gameplay AI, research, engineering, games, CV, and contact.">
 <link rel="canonical" href="https://codyjiang.com/read.html"><meta name="theme-color" content="#080f1c">
-<meta property="og:type" content="website"><meta property="og:title" content="Cody Jiang — Portfolio index"><meta property="og:description" content="Projects, research, games, CV, and contact — a concise guide to Cody’s work."><meta property="og:url" content="https://codyjiang.com/read.html"><meta property="og:image" content="https://codyjiang.com/castle/assets/social-castle.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/castle/assets/crest.svg"><link rel="stylesheet" href="/castle/base.css">
-<link rel="stylesheet" href="/castle/read.css"><script src="/castle/reader.js" defer></script></head>
+<meta property="og:type" content="website"><meta property="og:title" content="Cody Jiang — Portfolio index"><meta property="og:description" content="Projects, research, games, CV, and contact — a concise guide to Cody’s work."><meta property="og:url" content="https://codyjiang.com/read.html"><meta property="og:image" content="https://codyjiang.com/castle/assets/press/social-castle.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/castle/assets/crest.svg?v=night1"><link rel="stylesheet" href="/castle/base.css?v=night1">
+<link rel="stylesheet" href="/castle/read.css?v=night1"><script src="/castle/reader.js" defer></script></head>
 <body id="top">
 <a class="skip-link" href="#about">Skip to content</a>
 <header>
-  <div class="masthead"><a class="brand" href="/#gate"><img src="/castle/assets/crest.svg" width="56" height="64" alt="">Cody Jiang</a><a class="action" href="/#hall">Enter the castle</a></div>
+  <div class="masthead"><a class="brand" href="/#gate"><img src="/castle/assets/crest.svg?v=night1" width="56" height="64" alt="">Cody Jiang</a><a class="action" href="/#hall">Enter the castle</a></div>
   <div class="intro"><p class="eyebrow">Portfolio index</p><h1>Zhihong (Cody) Jiang</h1>
   <p class="lede">Full-stack engineering, data systems, and gameplay AI.</p></div>
 </header>

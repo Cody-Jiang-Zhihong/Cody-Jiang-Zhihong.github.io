@@ -1,6 +1,6 @@
 # Cody’s Castle · codyjiang.com
 
-将已认可的城堡原型整合为可直接由 GitHub Pages 发布的静态作品集。正式入口是根目录 `index.html`，运行时没有框架、第三方 CDN 或构建依赖。
+第一人称探索的夜景版画作品集，由 GitHub Pages 发布。正式入口是根目录 `index.html`，运行时没有框架、第三方 CDN 或构建依赖。
 
 ## 本地预览
 
@@ -32,10 +32,12 @@ npm.cmd run test:browser
 | `index.html` | 沉浸式入口、对话框、SEO 和分享信息 |
 | `castle/app.js` | 门、场景切换、导航、历史、焦点、加载与重试 |
 | `castle/explore.js` | 镜头、触摸和键盘操作、动态效果偏好 |
-| `castle/light.js` | 六处场景的光照、轨道、粒子和罗盘指引 |
+| `castle/light.js` | 六处场景的动效与星星的飞行轨迹 |
+| `castle/journey.js` | 透视投影的过桥镜头与 14 幕夜游的时间轴 |
+| `scripts/press.mjs` | 以 SVG 和 sharp 生成城堡远景、门扇、五个房间与纸纹 |
 | `castle/telescope.js` | 可拖动的 JiJi 星图 |
 | `castle/routes.js` | 深链接和旧锚点迁移 |
-| `castle/scene-map.js` | 原型的建筑与物件多边形区域，坐标以 1536×1024 为基准 |
+| `castle/scene-map.js` | 建筑与物件的归一化坐标，以 1200×800 的室内画面为基准 |
 | `castle/content.js` | 房间、事实描述、媒体、Demo / Code / PDF 链接和待补素材 |
 | `castle/media.js` | 真实图片、视频、占位和媒体失败重试 |
 | `castle/base.css`、`castle/styles.css` | 共享排版、场景、响应式构图和减少动态效果 |
@@ -46,7 +48,7 @@ npm.cmd run test:browser
 | `design-reference/cody-castle-prototype/` | 原始认可原型，保留为设计参考，不作为发布入口 |
 | `scripts/` | 本地服务、内容生成、图片优化、检查、真实项目与审阅截图采集 |
 
-点击城门或拖开门扇即可进入。桥上的猫可以直达 JiJi 的介绍。大厅左侧是 Gallery，左后是 Study，中间楼梯通往 Observatory，右侧是 Workshop。点场景里的光点或物件即可互动。观星台的望远镜里有一张可拖动的星图。
+点击城门可走过长桥，Skip 或 Esc 跳过过场，也可直接拖开门扇。点击月亮可触发一次 11 秒的月食。首页的 JiJi’s night tour 会用约 77 秒讲述一颗星星回到 JiJi 身边的故事。可随时暂停或结束，结束后留在当前房间自由探索。桥上的猫可以直达 JiJi 的介绍。大厅左侧是 Gallery，左后是 Study，中间楼梯通往 Observatory，右侧是 Workshop。点场景里的光点或物件即可互动。观星台的望远镜里有一张可拖动的星图。
 
 - 桌面端用 A / D 转向，W / S 靠近和后退，E 互动，M 打开地图。方向键也能控制视角。Esc 关闭展品、星图和地图，房间内再按 Esc 回到大厅。
 - 竖屏横滑或点击左右箭头转向，点击发光的物件或下方标题进入。右上角菜单可直接选择页面和当前房间的条目。Room guide 提供完整展品目录。Index 直达简明内容页。
@@ -56,7 +58,7 @@ npm.cmd run test:browser
 
 ## 资源和内容
 
-首页远景提供 1152 和 1672 像素两种 WebP，城门近景与室内场景保留 768 和 1536 像素两种 WebP。入口只预加载当前尺寸的远景。展品深链接跳过首页。大厅和门扇转场只在合适的网络条件下空闲预热。开启减少动态效果会跳过近景。房间图在点击、悬停或键盘聚焦入口时加载。节省流量/慢速网络不执行推测预加载。图片失败与 12 秒场景超时均可重试。
+首页远景提供 1152 和 1920 像素两种 WebP，城门近景与室内场景保留 768 和 1536 像素两种 WebP。入口只预加载当前尺寸的远景。展品深链接跳过首页。大厅和门扇转场只在合适的网络条件下空闲预热。开启减少动态效果会跳过近景。房间图在点击、悬停或键盘聚焦入口时加载。节省流量/慢速网络不执行推测预加载。图片失败与 12 秒场景超时均可重试。
 
 原 `CNAME`、`myGame/`、`myResume/`、`MyPhotos/`、课程作业和 Flask/SQL 源码保留。旧简历链接的 Unicode 文件名已规范化；默认展示 December 2026 版软件工程简介，五份 February 2026 PDF 归入折叠的历史版本。旧游戏以原路径打开，建议使用桌面键盘。Flask HTML 模板明确标为静态存档，GitHub Pages 不提供其 Python 后端。
 
@@ -67,4 +69,4 @@ npm.cmd run test:browser
 - [验证记录与限制](docs/QA.md)
 - [GitHub Pages 上线和回滚](docs/DEPLOYMENT.md)
 
-重新压缩资源：`npm.cmd run assets`。采集项目媒体：启动预览后运行 `node scripts/capture-project-media.mjs`。生成审阅截图：`node scripts/capture-review.mjs`。这些工具仅使用本地页面；不会发布站点。
+运行 `node scripts/press.mjs` 可重新生成 `castle/assets/press/` 下的夜景图版。旧版压缩脚本保留在 `npm.cmd run assets`。采集项目媒体：启动预览后运行 `node scripts/capture-project-media.mjs`。生成审阅截图：`node scripts/capture-review.mjs`。这些工具仅使用本地页面；不会发布站点。

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
+import { crossing, createTour } from '../castle/journey.js';
 import { lookThrough } from '../castle/telescope.js';
 import { createExplorer } from '../castle/explore.js';
 import { content } from '../castle/content.js';
@@ -31,7 +32,7 @@ async function setup(hash='', {mobile=false,reduced=false,failRoom=null,saveData
     const draw=(...args)=>{assert.ok(args.filter(n=>typeof n==='number').every(Number.isFinite));strokes++;};
     win.HTMLCanvasElement.prototype.getContext=()=>({
       createRadialGradient:()=>({addColorStop(){}}),fillRect:draw,drawImage:draw,beginPath:draw,moveTo:draw,
-      lineTo:draw,stroke:draw,arc:draw,ellipse:draw,clearRect:draw,fill:draw,save:draw,restore:draw,
+      lineTo:draw,stroke:draw,arc:draw,ellipse:draw,scale:draw,translate:draw,rotate:draw,clip:draw,quadraticCurveTo:draw,clearRect:draw,fill:draw,save:draw,restore:draw,
       closePath:draw,setTransform:draw,transform:draw
     });
   }
@@ -65,7 +66,7 @@ async function setup(hash='', {mobile=false,reduced=false,failRoom=null,saveData
     dialog.showModal = () => { dialog._opener=win.document.activeElement; dialog.open = true; dialog.querySelector('button')?.focus(); };
     dialog.close = () => { dialog.open=false; dialog._opener?.focus(); dialog.dispatchEvent(new win.Event('close')); };
   }
-  const context = {document:win.document,window:win,location:win.location,history,Image,createExplorer,lookThrough,content,hallway,exhibits,parseRoute,pathFor,
+  const context = {document:win.document,window:win,location:win.location,history,Image,createTour,crossing,createExplorer,lookThrough,content,hallway,exhibits,parseRoute,pathFor,
     navigator:{connection:{saveData}},innerWidth:mobile?390:1440,
     matchMedia:query=>({matches:query.includes('reduced-motion')?reduced:query.includes('hover')?mobile:query.includes('portrait')?mobile:false}),
     requestAnimationFrame:cb=>queueMicrotask(cb),
@@ -276,4 +277,29 @@ test('all six scenes render finite coordinates with one frame loop, and pause be
   assert.equal(app.frames.size,0);
   assert.equal(app.win.document.querySelectorAll('.illumination').length,0);
   await app.dispose();
+});
+
+test('the full night tour traverses all the rooms, ends on JiJi and preserves Back',async()=>{
+  const app=await setup('',{mobile:true,animation:true});
+  try{
+    await waitForRoom(app,'gate');
+    const rooms=new Set(),lines=new Set();
+    let now=1;
+    await app.click('#tour');
+    for(let i=0;i<360&&!app.$('itinerary').hidden;i++){
+      app.drawFrame(now+=250);
+      const text=app.$('tour-line').textContent;
+      if(!lines.has(text)){
+        lines.add(text);
+        await delay();
+        rooms.add(app.$('app').dataset.room);
+      }
+    }
+    assert.deepEqual([...rooms],['hall','great-hall','observatory','study','workshop']);
+    assert.equal(lines.size,14);
+    assert.ok(app.$('itinerary').hidden);
+    assert.equal(app.win.document.querySelector('.is-visible .is-aimed').dataset.target,'jiji');
+    app.history.back();
+    await waitForRoom(app,'gate');
+  }finally{await app.dispose()}
 });
