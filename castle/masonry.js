@@ -1,3 +1,4 @@
+import {buildCellar,cellar,cellarHeight,inCellar,moonwell} from './cellar.js?v=tidecellar1';
 import {furnish,mechanisms} from './curios.js?v=paw1';
 import {seaCourt} from './shore.js?v=gate3';
 // World space is measured in metres. X runs east, Y is height, +Z is north.
@@ -16,16 +17,19 @@ export const wings={
   terrace:[9.5,4.5,32,0,4.46,11]
 };
 export function globalPoint(key,x,y,z){
+  if(key==='cellar')return [x,cellar.y+y,cellar.z+z];
   const [a,b,d,r]=wings[key];
   return [a+x*cos(r)+z*sin(r),b+y,d+z*cos(r)-x*sin(r)];
 }
 export function localPoint(key,x,z){
+  if(key==='cellar')return [x,z-cellar.z];
   const [a,,d,r]=wings[key];
   return [(x-a)*cos(r)-(z-d)*sin(r),(z-d)*cos(r)+(x-a)*sin(r)];
 }
 // Value 0 is the floor. The top landing and the terrace share a level.
-export const heightAt=(x,z)=>z>=24?4.5:z>15&&abs(x)<4.25?(z-15)*.5:0;
+export const heightAt=(x,z)=>inCellar(z)?cellarHeight(z):z>=24?4.5:z>15&&abs(x)<4.25?(z-15)*.5:0;
 export const fixtures={
+  cellar:[[0,2.42,cellar.well]],
   hall:[[-11.88,2.7,13.12],[-9.5,7.1,31.65],[0,7.6,31.65],[11.88,2.7,13.12],[9.5,7.15,31.65]],
   'great-hall':[[-4,1.65,9],[0,3.45,12],[4,2.35,9]],
   workshop:[[-4,2.5,9],[0,2.25,12],[4,1.55,9]],
@@ -656,11 +660,14 @@ export function buildCastle(){
     });
     rooms[key]=b.finish();
   }
+  // Build the hidden floor on first descent, without changing the hall's seed.
+  rooms.cellar=()=>buildCellar(b,{wall,arch,column,vault,paving,candle,motes});
   return rooms;
 }
 
 export function liveObjects(b,key,t,event=-1){
   const {at,glimmer,line,tri,box,face,disc,ring,pillar}=b;
+  if(key==='cellar')return moonwell(b,t,event>0);
   const [x,y,z,a]=wings[key];
   at(x,y,z,a,()=>{
     mechanisms(b,key,t);

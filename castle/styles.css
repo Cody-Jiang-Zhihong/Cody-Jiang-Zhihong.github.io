@@ -555,3 +555,23 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
 #still-heading{margin:0;font-size:clamp(2rem,4vw,3rem)}
 #sea-still button{min-height:44px;display:flex;align-items:center;gap:10px}
 #still-clock{color:#ffdf99;letter-spacing:.055em}
+
+/* The crescent belongs to the floor inlay, outside the public directory. */
+.moon-seal{position:absolute;left:54%;top:70.5%;width:52px;height:50px;display:grid;place-items:center;translate:-50% -50%;border-radius:50%;touch-action:none;color:#b3f6ff;background:radial-gradient(closest-side,#0a3049c9,#11638352 55%,transparent);cursor:pointer}
+.moon-seal svg{width:var(--moon,24px);fill:currentColor;filter:drop-shadow(0 1px 2px #092445) drop-shadow(0 0 6px #56dbff);animation:moon-glint 4s ease-in-out infinite;pointer-events:none}
+.moon-seal:is(:hover,:focus-visible) svg{color:#fff5c3;scale:1.15}
+@keyframes moon-glint{50%{opacity:.78;translate:0 -3px}}
+.touring .moon-seal{display:none}
+.world:not(.volume):has([data-target=moonwell][aria-pressed=true]) .scene-art{content:url('/castle/assets/press/cellar-awake.webp')}
+[data-target=moonwell] :is(.region-marker,.region-light){opacity:0!important}
+[data-target=moonwell]{border-radius:50%}
+[data-target=moonwell].keep-marker{width:var(--orb,56px);height:var(--orb,56px);border-radius:50%}
+[data-target=moonwell]:is(:focus-visible,:hover){box-shadow:0 0 32px #98f7ff8f,inset 0 0 22px #ecfaffb3}
+.app[data-room=cellar] .room-name.has-target{opacity:1}
+.app[data-room=cellar] .gaze{display:none}
+.app[data-room=cellar] .room-name p:not(.gesture){display:block;font-size:clamp(.85rem,2vh,1rem);color:var(--ivory);margin-top:.25rem}
+.app[data-room=cellar] .room-name{pointer-events:none}
+@media (min-aspect-ratio:1/1) and (max-height:560px){
+  .app[data-room=cellar] .room-name{bottom:10px}
+  .app[data-room=cellar] .room-name h2{font-size:1.55rem}
+}

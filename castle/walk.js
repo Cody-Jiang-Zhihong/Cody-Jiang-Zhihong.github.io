@@ -1,8 +1,9 @@
+import {cellar,cellarClear,inCellar} from './cellar.js?v=tidecellar1';
 import {pieces,inRoom,occupied} from './keepsakes.js?v=paw1';
 import {coastTime} from './daylight.js';
-import {createVault,lens,project,pawHeight} from './vault.js?v=paw1';
+import {createVault,lens,project,pawHeight} from './vault.js?v=tidecellar1';
 import {createJiJi} from './jiji.js?v=onyx2';
-import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=paw1';
+import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=tidecellar1';
 
 const {sin,cos,PI,min,max,abs,hypot,atan2}=Math;
 const clamp=(n,a,b)=>min(b,max(a,n));
@@ -14,6 +15,7 @@ export function viewpoint(item){
   return [x,z];
 }
 export function zoneAt(x,z){
+  if(inCellar(z))return 'cellar';
   if(z< -4)return 'sea';
   if(z>32)return x>5?'terrace':x< -5?'study':'observatory';
   return abs(x)>14?(x<0?'great-hall':'workshop'):'hall';
@@ -22,6 +24,7 @@ export function zoneAt(x,z){
 // click-to-walk use these constraints, including the level change at the rail.
 export function clear(x,z){
   const area=zoneAt(x,z);
+  if(area==='cellar')return cellarClear(x,z);
   if(area==='hall'){
     if(occupied(area,x,z))return false;
     if(abs(x-ledger.x)<.86&&abs(z-ledger.z)<.67)return false;
@@ -163,6 +166,7 @@ export function createWalk(win,chime,visit,onError){
     $('map-dialog').classList.remove('mapped');
     $('turn-left').disabled=$('turn-right').disabled=false;
     world?.classList.remove('volume');
+    if(seal){seal.hidden=false;seal.removeAttribute('style')}
     for(const [n,css,marker] of originals){
       n.classList.remove('keep-marker','outside','is-aimed');
       n.style.cssText=css;n.querySelector('.region-marker').style.cssText=marker;
@@ -210,14 +214,14 @@ export function createWalk(win,chime,visit,onError){
       pet.style.height=Math.round(clamp((1.22-.16*side)*unit,44,height*.44))+'px';
     }
   }
-  let shelfZone,showpieces=[];
+  let seal,shelfZone,showpieces=[];
   function clearPieces(){
     showpieces.forEach(o=>o.node.remove());showpieces=[];shelfZone=null;
   }
   function markPieces(){
     if(zone!==shelfZone){
       clearPieces();shelfZone=zone;
-      for(const item of inRoom[zone]){
+      for(const item of inRoom[zone]||[]){
         const node=doc.createElement('button');
         node.type='button';node.className='trail-mark';node.dataset.keepsake=item.id;
         node.setAttribute('aria-label','Discover '+item.tag[0]);node.setAttribute('aria-haspopup','dialog');
@@ -252,6 +256,13 @@ export function createWalk(win,chime,visit,onError){
   function mark(){
     markPieces();
     if(room==='hall'){
+      const [sx,sy,sd]=project([0,.18,12],cam,width,height);
+      seal.hidden=zone!=='hall'||sd<.45||sd>15||sx<20||sx>width-20||sy<70||sy>height-50
+        ||!segment([cam.x,cam.z],[0,12]);
+      if(!seal.hidden){
+        seal.style.left=Math.round(sx)+'px';seal.style.top=Math.round(sy)+'px';
+        seal.style.setProperty('--moon',clamp(340/sd,19,39)+'px');
+      }
       const [u,v,depth]=project([ledger.x,1.38,ledger.z],cam,width,height);
       book.hidden=zone!=='hall'||u<0||u>width||v<0||v>height||depth<.34||depth>12;
       if(!book.hidden){
@@ -275,6 +286,7 @@ export function createWalk(win,chime,visit,onError){
       const [x,y,depth]=project(p,cam,width,height);
       const d=hypot(x-width*.5,y-height*.5);
       const button=nodes[i];
+      if(room==='cellar')button.style.setProperty('--orb',clamp(height*.78*lens(width/height)[1]/max(.2,depth),52,width*.52)+'px');
       const visible=(zone!=='sea'||i===5)&&depth>.24&&x>21&&x<width-21&&y>42&&y<height-63;
       if(visible){
         button.style.left=Math.round(x)+'px';button.style.top=Math.round(y)+'px';
@@ -324,6 +336,10 @@ export function createWalk(win,chime,visit,onError){
     for(const {node} of showpieces){
       if(node.hidden)continue;
       if(Math.hypot(parseFloat(node.style.left)-width/2,parseFloat(node.style.top)-height/2)<Math.min(width,height)*.092){node.click();return}
+    }
+    if(room==='cellar'){nodes[0].click();return}
+    if(zone==='hall'&&seal&&!seal.hidden&&hypot(parseFloat(seal.style.left)-width/2,parseFloat(seal.style.top)-height/2)<min(width,height)*.088){
+      seal.click();return;
     }
     if(zone==='sea'){returnToHall();return}
     if(room==='hall'&&abs(angle(cam.yaw,PI))<.68&&cam.z<6){walkOutside();return}
@@ -487,9 +503,9 @@ export function createWalk(win,chime,visit,onError){
       const heading=atan2(x-cam.x,z-cam.z),diff=angle(heading,cam.yaw);
       cam.yaw+=diff*(1-Math.exp(-dt*6.9));
       const rising=z>cam.z&&cam.z>12&&cam.z<24.1&&abs(cam.x)<5;
-      const pitch=crossingGate&&near<7?.119:rising?.29:cam.z>15&&cam.z<27&&z<cam.z?-.23:.057;
+      const pitch=zone==='cellar'?(cam.z<cellar.z+6.4?-.29:.135):crossingGate&&near<7?.119:rising?.29:cam.z>15&&cam.z<27&&z<cam.z?-.23:.057;
       cam.pitch+=(pitch-cam.pitch)*(1-Math.exp(-dt*3));
-      const amt=waitForGate&&crossingGate?0:min(1,dt*min(crossingGate&&near<6?4.3:10.8,auto.length===1?2.8+len*2.35:10.8)*max(.22,cos(diff))/max(len,.001));
+      const amt=waitForGate&&crossingGate?0:min(1,dt*min(zone==='cellar'?3.36:crossingGate&&near<6?4.3:10.8,auto.length===1?2.8+len*2.35:10.8)*max(.22,cos(diff))/max(len,.001));
       dx=(x-cam.x)*amt;dz=(z-cam.z)*amt;
       if(len<.06||amt===1)auto.shift();
       if(!auto.length){
@@ -499,6 +515,8 @@ export function createWalk(win,chime,visit,onError){
           const [a,h,b]=seeking;
           yawGoal=atan2(a-x,b-z);pitchGoal=atan2(h-heightAt(x,z)-1.83,hypot(a-x,b-z));
           seeking=null;
+        }else if(area==='cellar'){
+          if(abs(x)<.01&&Math.abs(z-cellar.z-7.63)<.01){yawGoal=0;pitchGoal=.135}
         }else if(area!=='hall'&&Math.abs(localPoint(area,x,z)[0])<.01){
           yawGoal=wings[area][3];pitchGoal=area==='sea'?.082:area==='terrace'?.157:.145;
         }
@@ -522,6 +540,7 @@ export function createWalk(win,chime,visit,onError){
       else if(clear(cam.x+dx/steps,cam.z))cam.x+=dx/steps;
       else if(clear(cam.x,cam.z+dz/steps))cam.z+=dz/steps;
     }
+    if(zone==='cellar'&&cam.z<cellar.z+.79&&dz<0){visit('hall');return}
     const dist=hypot(cam.x-fromX,cam.z-fromZ);
     if(dist>.00001){
       travel+=dist;lastInput=t;
@@ -557,7 +576,8 @@ export function createWalk(win,chime,visit,onError){
       const sunlight=light.update(dt);
       if(!vault.software||!lastPaint||now-lastPaint>74){
         const elapsed=t-starStart;
-        vault.render(cam,t,zone,elapsed<16?elapsed:(t%51)-6,jiji.cat,gate*gate*(3-2*gate),sunlight,splash);markCat();lastPaint=now;
+        const effect=zone==='cellar'?Number(nodes[0].getAttribute('aria-pressed')==='true'):elapsed<16?elapsed:(t%51)-6;
+        vault.render(cam,t,zone,effect,jiji.cat,gate*gate*(3-2*gate),sunlight,splash);markCat();lastPaint=now;
       }
       mark();
     }
@@ -567,7 +587,7 @@ export function createWalk(win,chime,visit,onError){
     if(!walking)return;
     if(blocked()){
       halt();
-      if($('map-dialog').open){
+      if($('map-dialog').open&&zone!=='cellar'){
         $('plan-compass').setAttribute('transform','translate('+(340+10*cam.x)+' '+(500-10*cam.z)+') rotate('+(cam.yaw*180/PI)+')');
       }
     }
@@ -580,12 +600,14 @@ export function createWalk(win,chime,visit,onError){
     doc.addEventListener('castle:seek',({detail})=>{
       const item=pieces.find(p=>p.id===detail);
       if(!item||!walking)return;
+      if(zone==='cellar')visit('hall');
       keys.clear();
       walkTo(...viewpoint(item));
       seeking=globalPoint(item.zone,item.x,item.y,item.z);
       $('scene-title').focus({preventScroll:true});
     },opt);
     const keep=walking&&crossing&&roomFor(zone)===name;
+    const below=name==='cellar',emerging=walking&&zone==='cellar'&&name==='hall';
     if(!keep){
       if(zone==='sea'&&name!=='hall'){
         $('plan-sea').removeAttribute('aria-current');
@@ -594,8 +616,9 @@ export function createWalk(win,chime,visit,onError){
       }
       t=0;starStart=-50;gate=0;opening=false;splash=null;
       cancel();keys.clear();zone=name;lastInput=0;
-      const [x,y,z]=globalPoint(zone,0,1.83,zone==='hall'?-1:1.52);
-      Object.assign(cam,{x,y,z,yaw:wings[zone][3],pitch:zone==='hall'?.166:.126});
+      const [x,,z]=globalPoint(zone,0,0,below?1.19:emerging?5.5:zone==='hall'?-1:1.52);
+      Object.assign(cam,{x,y:heightAt(x,z)+1.83,z,yaw:wings[zone]?.[3]??0,pitch:below?-.29:emerging?-.036:zone==='hall'?.166:.126});
+      if(below)auto=[[0,cellar.z+7.63]];
     }
     if(!walking)app.classList.remove('has-turned');
     world=node;room=name;walking=true;crossing=false;drag=null;
@@ -606,6 +629,7 @@ export function createWalk(win,chime,visit,onError){
     nodes=[...world.querySelectorAll('.spatial-region')];
     originals=nodes.map(n=>[n,n.style.cssText,n.querySelector('.region-marker').style.cssText]);
     clearPieces();rose.remove();book.remove();
+    seal=world.querySelector('.moon-seal');
     if(room==='hall'){
       world.append(rose,book);
       const terrace=nodes[0].cloneNode(true);
@@ -639,8 +663,8 @@ export function createWalk(win,chime,visit,onError){
     win.addEventListener('blur',halt,opt);
     win.addEventListener('focus',resume,opt);
     joystick.hidden=false;
-    $('map-dialog').classList.add('mapped');
-    $('plan-terrace').hidden=$('plan-sea').hidden=false;
+    $('map-dialog').classList.toggle('mapped',!below);
+    $('plan-terrace').hidden=$('plan-sea').hidden=below;
     $('go-sea').hidden=zone!=='hall';
     canvas.after(pet);
     resize();mark();

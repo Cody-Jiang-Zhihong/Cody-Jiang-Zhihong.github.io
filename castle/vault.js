@@ -1,7 +1,8 @@
+import {cellar,cellarHeight,inCellar} from './cellar.js?v=tidecellar1';
 import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=gate3';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=paw1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=tidecellar1';
 import {companionShader} from './coat.js?v=onyx2';
 import {drawJiJi} from './jiji.js?v=onyx2';
 
@@ -95,6 +96,23 @@ void main(){
   float x=abs(p.x);
   float z=p.z;
   vec3 colourOut;
+  if(eye.z>55.){
+    vec3 q=vec3(x,p.y+8.,z-60.);
+    float lamp=pool((vec3(q.xy,abs(q.z-13.3))-vec3(3.38,3.25,2.475))*.86);
+    lamp+=pool((vec3(q.xy,mod(q.z-5.185,4.95)-2.475)-vec3(4.56,1.95,0.))*1.26);
+    lamp+=pool((q-vec3(1.25,4.7,.2))*.74);
+    float water=pool((q-vec3(0.,1.65,14.6))*.39);
+    float blue=pool((q-vec3(0.,5.6,20.))*.39);
+    float wave=sin(q.z*4.+q.x*1.43+t+sin(q.x*2.27-t*.52))*cos(q.x*3.4-t*.72+q.z*.67);
+    vec3 light=vec3(.21,.39,.59)+vec3(.16,.72,1.05)*(blue+water*(1.25+wave*.32));
+    light+=vec3(1.86,.86,.32)*lamp;
+    vec3 lit=c*light+vec3(.19,.066,.008)*lamp;
+    if(c.r>c.b*1.15)lit+=c*vec3(.38,.18,.06);
+    if(mode>3.5)lit+=vec3(.02,.48,.68)*water*(.42+.36*wave);
+    if(mode==1.||mode==3.)lit=c*1.11;
+    gl_FragColor=vec4(mix(lit,vec3(.024,.18,.26),smoothstep(4.,26.,depth)*.32),1.);
+    return;
+  }
   if(mode>.5&&mode<1.5||mode==3.){
     colourOut=c*1.11;
   }else{
@@ -190,6 +208,7 @@ export function project([x,y,z],camera,width,height){
     height*(.5-.5*b*(y*Math.cos(pitch)-f*Math.sin(pitch))/depth),depth];
 }
 export function pawHeight(x,z){
+  if(inCellar(z))return cellarHeight(z,true)+.035;
   if(Math.abs(x)<4.24&&z>=15&&z<24)return (1+Math.floor((z-15)/.375))*.1875+.031;
   return heightAt(x,z)+(Math.hypot(x,z-12)<3.29?.09:.05);
 }
@@ -245,7 +264,8 @@ export function createVault(canvas){
     }
     return {fixed:upload(fixed.subarray(0,a)),opaque:upload(live.subarray(0,b)),light:upload(m.light)};
   }
-  const rooms=Object.fromEntries(Object.entries(model).map(([id,m])=>[id,architecture(m)]));
+  const {cellar:makeCellar,...upper}=model;
+  const rooms=Object.fromEntries(Object.entries(upper).map(([id,m])=>[id,architecture(m)]));
   let cached,output,view='',ready=false;
   function target(width,height,prev){
     if(prev){
@@ -302,11 +322,12 @@ export function createVault(canvas){
     gl.uniform1f(uni.clock,time);
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
     gl.clearColor(.036,.1,.18,1);
-    const [,, ,axis]=wings[key];
+    const below=key==='cellar',axis=wings[key]?.[3]??0;
+    if(below&&!rooms.cellar)rooms.cellar=architecture(makeCellar());
     const outdoors=key==='sea',seascape=outdoors||gate>0&&key==='hall';
-    const towardHall=key==='hall'||Math.cos(cam.yaw-axis)<.85||(outdoors&&cam.z>-10);
-    const visible=towardHall?[rooms.hall]:[];
-    for(const id of Object.keys(wings)){
+    const towardHall=!below&&(key==='hall'||Math.cos(cam.yaw-axis)<.85||(outdoors&&cam.z>-10));
+    const visible=below?[rooms.cellar]:towardHall?[rooms.hall]:[];
+    if(!below)for(const id of Object.keys(wings)){
       if(id==='hall')continue;
       if(id==='sea'){if(seascape)visible.push(rooms.sea);continue}
       const [x,z]=localPoint(id,cam.x,cam.z);
@@ -353,9 +374,9 @@ export function createVault(canvas){
       const {x,z}=cat;
       const a=z-1.05,d=z+1.05;
       const edges=[a,d];
-      if(Math.abs(x)<4.22&&d>=15&&a<=24){
-        for(let i=0;i<=24;i++){
-          const stair=15+i*.375;
+      if(below||Math.abs(x)<4.22&&d>=15&&a<=24){
+        for(let i=0;i<=(below?cellar.steps:24);i++){
+          const stair=below?cellar.z+1+i*cellar.run:15+i*.375;
           if(stair>a&&stair<d)edges.push(stair);
         }
         edges.sort((u,v)=>u-v);

@@ -49,3 +49,43 @@ test('reduced motion skips the tour and bridge, keeping the hall accessible',asy
   await expect(page.locator('#app')).toHaveAttribute('data-room','hall',{timeout:3000});
   await expect(page.locator('.crossing')).toHaveCount(0);
 });
+
+test('gatehouse and close-up share the same projection throughout the crossing',async({page})=>{
+  await page.goto('/read.html');
+  const samples=await page.evaluate(async()=>{
+    const {crossing}=await import('/castle/journey.js');
+    const layer=document.createElement('div'),door=document.createElement('div');
+    layer.style.cssText='position:fixed;inset:0';
+    door.style.width=Math.max(innerWidth,innerHeight*1.5)+'px';
+    document.body.append(layer);layer.append(door);
+    const gate=new Image();
+    gate.src='/castle/assets/press/gate-v2-768.webp';
+    await gate.decode();
+    const frames=[],capture=CanvasRenderingContext2D.prototype.drawImage;
+    let outline;
+    CanvasRenderingContext2D.prototype.drawImage=function(image,x,y,w,h){
+      if(this.canvas.classList.contains('crossing')){
+        if(image===gate)frames.push({outline,door:[x,y,w,h]});
+        else outline=[x,y,w,h];
+      }
+      return capture.apply(this,arguments);
+    };
+    const dispose=crossing(layer,door,gate,850);
+    try{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      await new Promise(resolve=>setTimeout(resolve,1050));
+      return frames;
+    }finally{
+      dispose();layer.remove();
+      CanvasRenderingContext2D.prototype.drawImage=capture;
+    }
+  });
+  expect(samples.length).toBeGreaterThan(0);
+  for(const {outline,door} of samples){
+    expect(outline).toBeDefined();
+    const [x,y,w,h]=door,[a,b,u,v]=outline;
+    expect(a+u/2).toBeCloseTo(x+w/2,3);
+    expect(b).toBeLessThan(y-h);
+    expect(b+v).toBeCloseTo(y+h,3);
+  }
+});

@@ -1,3 +1,84 @@
+// The 3:2 close-up stops in the middle of the pointed arch. Extend the
+// elevation beyond all three cut edges in the same 768 × 512 coordinates.
+// Cache the masonry once per crossing, then project it with the gate.
+function gatehouse(doc){
+  const plate=doc.createElement('canvas');
+  plate.width=1664;plate.height=1280;
+  const g=plate.getContext('2d');
+  g.translate(832,768);
+  function box(x,y,w,h,colour){g.fillStyle=colour;g.fillRect(x,y,w,h)}
+  function polygon(colour,...pts){
+    g.fillStyle=colour;g.beginPath();g.moveTo(pts[0],pts[1]);
+    for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);
+    g.fill();
+  }
+  function round(x,y,r,colour){
+    g.fillStyle=colour;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();
+  }
+  const dark='#081925',ink='#102637',stone='#1c4050',rim='#376071',brass='#c38a50',lit='#ffdf92';
+  function window(x,y,k){
+    polygon(dark,x-14*k,y,x-14*k,y-41*k,x,y-64*k,x+14*k,y-41*k,x+14*k,y);
+    polygon(lit,x-7*k,y-6*k,x-7*k,y-40*k,x,y-52*k,x+7*k,y-40*k,x+7*k,y-6*k);
+    box(x-k,y-53*k,2*k,49*k,stone);
+    box(x-8*k,y-24*k,16*k,3*k,stone);
+    const glow=g.createRadialGradient(x,y-26*k,0,x,y-26*k,k*49);
+    glow.addColorStop(0,'#ffc55a65');glow.addColorStop(1,'#ff8b2500');
+    box(x-50*k,y-76*k,100*k,100*k,glow);
+  }
+  function tower(x,y,k){
+    g.save();g.translate(x,y);g.scale(k,k);
+    box(-67,0,134,1250,dark);box(-57,0,108,1250,stone);box(-41,0,74,1250,ink);
+    for(let j=0;j<3;j++) window(0,116+j*129,1.28);
+    for(const v of [0,155,290,435]){
+      box(-74,v,148,17,dark);box(-74,v,148,4,brass);box(-70,v+18,140,6,rim);
+    }
+    polygon(dark,-87,0,-52,-67,0,-257,53,-67,87,0);
+    polygon('#26495b',-79,-6,-48,-65,0,-240,-19,-63,-35,-6);
+    polygon('#102e44',-27,-6,-15,-64,0,-240,18,-64,35,-6);
+    box(-2,-311,4,79,brass);round(0,-312,6,lit);
+    polygon('#a5372a',0,-301,52,-291,83,-298,68,-280,93,-270,52,-265,0,-278);
+    g.restore();
+  }
+  box(-833,17,1666,476,ink);
+  for(let i=-14;i<=14;i++)box(i*60,0,38,35,ink);
+  for(const s of [-1,1]){
+    tower(s*626,-130,.85);
+    tower(s*445,-299,1.14);
+  }
+  tower(0,-425,1.04);
+  box(-385,-153,770,155,ink);
+  for(let i=0;i<9;i++)for(let j=-5;j<5;j++)box(j*88+(i%2)*44,-151+i*18,86,16,'#122c3b');
+  for(const s of [-1,1]){
+    for(let i=0;i<3;i++)window(s*(258+43*i),-54,.92);
+    box(s*328-41,-12,82,13,dark);
+    box(s*312-38,-35,76,38,'#963b2c');
+    for(const k of [-1,1])box(s*312+37*k,-34,2,35,brass);
+    tower(225*s,-215,.76);
+  }
+  // Stepped gable and a lantern rose above the brass sun lock.
+  for(const [w,y,col] of [[281,-385,dark],[263,-367,rim],[256,-357,brass],[251,-349,ink],[216,-315,stone]]){
+    polygon(col,-w,0,-w,-151,0,y,w,-151,w,0);
+  }
+  for(const [w,h,col] of [[236,154,dark],[212,132,rim],[201,120,ink],[178,99,stone],[152,86,dark],[125,69,rim],[114,60,ink],[92,43,dark],[61,31,rim],[52,23,dark]]){
+    polygon(col,-w,1,0,-h,w,1);
+  }
+  for(const s of [-1,1]){
+    box(225*s-35,-157,70,160,dark);box(225*s-27,-131,54,132,stone);
+    box(225*s-31,-154,62,6,brass);box(225*s-31,-22,62,5,brass);
+    window(225*s,-37,1.42);
+  }
+  g.save();g.translate(0,-211);
+  for(const [r,col] of [[95,dark],[88,brass],[84,ink],[72,rim],[69,dark]])round(0,0,r,col);
+  for(let j=0;j<12;j++){
+    g.rotate(Math.PI/6);
+    polygon(j%2?'#74ced5':'#f5ab5c',0,65,12,47,0,19,-12,47);
+    polygon(lit,0,55,5,43,0,30,-5,43);
+    round(0,78,2.8,lit);
+  }
+  round(0,0,22,brass);round(0,0,17,lit);g.restore();
+  return plate;
+}
+
 // A camera travelling down the causeway. Reproject the paving stones,
 // parapets, torches and far wall from depth rather than stretching the gate.
 export function crossing(layer,door,image,duration){
@@ -6,6 +87,7 @@ export function crossing(layer,door,image,duration){
   if(!c || !image?.naturalWidth) return ()=>{};
   canvas.className='crossing';canvas.setAttribute('aria-hidden','true');
   door.before(canvas);
+  const facade=gatehouse(doc);
   const start=win.performance.now();
   let frame;
   const ink='#0a1a26',teal='#26495b',gold='#ffc66d';
@@ -45,7 +127,9 @@ export function crossing(layer,door,image,duration){
       }
     }
     const W=width/dist,H=height/dist;
-    c.drawImage(image,cx-W/2,horizon-H/2,W,H);
+    const top=horizon-H/2, unit=W/768;
+    c.drawImage(facade,cx-832*unit,top-768*unit,1664*unit,1280*unit);
+    c.drawImage(image,cx-W/2,top,W,H);
     for(let j=0;j<46;j++){
       const z=dist-.19*j;
       if(z<.1) break;

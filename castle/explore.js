@@ -1,5 +1,5 @@
 import {coastTime} from './daylight.js';
-import { createWalk } from './walk.js?v=paw1';
+import { createWalk } from './walk.js?v=tidecellar1';
 import { illuminate } from './light.js?v=onyx2';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
@@ -126,7 +126,7 @@ export function createExplorer(win, motion, portrait, visit) {
       walk.enter(world,room,points);
       return;
     }
-    if(!reduced()) lights = illuminate(world,room,win.devicePixelRatio || 1);
+    if(!reduced()&&room!=='cellar') lights = illuminate(world,room,win.devicePixelRatio || 1);
     if(!lights) { steps = glance = pitch = 0; }
     resize(); resume();
     if(room==='hall'&&win.location.hash==='#sea')seaside();
@@ -162,6 +162,7 @@ export function createExplorer(win, motion, portrait, visit) {
   }
   function inspect() {
     if(walking)return walk.inspect();
+    if(room==='cellar')return world.querySelector('[data-target="moonwell"]').click();
     if(gate()) return world.querySelector(world.dataset.aim==='jiji'?'.cat':'.gate-hit').click();
     if(active()) world.querySelector('[data-target="'+idOf(active())+'"]').click();
     else look(nearest());

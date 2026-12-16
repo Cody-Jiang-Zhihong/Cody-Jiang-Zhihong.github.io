@@ -1,6 +1,6 @@
 import { content } from './content.js?v=paw1';
 
-export const roomIds = ['gate','hall', ...Object.keys(content.rooms)];
+export const roomIds = ['gate','hall','cellar', ...Object.keys(content.rooms)];
 export const aliases = {
   home:'gate', castle:'hall', gallery:'great-hall', projects:'great-hall',
   experience:'study/experience', about:'study/about', resume:'study/cv',

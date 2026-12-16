@@ -1,10 +1,10 @@
 import { mountBook } from './folio.js?v=folio1';
-import { crossing, createTour } from './journey.js?v=onyx1';
+import { crossing, createTour } from './journey.js?v=tidecellar1';
 import { lookThrough } from './telescope.js?v=night1';
-import { createExplorer } from './explore.js?v=paw1';
+import { createExplorer } from './explore.js?v=tidecellar1';
 import { content } from './content.js?v=paw1';
 import { hallway, exhibits } from './scene-map.js?v=night1';
-import { parseRoute, pathFor } from './routes.js?v=paw1';
+import { parseRoute, pathFor } from './routes.js?v=tidecellar1';
 import { renderMedia, stopMedia } from './media.js';
 
 const $ = id => document.getElementById(id);
@@ -36,17 +36,21 @@ const telescope = {
   item:'telescope', label:'The Telescope', subtitle:'LOOK THROUGH THE LENS',
   anchor:[.797,.475], points:[[.68,.48],[.90,.30],[.92,.34],[.84,.43],[.88,.72],[.72,.71],[.77,.49],[.68,.53]]
 };
-const features = room => room === 'gate' ? [] : room === 'hall' ? hallway :
+const cellarTitle='The Tide Cellar',cellarHint='Touch the moon above the pool.';
+const moon={item:'moonwell',label:'The Moonwell',subtitle:'TOUCH THE MOON',
+  anchor:[.5,.55],points:[[.43,.43],[.57,.43],[.57,.67],[.43,.67]]};
+const features = room => room==='cellar'?[moon]: room === 'gate' ? [] : room === 'hall' ? hallway :
   room === 'observatory' ? [...exhibits[room], telescope] : exhibits[room];
 const imageCache = new Map();
 const session = Math.random().toString(36).slice(2);
 let currentRoom = null, layerIndex = 0, routeVersion = 0, routedHash = null, activeDetail = null;
 let gateOpening = false, nextOrigin = null;
 let usingKeyboard = false, guideAfterClose = null, directoryOpener = null;
-const title = room => room === 'gate' ? 'At the threshold' : room === 'hall' ? 'The Hall' : content.rooms[room].title;
+const title = room => room==='cellar'?cellarTitle:room === 'gate' ? 'At the threshold' : room === 'hall' ? 'The Hall' : content.rooms[room].title;
 const wait = ms => new Promise(resolve => setTimeout(resolve, explorer.reduced() ? 0 : ms));
 const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 function asset(room) {
+  if(room==='cellar')return '/castle/assets/press/cellar.webp';
   const small = innerWidth <= 700 && (room === 'gate' || !portrait.matches || !mayPreload());
   const name = {door:'gate-v2',hall:'hall-map-v2'}[room] || room;
   return '/castle/assets/press/' + (room === 'gate' ? (small?'twilight-small':'twilight') : name+(small?'-768':'-1536')) + '.webp';
@@ -110,17 +114,42 @@ function spatialButton(point,room) {
   });
   button.addEventListener('focus',()=>{ if(usingKeyboard) prewarm(point.room); });
   button.addEventListener('click',()=>{
-    if(point.item) lookThrough(sky, explorer.reduced);
+    if(point.item==='moonwell'){
+      const on=button.getAttribute('aria-pressed')!=='true';
+      button.setAttribute('aria-pressed',String(on));
+      button.setAttribute('aria-label',on?'Let the rays rest':'Wake the moonwell');
+      const message=on?'Manta rays soar above the pool.':'The moonwell is still again.';
+      $('room-subtitle').textContent=on?'Touch the moon to let the rays rest.':cellarHint;
+      $('scene-announcement').textContent=message;
+      explorer.chime(on?'eclipse':'page');
+    }
+    else if(point.item) lookThrough(sky, explorer.reduced);
     else go(point.room || room,point.detail,point.anchor);
   });
+  if(point.item==='moonwell'){
+    button.setAttribute('aria-label','Wake the moonwell');
+    button.setAttribute('aria-pressed','false');
+  }
   return button;
+}
+
+function roomButtons(world,room){
+  world.querySelectorAll('.spatial-region,.moon-seal').forEach(n=>n.remove());
+  for(const point of features(room))world.append(spatialButton(point,room));
+  if(room!=='hall')return;
+  const seal=document.createElement('button');
+  seal.type='button';seal.className='moon-seal';
+  seal.setAttribute('aria-label','Open the hidden staircase under the crescent');
+  seal.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 4A16 16 0 1 0 36 25 14 14 0 0 1 25 4Z"/><path d="m28 9 1.6 4.4L34 15l-4.4 1.6L28 21l-1.6-4.4L22 15l4.4-1.6Z"/></svg>';
+  seal.addEventListener('click',()=>{explorer.chime('door');go('cellar',null,[.54,.705])});
+  world.append(seal);
 }
 
 function buildDirectory(room) {
   const list = $('destinations');
   list.replaceChildren(); list.hidden = room === 'gate';
   if(room === 'gate') return;
-  const points = room === 'hall' ? hallway : content.rooms[room].entries.map(id=>({
+  const points = room === 'cellar' ? [{room:'hall',label:'The Hall'}] : room === 'hall' ? hallway : content.rooms[room].entries.map(id=>({
     detail:id, label:content.details[id].title
   }));
   const icons = {'great-hall':'gallery',study:'book',observatory:'scope',workshop:'work'};
@@ -282,7 +311,7 @@ function buildScene(layer,room,image) {
   img.src = image.src; img.alt = ''; img.draggable = false;
   world.append(img); layer.append(ambient,world);
   if(room === 'gate') makeGate(world);
-  else features(room).forEach(point=>world.append(spatialButton(point,room)));
+  else roomButtons(world,room);
   layoutWorld(layer);
 }
 function place(el,width,height,left,top) {
@@ -326,13 +355,13 @@ function updateHud(room) {
   $('room-ui').hidden = gate;
   $('scene-title').textContent = title(room) + ' — Cody Jiang’s castle';
   $('scene-location').textContent = title(room);
-  $('room-subtitle').textContent = gate ? '' : room === 'hall' ? 'Click a doorway or use W A S D to explore.' : content.rooms[room].subtitle;
+  $('room-subtitle').textContent = gate ? '' : room === 'hall' ? 'Click a doorway or use W A S D to explore.' : room==='cellar'?cellarHint:content.rooms[room].subtitle;
   $('return-hall').hidden = gate || room === 'hall'; $('map-control').hidden = gate; $('room-guide').hidden = !content.rooms[room];
   $('skip-entrance').hidden = !gate;
   explorer.enter(layers[layerIndex].querySelector('.world'), room, features(room));
   buildDirectory(room);
   document.title = app.classList.contains('by-sea')?'The Sea Court — Cody Jiang':gate ? 'Cody Jiang — A Castle of Small Worlds' : title(room) + ' — Cody Jiang';
-  if(!app.classList.contains('by-sea')) $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Inside the hall. The gallery is on the left, the workshop on the right. Upstairs are the study, observatory and moon terrace.' : 'Entered '+title(room)+'. '+content.rooms[room].subtitle;
+  if(!app.classList.contains('by-sea')) $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Inside the hall. The gallery is on the left, the workshop on the right. Upstairs are the study, observatory and moon terrace.' : 'Entered '+title(room)+'. '+$('room-subtitle').textContent;
   locateOnMap(app.classList.contains('by-sea')?'sea':room);
 }
 function locateOnMap(room){
@@ -363,13 +392,15 @@ async function changeRoom(room,version) {
   if(app.classList.contains('walking') && room!=='gate'){
     const layer=layers[layerIndex],world=layer.querySelector('.world');
     layer.dataset.scene=room;
-    world.querySelectorAll('.spatial-region').forEach(n=>n.remove());
-    for(const point of features(room))world.append(spatialButton(point,room));
+    roomButtons(world,room);
     const image=world.querySelector('img');
     image.src=asset(room);
     layer.querySelector('.scene-ambient').style.backgroundImage='url("'+image.src+'")';
     currentRoom=room;nextOrigin=null;
     updateHud(room);
+    if(room==='cellar'||previous==='cellar'){
+      layer.animate?.([{opacity:.08},{opacity:1}],{duration:470,easing:'ease-out'});
+    }
     explorer.chime('arrive');
     $('scene-title').focus({preventScroll:true});
     return true;
@@ -571,7 +602,7 @@ document.addEventListener('keydown',e=>{
   if(e.key?.toLowerCase()==='b'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&currentRoom==='hall'&&!document.querySelector('dialog[open]')){
     e.preventDefault();openBook();return;
   }
-  if(e.key === 'Escape' && !sky.open && !detailDialog.open && !mapDialog.open && !guideDialog.open && !navDialog.open && content.rooms[currentRoom]) { e.preventDefault(); go('hall'); }
+  if(e.key === 'Escape' && !sky.open && !detailDialog.open && !mapDialog.open && !guideDialog.open && !navDialog.open && (content.rooms[currentRoom]||currentRoom==='cellar')) { e.preventDefault(); go('hall'); }
 });
 document.addEventListener('pointerdown',()=>{ usingKeyboard = false; },{passive:true});
 document.addEventListener('castle:shore',({detail})=>{
