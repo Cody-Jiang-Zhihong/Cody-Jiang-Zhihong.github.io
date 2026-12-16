@@ -140,3 +140,24 @@ test('JiJi narrows his pupils in daylight without changing the shape of his eyes
   assert.ok(sun.radius>0&&night.radius>sun.radius);
   assert.deepEqual(sun.shape,night.shape);
 });
+
+test('JiJi has round open eyes and a full flank in a neutral stance',()=>{
+  // Look straight at JiJi at eye level, before the first blink.
+  const cam={x:0,y:.818,z:2};
+  const cat={x:0,z:0,yaw:0,speed:0,sit:0,curl:1,phase:0,petTime:9};
+  const {opaque}=drawJiJi(builders(),cat,cam,0,()=>0);
+  const eyes=[{xs:[],ys:[]},{xs:[],ys:[]}];
+  let flank=0,cheek=0;
+  for(let i=0;i<opaque.length;i+=10){
+    const x=opaque[i],y=opaque[i+1],z=opaque[i+2],material=opaque[i+9];
+    if(material===-3){
+      const eye=eyes[x<0?0:1];
+      eye.xs.push(x);eye.ys.push(y);
+    }
+    if(material===-1&&Math.abs(z)<.08)flank=Math.max(flank,Math.abs(x));
+    if(material===-1&&z>.4&&Math.abs(y-cam.y)<.04)cheek=Math.max(cheek,Math.abs(x));
+  }
+  const span=values=>Math.max(...values)-Math.min(...values);
+  for(const {xs,ys} of eyes)assert.ok(Math.abs(span(ys)/span(xs)-1)<.1);
+  assert.ok(cheek>0&&flank>=.95*cheek,'the belly should be at least as broad as the face within tolerance');
+});

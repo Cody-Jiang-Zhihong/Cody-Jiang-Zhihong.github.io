@@ -157,42 +157,82 @@ function tube(b,spine,n,material=FUR,value=1){
   surface(b,rows,material);
 }
 
+// Each cross-section runs between a point on the back and one on the
+// underside. When seated, the belly settles between the thighs and the
+// shoulder blades slope into the nape. Keep the paws on their own treads.
+function torso(b,{sit,hips:h,shoulders:c,rear:r,front:f,cy,cz,t}){
+  const rise=.005*sin(2.8*t);
+  // Width, dorsal (y,z), ventral (y,z). The two profiles use the same
+  // anatomical landmarks, so the chest never pinches as JiJi sits down.
+  const profile=[
+    [.008,h,r-.278,h-.01,r-.278],
+    [.137,h+.112,r-.25,h-.126,r-.24],
+    [.216,h+.198,r-.19,h-.201,r-.17],
+    [.25,h+.241,r-.106,h-.224,r-.07],
+    [.26,h+.26,r,h-.24,r+.03],
+    [.25,mix(h,c,.31)+.256,mix(r,f,.31),mix(h,c,.31)-.265,mix(r,f,.31)],
+    [.252+rise,mix(h,c,.58)+.248,mix(r,f,.58),mix(h,c,.58)-.277,mix(r,f,.58)],
+    [.244+rise,mix(h,c,.82)+.242,mix(r,f,.82),mix(h,c,.82)-.247,mix(r,f,.82)],
+    [.224,c+.233,f,c-.203,f+.127],
+    [.2,mix(c,cy,.37)+.16,mix(f,cz,.32),mix(c,cy,.37)-.132,mix(f,cz,.33)+.152],
+    [.18,mix(c,cy,.78)+.091,mix(f,cz,.67),mix(c,cy,.78)-.071,mix(f,cz,.75)+.143],
+    [.132,cy+.059,cz-.023,cy-.018,cz+.102],
+    [.012,cy+.081,cz+.03,cy+.076,cz+.042]
+  ];
+  if(sit>0){
+    const seated=[
+      [.008,h,r-.29,h-.01,r-.29],
+      [.155,h+.127,r-.264,h-.142,r-.266],
+      [.248,h+.21,r-.219,h-.212,r-.212],
+      [.304,h+.279,r-.165,h-.235,r-.102],
+      [.331,h+.342,r-.105,h-.235,r+.026],
+      [.327,mix(h,c,.44)+.235,r-.038,h-.207,r+.16],
+      [.297+rise,c+.086,r+.036,h-.092,r+.311],
+      [.26+rise,c+.148,r+.10,c-.321,f+.097],
+      [.234,c+.2,f-.185,c-.177,f+.169],
+      [.207,mix(c,cy,.49)+.106,f-.137,c-.011,f+.201],
+      [.186,cy+.031,cz-.168,cy-.156,cz+.127],
+      [.14,cy+.072,cz-.107,cy-.039,cz+.088],
+      [.012,cy+.081,cz-.008,cy+.076,cz+.008]
+    ];
+    for(let i=0;i<profile.length;i++)for(let j=0;j<5;j++){
+      profile[i][j]=mix(profile[i][j],seated[i][j],sit);
+    }
+  }
+  const unit=circle(24);
+  const rows=profile.map(([width,by,bz,vy,vz],i)=>unit.map(([s,u,tex])=>{
+    const k=(1-s)*.5;
+    return [width*u,mix(by,vy,k),mix(bz,vz,k),tex,i/(profile.length-1),1-.37*min(0,s)**2];
+  }));
+  surface(b,rows);
+}
+
 function body(b,cat,level,pose){
-  const {sit,run,phase,gallop,hips,shoulders,rear,front,affection,cy,cz,t}=pose;
+  const {sit,run,phase,gallop,hips,shoulders,rear,front,affection,t}=pose;
   const tail=[];
   for(let i=0;i<=21;i++){
-    const f=i/21;
+    // Sample closely at the end for a rounded tip rather than a cone.
+    const f=i<20?i/20:i===20?.988:1;
     const swish=sin(2.38*t-2.8*f)*(.155+affection*.25)+.10*sin(phase)*run;
-    const x=mix((.32+swish)*f*f,cat.curl*(.63+.24*swish)*sin(f*2.38),sit);
-    const z=mix(rear-.17-.37*sin(f*3.33)-run*1.03*f,rear-.14-.27*sin(f*4.82)+f**3*.29+swish*f*f,sit);
+    const x=mix((.32+swish)*f*f,cat.curl*(.514+.136*swish)*sin(f*2.74),sit);
+    const z=mix(rear-.17-.37*sin(f*3.33)-run*1.03*f,rear-.175-.211*sin(f*4.97)+f**3*.642+swish*f*f*.42,sit);
     const y=mix(hips+.034+(.86-.34*run)*sin(f*1.46)+.045*sin(phase-4*f)*run,
       .073+level(x,z)+.16*(1-f)**4+.045*f**4*(1+sin(2.54*t)),sit);
-    tail.push([x,y,z,(.067-.023*f)*(i===21?.09:i===20?.94:1)]);
+    tail.push([x,y,z,(.073-.024*f)*(i===21?.08:i===20?.78:1)]);
   }
   tube(b,tail,8);
-  // Haunch, tucked waist, ribcage, sloping shoulders and the bare neck.
-  const spine=[
-    [0,hips-.018,rear-.225,.012],[0,hips,rear-.18,.142],
-    [0,hips,rear-.08,.206],[0,hips,rear,.215],
-    [0,mix(hips,shoulders,.29),mix(rear,front,.29),.179+.014*sit],
-    [0,mix(hips,shoulders,.55),mix(rear,front,.55),.185],
-    [0,mix(hips,shoulders,.83),mix(rear,front,.83),.211],
-    [0,shoulders,front,.205],[0,mix(shoulders,cy,.32),mix(front,cz,.44),.17],
-    [0,mix(shoulders,cy,.69),mix(front,cz,.82),.153],
-    [0,cy,cz,.125],[0,cy+.058,cz,.017]
-  ];
-  tube(b,spine,16);
+  torso(b,pose);
   for(const s of [-1,1])for(const hind of [true,false]){
-    const side=s*(hind?.149+.023*sit:.094);
+    const side=s*(hind?.164+.04*sit:.106);
     const root=hind?rear:front,high=hind?hips:shoulders;
     const trot=phase+(s===1?PI:0)+(hind?PI:0);
     const stride=phase+(s===1?.87:0)+(hind?2.74:0);
     const reach=mix(cos(trot),cos(stride),gallop)*run;
     const lift=mix(max(0,-sin(trot)),max(0,-sin(stride)),gallop)*run;
-    const toe=root+.058+(hind?.16*sit:.043*sit)+(.203+gallop*.104)*reach;
+    const toe=root+.058+(hind?.19*sit:.11*sit)+(.203+gallop*.104)*reach;
     const floor=level(side,toe)+lift*(.126+.074*gallop);
     const joint=high*.54+floor*.46+.044*lift;
-    const knee=root+.122*reach+(hind?.108:-.048);
+    const knee=root+.122*reach+(hind?.108:-.048+.113*sit);
     const ankle=toe-(hind?.098:.038);
     const y=max(floor+.094,high);
     if(hind){
@@ -202,36 +242,36 @@ function body(b,cat,level,pose){
       const hock=mix(ankle-.047,root-.089,sit);
       const h=mix(floor,joint,.72);
       tube(b,[
-        [side,floor+.034,toe-.018,.039,.64],
-        [side,floor+.066,toe-.049,.056,.82],
-        [side,mix(floor,h,.69),mix(toe-.049,hock,.69),.051+.016*sit],
-        [side,h,hock,.055+.026*sit],
-        [side,mix(h,joint+.05,.34),mix(hock,thigh,.16),.058+.035*sit],
-        [side,mix(h,joint+.05,.79),mix(hock,thigh,.62),.083+.022*sit],
-        [side,joint+.056,thigh-.015,.106+.016*sit],
-        [side*.89,mix(joint,y,.74)+.038,thigh,.126+.015*sit],
-        [side*.79,y+.023,mix(thigh,root,.61),.13],
-        [side*.61,y+.105,root,.091],
+        [side,floor+.034,toe-.018,.044,.64],
+        [side,floor+.066,toe-.049,.062,.82],
+        [side,mix(floor,h,.69),mix(toe-.049,hock,.69),.06+.014*sit],
+        [side,h,hock,.063+.027*sit],
+        [side,mix(h,joint+.05,.34),mix(hock,thigh,.16),.066+.04*sit],
+        [side,mix(h,joint+.05,.79),mix(hock,thigh,.62),.096+.033*sit],
+        [side,joint+.056,thigh-.015,.122+.023*sit],
+        [side*.89,mix(joint,y,.74)+.038,thigh,.135+.019*sit],
+        [side*.79,y+.023,mix(thigh,root,.61),.146],
+        [side*.61,y+.125,root,.108],
         [side*.38,y+.151,root,.029]
       ],12);
     }else{
       rings(b,[
-        [floor+.034,side,toe-.02,.046,.043,.61],
-        [floor+.09,side,ankle,.055,.054,.82],
-        [mix(floor,joint,.72),side,knee*.39+ankle*.61,.048,.049],
-        [joint,side,knee,.064,.074],
-        [mix(joint,y,.51),side,root+.054*reach,.07,.086],
-        [y,side*.93,root,.085,.093],
+        [floor+.034,side,toe-.02,.056,.052,.61],
+        [floor+.09,side,ankle,.064,.063,.82],
+        [mix(floor,joint,.72),side,knee*.39+ankle*.61,.062,.065],
+        [joint,side*1.08,knee,.081,.093],
+        [mix(joint,y,.51),side*1.12,root+.054*reach,.098,.116],
+        [y,side,root,.102,.115],
         [y+.083,side*.7,root,.061,.062]
       ],10);
     }
     // Flatten each paw underneath and round its leading edge over the toes.
     rings(b,[
-      [floor+.002,side,toe,.054,.076,.49],
-      [floor+.024,side,toe+.011,.067,.094,.78],
-      [floor+.054,side,toe+.013,.067,.093],
-      [floor+.084,side,toe,.054,.068],
-      [floor+.098,side,toe-.023,.019,.025]
+      [floor+.002,side,toe,.063,.085,.49],
+      [floor+.024,side,toe+.011,.079,.104,.78],
+      [floor+.054,side,toe+.013,.079,.102],
+      [floor+.09,side,toe,.061,.076],
+      [floor+.111,side,toe-.023,.026,.036]
     ],10);
   }
 }
@@ -240,11 +280,11 @@ function body(b,cat,level,pose){
 // while the cheek line narrows below the eyes.
 const skull=[
   [-.189,.024,.133,.038,.014],[-.179,.077,.084,.099,.02],
-  [-.16,.122,.05,.153,.029],[-.134,.154,.026,.179,.042],
-  [-.108,.186,.009,.194,.041],[-.087,.207,.001,.201,.053],
-  [-.064,.225,-.003,.207,.055],[-.04,.239,-.006,.211,.039],
-  [-.014,.246,-.007,.215,.024],[.014,.244,-.007,.216,.018],
-  [.041,.242,-.009,.219,.009],[.065,.237,-.01,.222,.007],
+  [-.16,.122,.05,.153,.029],[-.134,.162,.026,.179,.042],
+  [-.108,.198,.009,.194,.041],[-.087,.218,.001,.201,.053],
+  [-.064,.234,-.003,.207,.055],[-.04,.245,-.006,.211,.039],
+  [-.014,.25,-.007,.215,.024],[.014,.249,-.007,.216,.018],
+  [.041,.245,-.009,.219,.009],[.065,.237,-.01,.222,.007],
   [.086,.23,-.012,.221,.006],[.109,.22,-.014,.214,.004],
   [.135,.203,-.019,.2,.002],[.159,.174,-.022,.178,0],
   [.181,.14,-.022,.146,0],[.198,.091,-.021,.1,0],
@@ -297,8 +337,8 @@ function earMesh(b,head,s,t,affection){
   // A cupped pinna with a rounded tip, dark back and a rolled lip.
   function ear(u,v){
     const lead=v**1.6;
-    const width=.089*(1-v)**.72+.006;
-    const x=.139+.123*v+spread*lead+u*width;
+    const width=.089*(1-v)**.62+.006;
+    const x=.139+.107*v+spread*lead+u*width;
     const y=.134+.185*v-(.04+.037*u)*(1-v)-(.018*abs(twitch)+.031*affection)*lead;
     const z=.018-.047*v+fold*lead+(.066*u*u+.008-.047*u)*(1-v**1.4);
     return head(x*s,y,z);
@@ -327,21 +367,24 @@ function earMesh(b,head,s,t,affection){
 }
 function eyeMesh(b,head,s,open,pupil,gaze){
   const rows=[],upper=[],lower=[],fold=[];
-  const cols=18,steps=6;
+  const cols=22,steps=7;
   for(let j=0;j<=steps;j++){
     const row=[];
     for(let i=0;i<=cols;i++){
-      // Keep a sliver of height at the canthi for a defined normal.
-      const u=(i*2/cols-1)*.999,arc=(1-u*u)**.64;
-      const x=s*(.102+u*.056);
-      const axis=.016+.014*u;
-      const top=.039*arc*(1-.04*u),low=-.039*arc;
-      const lid=.016*(1-u*u);
+      // Space samples by angle so the inner and outer corners curve
+      // smoothly. Leave a sliver of height for a defined normal at each end.
+      const theta=(i/cols-.5)*(PI-.04);
+      const u=sin(theta),arc=cos(theta);
+      const x=s*(.103+u*.056);
+      const axis=.015+.004*u;
+      const top=.05*arc*(1+.07*u),low=-.057*arc;
+      const lid=.013*arc*arc;
       const dy=mix(lid,mix(low,top,j/steps),open);
       const y=axis+dy;
-      const z=cheek(x,y)+.0038+.018*(1-u*u)*(.94-.57*((j/steps)*2-1)**2)*open;
+      const dome=max(0,arc*arc-(dy/.057)**2)*open;
+      const z=cheek(x,y)+.004+.027*dome;
       const p=head(x,y,z);
-      row.push([...p,u*s*1.06-gaze,dy/.046+.19*u,pupil]);
+      row.push([...p,u*s-gaze,(dy+.003*u)/.056,pupil]);
       if(j===steps){
         upper.push([...p,.004+.0031*arc]);
         const brow=y+.005+.006*arc;
@@ -395,9 +438,9 @@ export function drawJiJi(b,cat,cam,t,ground,day=0){
       return clamp(ground(wx,wz)-y,-.37,.37);
     };
     const grade=level(0,.39)-level(0,-.39);
-    const hips=.505-.272*sit+hop-.4*grade;
-    const shoulders=.523+.126*sit+breath-.041*run+hop*.69+.41*grade+.035*affection;
-    const rear=-.333+.165*sit,front=.327-.208*sit;
+    const hips=.505-.25*sit+hop-.4*grade;
+    const shoulders=.523+.113*sit+breath-.041*run+hop*.69+.41*grade+.035*affection;
+    const rear=-.333+.119*sit,front=.327-.208*sit;
     const tilt=.057*sin(1.52*t)+.28*affection*sin(4.06*petTime);
     const glance=run*max(0,sin(2.24*t))**6;
     const yawTo=clamp(angle(look,yaw),-1.23,1.23)*(1-run)+.063*sin(1.64*t)*sit-cat.curl*glance;
@@ -412,12 +455,12 @@ export function drawJiJi(b,cat,cam,t,ground,day=0){
     }
     body(b,cat,level,{sit,run,phase,gallop,hips,shoulders,rear,front,affection,cy,cz,t});
     const blink=clamp((.997-cos(t*1.48+1.52))*28,0,1);
-    const pupil=.548-.31*day+.032*sin(t*.92);
+    const pupil=.658-.304*day+.025*sin(t*.92);
     at(cx,cy,cz,yawTo,()=>{
       headMesh(b,head,close);
       for(const s of [-1,1]){
         earMesh(b,head,s,t,affection);
-        eyeMesh(b,head,s,blink*(1-ease(affection)),pupil,.051*sin(1.64*t));
+        eyeMesh(b,head,s,blink*(1-ease(affection)),pupil,.033*sin(1.64*t));
         whiskers(b,head,s,t,close);
       }
     });

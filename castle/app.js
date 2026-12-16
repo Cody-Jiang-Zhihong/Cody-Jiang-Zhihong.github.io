@@ -1,6 +1,6 @@
 import { crossing, createTour } from './journey.js?v=onyx1';
 import { lookThrough } from './telescope.js?v=night1';
-import { createExplorer } from './explore.js?v=onyx1';
+import { createExplorer } from './explore.js?v=onyx2';
 import { content } from './content.js';
 import { hallway, exhibits } from './scene-map.js?v=night1';
 import { parseRoute, pathFor } from './routes.js?v=surf1';

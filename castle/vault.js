@@ -2,8 +2,8 @@ import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=gate3';
 import {paintAtlas} from './glass.js';
 import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=onyx1';
-import {companionShader} from './coat.js?v=onyx1';
-import {drawJiJi} from './jiji.js?v=onyx1';
+import {companionShader} from './coat.js?v=onyx2';
+import {drawJiJi} from './jiji.js?v=onyx2';
 
 const vertex=`
 precision highp float;

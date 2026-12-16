@@ -77,11 +77,17 @@ export function illuminate(world,room,dpr){
   function companion(x,y,k,awake){
     at(x,y,0,k,()=>{
       const blink=awake?1:clamp(18*abs(frac(t/5.7)-.21));
-      for(const j of [-13,-.5]){
-        disk(j,-52.5,4.5,'#06141e');
-        if(blink>.06) {
-          path([j-3.4,-53,j,-53+blink*(awake?3:2),j+3.5,-53,j,-53-blink*(awake?2:.6)],gold);
-          disk(j+sin(t)*.94,-52.8,.89*blink,black);
+      for(const j of [-12.6,-.5]){
+        disk(j,-52.5,4.55,'#06141e');
+        if(blink>.04){
+          c.save();
+          c.translate(j,-52.5);
+          c.scale(1,blink);
+          const gaze=.48*sin(t);
+          disk(0,0,3.6,gold);
+          disk(gaze,-.19,awake?2.66:2.32,black);
+          disk(gaze-.93,-1.2,.74,paper);
+          c.restore();
         }
       }
       if(awake||t%14>10){
