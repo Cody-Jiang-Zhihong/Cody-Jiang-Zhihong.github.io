@@ -1,10 +1,10 @@
-import {sentryParts,posture} from './watch.js?v=harbor1';
-import {cellar} from './cellar.js?v=harbor1';
-import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=harbor1';
+import {sentryParts,posture} from './watch.js?v=watch10';
+import {cellar} from './cellar.js?v=watch10';
+import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=watch10';
 import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=harbor1';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=harbor1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=watch10';
 import {companionShader} from './coat.js?v=onyx2';
 import {drawJiJi} from './jiji.js?v=home3';
 
@@ -330,9 +330,19 @@ export function createVault(canvas){
     gl.bindFramebuffer(gl.FRAMEBUFFER,to?.fb||null);
   }
 
-  const guards=[-1,1].map(side=>Object.entries(sentryParts(builders(),side)).map(([part,m])=>[part,batch(m)]));
+  // Ten posts share two mirrored stances and three helmet meshes.
+  const stances=[],helmets=new Map();
+  const guards=posts.map(([,,,,rank],i)=>{
+    const side=i%2;
+    if(!stances[side]||!helmets.has(rank)){
+      const {helm,...body}=sentryParts(builders(),side?1:-1,rank);
+      stances[side]??=Object.entries(body).map(([part,m])=>[part,batch(m)]);
+      if(!helmets.has(rank))helmets.set(rank,batch(helm));
+    }
+    return [...stances[side],['helm',helmets.get(rank)]];
+  });
   function drawGuards(list,pass){
-    for(const [i,pose] of list)for(const [part,mesh] of guards[i%2]){
+    for(const [i,pose] of list)for(const [part,mesh] of guards[i]){
       if(!mesh[pass].count)continue;
       gl.uniform4fv(uni.post,pose[part]);
       draw(mesh[pass]);

@@ -19,15 +19,18 @@ export function floorLevel(f,v,stone=false){
 }
 // Coordinates are shared by the collision tests and the renderer. The
 // outside posts leave the moving gates and both beds of flowers clear.
+// Room, x, z, facing, rank. Rank stays with the post when the pose changes.
 export const posts=[
-  ['great-hall', -11.92, 14.96, -1.19],
-  ['workshop',    11.92, 14.96,  1.19],
-  ['cellar',     -12.83, 18.97, -1.73],
-  ['study',      -11.83, 29.95, -.34],
-  ['observatory', -2.48, 29.80, -.24],
-  ['terrace',      7.47, 29.75, -.26],
-  ['sea',         -4.78, -6.27, -.43],
-  ['sea',          4.78, -6.27, .43]
+  ['great-hall', -11.92, 14.96, -1.19, 'marine'],
+  ['workshop',    11.92, 14.96,  1.19, 'marine'],
+  ['cellar',     -12.83, 18.97, -1.73, 'marine'],
+  ['study',      -11.83, 29.95,  -.34, 'marine'],
+  ['observatory', -2.48, 29.80,  -.24, 'marine'],
+  ['terrace',      7.47, 29.75,  -.26, 'marine'],
+  ['sea',         -4.78, -6.27,  -.43, 'lieutenant'],
+  ['sea',          4.78, -6.27,   .43, 'sergeant'],
+  ['workshop',    11.72,  9.07,  1.84, 'marine'],
+  ['great-hall', -11.72,  9.07, -1.84, 'marine']
 ];
 export function atPost(x,z){
   for(const [,u,v] of posts)if((x-u)**2+(z-v)**2<1.04**2)return true;

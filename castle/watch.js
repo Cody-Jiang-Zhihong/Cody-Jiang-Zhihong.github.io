@@ -2,15 +2,24 @@
 // from rings with varying oval cross-sections, giving a bevel at every rim.
 const {PI,cos,sin}=Math;
 const gold=0xe69a39,lit=0xffdb76,dark=0x141729,iron=0x262735,ruby=0xb51022,cream=0xfffbe1;
-export function sentinel(b,x,z,sign,custodes=false,rig){
+export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
   const {at,quad,tri,box,face,pillar,line,disc,glimmer}=b;
   const metal=custodes?0xf0a539:0x1258cd,highlight=custodes?lit:0x438bfc,trim=custodes?0x995223:gold;
-  function shell(x,y,z,rx,rz,profile,n=10){
+  function shell(x,y,z,rx,rz,profile,n=10,striped=false){
     const p=(i,[h,r,_,dz=0])=>[x+rx*r*sin((i+.5)*2*PI/n),y+h,z+rz*r*cos((i+.5)*2*PI/n)+dz];
     for(let j=1;j<profile.length;j++)for(let i=0;i<n;i++){
       const a=profile[j-1],d=profile[j],u=(i+1)*2*PI/n;
       const k=.65+.24*cos(u-2.71)+.27*Math.max(0,cos(u-3.67))**9;
-      quad(p(i,a),p(i+1,a),p(i+1,d),p(i,d),d[2]||metal,0,0,k);
+      // Paint the crown facets from brow to nape, including the rear seam.
+      let color=d[2]||metal,shade=k;
+      if(striped&&a[0]>=.19){
+        const facet=(i+1)%(n/2);
+        if(facet===0||facet===1||facet===n/2-1){
+          color=facet===0?0xf11e32:0xffffff;
+          shade=.8+.26*k;
+        }
+      }
+      quad(p(i,a),p(i+1,a),p(i+1,d),p(i,d),color,0,0,shade);
     }
   }
   const gem=(x,y,z,r,col)=>{disc(x,y,z,r,gold,0,true,0,10);disc(x,y,z-.007,.66*r,col,0,true,1,9)};
@@ -84,9 +93,10 @@ export function sentinel(b,x,z,sign,custodes=false,rig){
     }
     if(rig)rig.coat=b.finish();
     // Sealed helmet, brow, cheek guards and eye lenses.
-    const helm=custodes?metal:sign>0?ruby:metal;
+    const striped=!custodes&&rank==='lieutenant';
+    const helm=!custodes&&rank==='sergeant'?ruby:metal;
     pillar(0,2.21,0,.25,.224,dark);
-    shell(0,2.246,-.055,.231,.247,[[0,.88],[.094,.987,helm],[.17,.99,dark],[.19,1.06,trim],[.275,.96,helm],[.357,.752,helm],[custodes?.59:.395,custodes?.43:.37,helm],[custodes?.69:.4,0,helm]],12);
+    shell(0,2.246,-.055,.231,.247,[[0,.88],[.094,.987,helm],[.17,.99,dark],[.19,1.06,trim],[.275,.96,helm],[.357,.752,helm],[custodes?.59:.395,custodes?.43:.37,helm],[custodes?.69:.4,0,helm]],striped?24:12,striped);
     for(const s of [-1,1]){
       line([s*.026,2.354,-.312],[s*.157,2.39,-.258],.022,custodes?0x76fcff:0xff3524,1);
       line([s*.017,2.405,-.315],[s*.161,2.44,-.272],.024,custodes?lit:helm);
@@ -101,8 +111,10 @@ export function sentinel(b,x,z,sign,custodes=false,rig){
       shell(0,2.94,0,.153,.133,[[0,.54],[.14,1.08,0xe21731],[.245,.88,ruby,.146],[.27,.48,0xff343a,.303],[.19,.93,ruby,.403],[-.14,.77,0x970925,.457],[-.41,.17,0x6c1121,.529]]);
     }else{
       for(let i=-2;i<=2;i++)box(i*.029,2.22,-.338,.015,.096,.039,dark);
-      box(0,2.478,-.283,.052,.09,.029,sign>0?cream:gold);
-      box(0,2.617,0,.068,.038,.252,helm);
+      if(!striped){
+        box(0,2.478,-.283,.052,.09,.029,gold);
+        box(0,2.617,0,.068,.038,.252,helm);
+      }
     }
     if(rig)rig.helm=b.finish();
     // A single sculpted, non-interactive stage prop. Its diagonal, red
@@ -187,11 +199,11 @@ export function sentinel(b,x,z,sign,custodes=false,rig){
   });
 }
 
-// Build two variants once. The legs, helmet and upper shell then move as
+// The legs, helmet and upper shell move as
 // rigid groups without rebuilding or re-uploading a single vertex.
-export function sentryParts(b,side){
+export function sentryParts(b,side,rank='marine'){
   const parts={};
-  sentinel(b,0,0,side,false,parts);
+  sentinel(b,0,0,side,false,parts,rank);
   parts.arms=b.finish();
   return parts;
 }

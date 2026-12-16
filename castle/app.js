@@ -1,7 +1,7 @@
 import { mountBook } from './folio.js?v=folio1';
 import { crossing, createTour } from './journey.js?v=home3';
 import { lookThrough } from './telescope.js?v=night1';
-import { createExplorer } from './explore.js?v=harbor1';
+import { createExplorer } from './explore.js?v=watch10';
 import { content } from './content.js?v=paw1';
 import { hallway, exhibits } from './scene-map.js?v=night1';
 import { parseRoute, pathFor } from './routes.js?v=home3';
@@ -33,7 +33,7 @@ const portrait = matchMedia('(max-aspect-ratio: 1/1) and (orientation: portrait)
 // Enhance the existing page shell, including a cached copy of the entry page.
 function installViewControls(){
   const style=document.querySelector('link[href*="/castle/styles.css"]');
-  if(style)style.href='/castle/styles.css?v=harbor1';
+  if(style)style.href='/castle/styles.css?v=watch10';
   const view=document.createElement('button');
   view.id='view-mode';view.type='button';view.hidden=true;
   $('effects').before(view);
@@ -391,7 +391,7 @@ function updateHud(room) {
   explorer.enter(layers[layerIndex].querySelector('.world'), room, features(room));
   buildDirectory(room);
   document.title = app.classList.contains('by-sea')?'The Sea Court — Cody Jiang':gate ? 'Cody Jiang — A Castle of Small Worlds' : title(room) + ' — Cody Jiang';
-  if(!app.classList.contains('by-sea')) $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Sentries guard the doorways and the sea gates. The west stairs descend beyond the gallery. The east stairs lead up from the balcony to the third floor, where two Custodians guard the bedroom.' : 'Entered '+title(room)+'. '+$('room-subtitle').textContent;
+  if(!app.classList.contains('by-sea')) $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Ten blue-armoured sentries guard the doorways. A lieutenant in a red-and-white striped helmet and a sergeant in a red helmet stand outside the sea gates. The west stairs descend beyond the gallery. The east stairs lead up from the balcony to the third floor, where two Custodians guard the bedroom.' : 'Entered '+title(room)+'. '+$('room-subtitle').textContent;
   locateOnMap(app.classList.contains('by-sea')?'sea':room);
 }
 function locateOnMap(room){

@@ -1,5 +1,5 @@
 import {coastTime} from './daylight.js';
-import { createWalk } from './walk.js?v=harbor1';
+import { createWalk } from './walk.js?v=watch10';
 import { illuminate } from './light.js?v=home3';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));

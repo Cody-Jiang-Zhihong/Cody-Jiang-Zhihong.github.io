@@ -73,12 +73,13 @@ test('door guards leave an open aisle to the stairs and canopy',()=>{
   assert.equal(sentries.length,2);
   assert.equal(west.steps,16);
   assert.equal(west.end,-3);
-  assert.equal(posts.length,8);
+  assert.equal(posts.length,10);
   assert.equal(posts.filter(([id])=>id==='sea').length,2);
   assert.equal(new Set(posts.map(([name])=>name)).size,7);
   for(const [,x,z] of posts)assert.ok(!clear(x,z));
   for(const [u,v] of sentries)assert.ok(!clear(14+v,east.z-u));
   for(const s of [-1,1])assert.ok(clear(s*2.16,11.28));
+  for(const s of [-1,1])assert.ok(segment([s*8,12],[s*17,12]));
   assert.ok(segment([0,-1],[0,27]));
   assert.ok(segment([14,east.z],[37,east.z]));
   assert.ok(!clear(14+suite.bed,east.z));
@@ -99,6 +100,36 @@ test('both wings and their moving light sources produce finite geometry',()=>{
 
 import {posture,sentryParts} from '../castle/watch.js';
 import {dock,keelZ} from '../castle/airship.js';
+test('only the two gate officers have distinctive helmets, independent of stance',()=>{
+  assert.deepEqual(posts.filter(([,,,,rank])=>rank!=='marine').map(([id,x,,,rank])=>[id,Math.sign(x),rank]),
+    [['sea',-1,'lieutenant'],['sea',1,'sergeant']]);
+  assert.equal(posts.filter(([,,,,rank])=>rank==='marine').length,8);
+  for(const id of ['great-hall','workshop']){
+    const pair=posts.filter(([room])=>room===id);
+    assert.equal(pair.length,2);
+    assert.ok((pair[0][2]-12)*(pair[1][2]-12)<0);
+  }
+  const helmets=['marine','lieutenant','sergeant'].map(rank=>{
+    const left=sentryParts(builders(),-1,rank).helm,right=sentryParts(builders(),1,rank).helm;
+    assert.deepEqual(left,right);
+    assert.ok(left.opaque.every(Number.isFinite));
+    return left.opaque;
+  });
+  // Inspect the brow above the lenses, ignoring the small central badge.
+  function paint(mesh){
+    const colors=new Set();
+    for(let i=0;i<mesh.length;i+=10){
+      if(mesh[i+1]<2.52||mesh[i+2]>-.19||Math.abs(mesh[i])<.027)continue;
+      const r=mesh[i+5],g=mesh[i+6],b=mesh[i+7];
+      if(r>2*b&&r>2*g)colors.add('red');
+      if(b>2*r&&b>g)colors.add('blue');
+      if(Math.min(r,g,b)>.75)colors.add('white');
+    }
+    return [...colors].sort();
+  }
+  assert.deepEqual(helmets.map(paint),[['blue'],['blue','red','white'],['red']]);
+});
+
 test('the guard stances keep both feet planted and rotate the head and shoulders',()=>{
   const cam={x:0,z:11};
   for(const [i,p] of posts.entries()){

@@ -1,4 +1,4 @@
-import {west,stairwell,top} from './levels.js?v=harbor1';
+import {west,stairwell,top} from './levels.js?v=watch10';
 const {sin,cos,PI,hypot,abs}=Math, tau=2*PI;
 const ink=0x132238, stone=0x577a92, blue=0x275271, gold=0xd4944c, gilt=0xffdf94, pearl=0xc5ffff, cyan=0x52e8fc;
 // The shallow stair opens into the south corner. Shift the vault north

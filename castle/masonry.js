@@ -1,7 +1,7 @@
 import {shipHeight} from './airship.js?v=harbor1';
-import {flights,flightAt,point,local,west,east,floorLevel,suite} from './levels.js?v=harbor1';
-import {buildSuite,hearthside,lampLight} from './home.js?v=harbor1';
-import {buildCellar,cellar,moonwell} from './cellar.js?v=harbor1';
+import {flights,flightAt,point,local,west,east,floorLevel,suite} from './levels.js?v=watch10';
+import {buildSuite,hearthside,lampLight} from './home.js?v=watch10';
+import {buildCellar,cellar,moonwell} from './cellar.js?v=watch10';
 import {furnish,mechanisms} from './curios.js?v=home3';
 import {seaCourt} from './shore.js?v=harbor1';
 // World space is measured in metres. X runs east, Y is height, +Z is north.
