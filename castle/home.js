@@ -1,5 +1,5 @@
-import {east,stairwell,suite,sentries,top} from './levels.js?v=watch10';
-import {sentinel} from './watch.js?v=watch10';
+import {east,stairwell,suite,sentries,top} from './levels.js?v=watch11';
+import {sentinel} from './watch.js?v=watch11';
 
 const {PI,sin,cos,abs}=Math;
 const walnut=0x552331,oak=0xa04b27,red=0xb02438,ink=0x182335,velvet=0x204973,

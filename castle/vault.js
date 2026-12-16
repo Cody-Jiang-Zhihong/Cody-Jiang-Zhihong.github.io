@@ -1,10 +1,10 @@
-import {sentryParts,posture} from './watch.js?v=watch10';
-import {cellar} from './cellar.js?v=watch10';
-import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=watch10';
+import {sentryParts,posture} from './watch.js?v=watch11';
+import {cellar} from './cellar.js?v=watch11';
+import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=watch11';
 import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=harbor1';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=watch10';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=watch11';
 import {companionShader} from './coat.js?v=onyx2';
 import {drawJiJi} from './jiji.js?v=home3';
 
@@ -26,7 +26,7 @@ varying float mode;
 varying float depth;
 void main(){
   vec3 p=position;
-  if(post.x!=0.){
+  if(any(notEqual(post,vec4(0.)))){
     float c=cos(post.w),s=sin(post.w);
     p.xz=mat2(c,-s,s,c)*p.xz;
     p+=post.xyz;
@@ -330,16 +330,16 @@ export function createVault(canvas){
     gl.bindFramebuffer(gl.FRAMEBUFFER,to?.fb||null);
   }
 
-  // Ten posts share two mirrored stances and three helmet meshes.
-  const stances=[],helmets=new Map();
+  // Standard armour is shared by stance. The captain has his own silhouette.
+  const stances=new Map(),helmets=new Map();
   const guards=posts.map(([,,,,rank],i)=>{
-    const side=i%2;
-    if(!stances[side]||!helmets.has(rank)){
-      const {helm,...body}=sentryParts(builders(),side?1:-1,rank);
-      stances[side]??=Object.entries(body).map(([part,m])=>[part,batch(m)]);
+    const side=rank==='lieutenant'||i%2?1:-1,stance=rank==='captain'?rank:side;
+    if(!stances.has(stance)||!helmets.has(rank)){
+      const {helm,...body}=sentryParts(builders(),side,rank);
+      if(!stances.has(stance))stances.set(stance,Object.entries(body).map(([part,m])=>[part,batch(m)]));
       if(!helmets.has(rank))helmets.set(rank,batch(helm));
     }
-    return [...stances[side],['helm',helmets.get(rank)]];
+    return [...stances.get(stance),['helm',helmets.get(rank)]];
   });
   function drawGuards(list,pass){
     for(const [i,pose] of list)for(const [part,mesh] of guards[i]){

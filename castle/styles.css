@@ -576,7 +576,7 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
 [data-target=lamp] :is(.region-marker,.region-light){opacity:0!important}
 [data-target=lamp]:is(:focus-visible,:hover){border-radius:50%;box-shadow:0 0 19px #ffdb91,inset 0 0 19px #ffdb9166}
 .world:not(.volume):has([data-target=lamp][aria-pressed=true]) .scene-art{content:url('/castle/assets/press/night.webp')}
-.still-rooms[data-room=hall] .scene-art{content:url('/castle/assets/press/newhall.webp?v=watch10')}
+.still-rooms[data-room=hall] .scene-art{content:url('/castle/assets/press/newhall.webp?v=watch11')}
 .app.walking[data-room=hall] .room-name p{transition:opacity .53s ease}
 .app.walking[data-room=hall].touch-first:not(.on-terrace) .room-name #room-subtitle,
 .app.walking[data-room=hall]:not(.touch-first) .room-name .gesture{display:none}

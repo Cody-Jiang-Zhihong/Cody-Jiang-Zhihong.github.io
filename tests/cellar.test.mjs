@@ -73,9 +73,9 @@ test('door guards leave an open aisle to the stairs and canopy',()=>{
   assert.equal(sentries.length,2);
   assert.equal(west.steps,16);
   assert.equal(west.end,-3);
-  assert.equal(posts.length,10);
+  assert.equal(posts.length,11);
   assert.equal(posts.filter(([id])=>id==='sea').length,2);
-  assert.equal(new Set(posts.map(([name])=>name)).size,7);
+  assert.equal(new Set(posts.map(([name])=>name)).size,8);
   for(const [,x,z] of posts)assert.ok(!clear(x,z));
   for(const [u,v] of sentries)assert.ok(!clear(14+v,east.z-u));
   for(const s of [-1,1])assert.ok(clear(s*2.16,11.28));
@@ -100,16 +100,30 @@ test('both wings and their moving light sources produce finite geometry',()=>{
 
 import {posture,sentryParts} from '../castle/watch.js';
 import {dock,keelZ} from '../castle/airship.js';
-test('only the two gate officers have distinctive helmets, independent of stance',()=>{
-  assert.deepEqual(posts.filter(([,,,,rank])=>rank!=='marine').map(([id,x,,,rank])=>[id,Math.sign(x),rank]),
-    [['sea',-1,'lieutenant'],['sea',1,'sergeant']]);
-  assert.equal(posts.filter(([,,,,rank])=>rank==='marine').length,8);
-  for(const id of ['great-hall','workshop']){
-    const pair=posts.filter(([room])=>room===id);
-    assert.equal(pair.length,2);
-    assert.ok((pair[0][2]-12)*(pair[1][2]-12)<0);
+test('the second-floor formation leaves a route on each side of the captain',()=>{
+  const trio=posts.filter(([,,,,rank])=>rank!=='marine').sort((a,b)=>a[1]-b[1]);
+  assert.deepEqual(trio.map(([,,,,rank])=>rank),['sergeant','captain','lieutenant']);
+  assert.equal(trio[1][1],0);
+  assert.equal(trio[0][1],-trio[2][1]);
+  for(const [i,p] of trio.entries()){
+    const [,x,z]=p;
+    assert.equal(heightAt(x,z),4.5);
+    assert.deepEqual(posture(p,0,{x:0,z:21},i).legs.slice(0,3),[x,4.5,z]);
   }
-  const helmets=['marine','lieutenant','sergeant'].map(rank=>{
+  assert.equal(posts.filter(([,,,,rank])=>rank==='marine').length,8);
+  for(const s of [-1,1]){
+    const lane=s*1.56;
+    assert.ok(segment([lane,24],[lane,30.25]));
+    assert.ok(segment([lane,30.25],[0,31.2]));
+  }
+  const step=[0,24],arch=[0,30.05];
+  walk(step,pathTo(step,arch),arch);
+  assert.ok(segment(arch,[0,33.68]));
+  walk(arch,pathTo(arch,step),step);
+});
+
+test('helmet paint is independent of stance and only one officer wears each red pattern',()=>{
+  const helmets=['marine','lieutenant','sergeant','captain'].map(rank=>{
     const left=sentryParts(builders(),-1,rank).helm,right=sentryParts(builders(),1,rank).helm;
     assert.deepEqual(left,right);
     assert.ok(left.opaque.every(Number.isFinite));
@@ -127,7 +141,7 @@ test('only the two gate officers have distinctive helmets, independent of stance
     }
     return [...colors].sort();
   }
-  assert.deepEqual(helmets.map(paint),[['blue'],['blue','red','white'],['red']]);
+  assert.deepEqual(helmets.map(paint),[['blue'],['blue','red','white'],['red'],['blue']]);
 });
 
 test('the guard stances keep both feet planted and rotate the head and shoulders',()=>{
@@ -138,7 +152,7 @@ test('the guard stances keep both feet planted and rotate the head and shoulders
     assert.notDeepEqual(a.helm,b.helm);
     assert.deepEqual(a.coat,a.arms);
   }
-  for(const s of [-1,1])for(const mesh of Object.values(sentryParts(builders(),s))){
+  for(const rank of ['marine','captain'])for(const s of [-1,1])for(const mesh of Object.values(sentryParts(builders(),s,rank))){
     assert.ok(mesh.opaque.length&&mesh.opaque.every(Number.isFinite));
   }
 });

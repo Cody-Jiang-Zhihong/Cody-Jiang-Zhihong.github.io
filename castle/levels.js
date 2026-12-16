@@ -25,15 +25,20 @@ export const posts=[
   ['workshop',    11.92, 14.96,  1.19, 'marine'],
   ['cellar',     -12.83, 18.97, -1.73, 'marine'],
   ['study',      -11.83, 29.95,  -.34, 'marine'],
-  ['observatory', -2.48, 29.80,  -.24, 'marine'],
-  ['terrace',      7.47, 29.75,  -.26, 'marine'],
-  ['sea',         -4.78, -6.27,  -.43, 'lieutenant'],
-  ['sea',          4.78, -6.27,   .43, 'sergeant'],
-  ['workshop',    11.72,  9.07,  1.84, 'marine'],
-  ['great-hall', -11.72,  9.07, -1.84, 'marine']
+  ['pier',        -8.12,-13.69, -1.21, 'marine'],
+  ['terrace',     11.83, 29.95,   .34, 'marine'],
+  ['sea',         -4.78, -6.27,  -.43, 'marine'],
+  ['sea',          4.78, -6.27,   .43, 'marine'],
+  // From the stairs, the captain leads by one pace. Leave two paths to the arch.
+  ['observatory', -2.84, 29.65,  -.32, 'sergeant'],
+  ['observatory',  0,    28.57,   .06, 'captain'],
+  ['observatory',  2.84, 29.65,   .32, 'lieutenant']
 ];
 export function atPost(x,z){
-  for(const [,u,v] of posts)if((x-u)**2+(z-v)**2<1.04**2)return true;
+  for(const [,u,v,,rank] of posts){
+    const radius=rank==='captain'?1.27:1.04;
+    if((x-u)**2+(z-v)**2<radius**2)return true;
+  }
   return false;
 }
 export const sentries=[[-1.96,15.8],[1.96,15.8]];

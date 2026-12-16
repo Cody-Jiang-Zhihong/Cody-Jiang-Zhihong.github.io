@@ -52,3 +52,15 @@ test('the map leads up to the terrace and illustrated mode restores the hall',as
   await page.locator('#view-mode').click();
   await expect(page.locator('.keep')).toBeVisible();
 });
+
+test('the observatory approach walks around the captain on the landing',async({page})=>{
+  test.setTimeout(52000);
+  await page.goto('/#hall');
+  await expect(page.locator('.is-visible .world')).toBeVisible();
+  test.skip(!await page.locator('.keep').count(),'Illustrated mode without WebGL');
+  const entrance=page.locator('.is-visible [data-target="observatory"]');
+  await expect(entrance).toBeVisible();
+  await entrance.press('Enter');
+  await expect(page.locator('#app')).toHaveAttribute('data-room','observatory',{timeout:35000});
+  await expect(page).toHaveURL(/#observatory$/);
+});
