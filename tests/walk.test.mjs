@@ -49,7 +49,7 @@ test('the rose window sends eight visible, finite streams into the hall',()=>{
   assert.equal(liveObjects(b,'hall',1,16).light.length,idle.light.length);
 });
 
-import {pieces} from '../castle/keepsakes.js';
+import {pieces} from '../castle/furniture.js';
 import {viewpoint,segment} from '../castle/walk.js';
 
 test('each object has a clear stopping point and routes from every other object',()=>{

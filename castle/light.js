@@ -423,7 +423,7 @@ export function illuminate(world,room,dpr){
   const scene={gate:exterior,hall,'great-hall':gallery,observatory,study,workshop}[room];
   function draw(time,dt,view){
     t=time;c.clearRect(0,0,w,h);
-    scene(view);
+    if(room!=='hall'||view.shot)scene(view);
     if(view.shot) lostStar(view);
     // Small paper flecks occupy three depth ranges and move with the camera.
     for(const [a,b,z,p] of dust){

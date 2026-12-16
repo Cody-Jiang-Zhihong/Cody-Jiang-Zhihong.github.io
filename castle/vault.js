@@ -1,10 +1,10 @@
-import {cellar,cellarHeight,inCellar} from './cellar.js?v=tidecellar1';
+import {flightAt,floorLevel,flights,run} from './levels.js?v=home3';
 import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=gate3';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=tidecellar1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=home3';
 import {companionShader} from './coat.js?v=onyx2';
-import {drawJiJi} from './jiji.js?v=onyx2';
+import {drawJiJi} from './jiji.js?v=home3';
 
 const vertex=`
 precision highp float;
@@ -96,11 +96,12 @@ void main(){
   float x=abs(p.x);
   float z=p.z;
   vec3 colourOut;
-  if(eye.z>55.){
-    vec3 q=vec3(x,p.y+8.,z-60.);
+  if(p.x< -14.001&&(p.z>19.7||p.x< -31.15)){
+    vec3 q=vec3(abs(z-21.8),p.y+8.25,-p.x-24.5);
     float lamp=pool((vec3(q.xy,abs(q.z-13.3))-vec3(3.38,3.25,2.475))*.86);
     lamp+=pool((vec3(q.xy,mod(q.z-5.185,4.95)-2.475)-vec3(4.56,1.95,0.))*1.26);
     lamp+=pool((q-vec3(1.25,4.7,.2))*.74);
+    if(q.z<7.)lamp+=pool(vec3(q.x-1.61,p.y+clamp((-p.x-15.)*.5,0.,8.25)-2.18,mod(q.z,2.92)-1.46)*.87);
     float water=pool((q-vec3(0.,1.65,14.6))*.39);
     float blue=pool((q-vec3(0.,5.6,20.))*.39);
     float wave=sin(q.z*4.+q.x*1.43+t+sin(q.x*2.27-t*.52))*cos(q.x*3.4-t*.72+q.z*.67);
@@ -111,6 +112,21 @@ void main(){
     if(mode>3.5)lit+=vec3(.02,.48,.68)*water*(.42+.36*wave);
     if(mode==1.||mode==3.)lit=c*1.11;
     gl_FragColor=vec4(mix(lit,vec3(.024,.18,.26),smoothstep(4.,26.,depth)*.32),1.);
+    return;
+  }
+  if(p.x>14.001&&p.z>19.7){
+    vec3 q=vec3(27.97-p.z,p.y-9.,p.x-14.);
+    vec3 a=vec3(abs(q.x),q.y,q.z);
+    float fire=pool((q-vec3(5.86,1.22,22.56))*.54)*(1.1+.065*sin(t*8.));
+    float lamps=pool((a-vec3(3.14,1.72,26.04))*.74)
+      +pool((a-vec3(2.89,2.03,15.21))*.76)+.65*pool((a-vec3(0.,4.76,13.43))*.56);
+    if(q.z<10.)lamps+=pool(vec3(a.x-1.8,q.y+4.5-clamp((q.z-1.)*.5,0.,4.5)-2.19,mod(q.z,2.5)-1.25)*.83);
+    float moon=pool((a-vec3(4.48,3.25,28.65))*.49)+pool((q-vec3(-5.44,1.43,22.))*.62);
+    vec3 light=vec3(.52,.47,.53)+vec3(.23,.53,.88)*moon+vec3(1.45,.76,.27)*(lamps+fire*2.);
+    if(c.r>c.b*1.3)light+=vec3(.264,.18,.069);
+    vec3 lit=mode==1.||mode==3.?c*1.07:c*light;
+    if(mode==0.&&q.z>14.95&&q.z<16.55&&a.x<2.98)lit=lit/(.86+lit*.54);
+    gl_FragColor=vec4(mix(lit,vec3(.09,.127,.19),smoothstep(5.,33.,depth)*.39),1.);
     return;
   }
   if(mode>.5&&mode<1.5||mode==3.){
@@ -135,14 +151,16 @@ void main(){
       if(p.x< -4.95&&z>32.)ambient+=vec3(.14,.052,.013);
       if(x>14.&&p.x>0.)ambient+=vec3(.15,.053,.025);
     }
-    fire+=pool((p-vec3(.59,1.54,5.06))*1.02);
+    fire+=pool((p-vec3(1.57,1.54,5.65))*1.02);
     // Lamps over the smaller tables. Use the actual room coordinates.
     if(z<14. && x<8.){
-      fire+=pool((p-vec3(-2.36,1.76,6.46))*1.26)*1.38;
+      fire+=pool((p-vec3(-2.87,1.76,6.74))*1.26)*1.38;
       fire+=pool((lp-vec3(4.77,1.82,8.74))*.91);
     }else if(z>32.){
       fire+=pool((p-vec3(-11.17,6.1,36.91))*.99)+pool((p-vec3(1.73,6.36,36.97))*.99)+pool((p-vec3(7.64,5.73,38.1))*.98);
     }else if(x>14.)fire+=pool((vec3(x,h,abs(z-12.))-vec3(19.75,1.72,1.9))*.97);
+    fire+=pool((lp-vec3(2.16,2.46,10.99))*.74)*.65+pool((p-vec3(10.9,1.42,19.57))*.5);
+    ambient+=vec3(.17,.32,.53)*pool((lp-vec3(2.16,1.71,11.28))*.51);
     float amber=max(fire-.255,0.)*flicker*.57;
     vec3 illum=ambient+vec3(2.67,1.23,.44)*amber;
     float moon=pool((lp-vec3(0.,15.,30.))*.21);
@@ -164,6 +182,8 @@ void main(){
     colourOut=c*illum+vec3(.065,.023,.002)*amber;
     if(c.r>1.12*c.b)colourOut+=c*vec3(.19,.099,.045);
   }
+  if(x>1.06&&x<3.26&&p.z>10.5&&p.z<12.03&&p.y<3.03&&mode==0.)
+    colourOut=colourOut/(.97+colourOut*.6);
   if(z< -3.92&&mode!=1.){
     float day=solar.x;
     float fire=solar.y;
@@ -208,7 +228,8 @@ export function project([x,y,z],camera,width,height){
     height*(.5-.5*b*(y*Math.cos(pitch)-f*Math.sin(pitch))/depth),depth];
 }
 export function pawHeight(x,z){
-  if(inCellar(z))return cellarHeight(z,true)+.035;
+  const f=flightAt(x,z);
+  if(f)return floorLevel(f,Math.abs(x)-14,true)+.035;
   if(Math.abs(x)<4.24&&z>=15&&z<24)return (1+Math.floor((z-15)/.375))*.1875+.031;
   return heightAt(x,z)+(Math.hypot(x,z-12)<3.29?.09:.05);
 }
@@ -264,7 +285,7 @@ export function createVault(canvas){
     }
     return {fixed:upload(fixed.subarray(0,a)),opaque:upload(live.subarray(0,b)),light:upload(m.light)};
   }
-  const {cellar:makeCellar,...upper}=model;
+  const {cellar,bedroom,...upper}=model;
   const rooms=Object.fromEntries(Object.entries(upper).map(([id,m])=>[id,architecture(m)]));
   let cached,output,view='',ready=false;
   function target(width,height,prev){
@@ -322,17 +343,25 @@ export function createVault(canvas){
     gl.uniform1f(uni.clock,time);
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
     gl.clearColor(.036,.1,.18,1);
-    const below=key==='cellar',axis=wings[key]?.[3]??0;
-    if(below&&!rooms.cellar)rooms.cellar=architecture(makeCellar());
+    const flight=flights[key],axis=wings[key]?.[3]??0;
     const outdoors=key==='sea',seascape=outdoors||gate>0&&key==='hall';
-    const towardHall=!below&&(key==='hall'||Math.cos(cam.yaw-axis)<.85||(outdoors&&cam.z>-10));
-    const visible=below?[rooms.cellar]:towardHall?[rooms.hall]:[];
-    if(!below)for(const id of Object.keys(wings)){
+    const towardHall=flight?Math.abs(cam.x)<18||Math.sin(cam.yaw)*flight.side<.22:
+      key==='hall'||Math.cos(cam.yaw-axis)<.85||(outdoors&&cam.z>-10);
+    const visible=towardHall?[rooms.hall]:[];
+    // Draw through the open arch from either side. The meshes never move
+    // when the HUD changes floors. Hide only wings screened by masonry.
+    for(const [id,f] of Object.entries(flights)){
+      const side=cam.x*f.side;
+      if(id!==key&&!(key==='hall'&&side> -3&&cam.z>3&&Math.sin(cam.yaw)*f.side>-.2))continue;
+      if(!rooms[id])rooms[id]=architecture(model[id]());
+      visible.push(rooms[id]);
+    }
+    for(const id of Object.keys(wings)){
       if(id==='hall')continue;
       if(id==='sea'){if(seascape)visible.push(rooms.sea);continue}
       const [x,z]=localPoint(id,cam.x,cam.z);
       if(id!==key){
-        if(key!=='hall'||Math.abs(x)>7-z*1.27)continue;
+        if((key!=='hall'&&!flight)||Math.abs(x)>7-z*1.27)continue;
         const yaw=cam.yaw-wings[id][3];
         if(z*Math.cos(yaw)+x*Math.sin(yaw)>3.3)continue;
       }
@@ -347,7 +376,7 @@ export function createVault(canvas){
     }
     if(ready)blit(cached,output,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     for(const id of key==='hall'?['hall']:towardHall?['hall',key]:[key]){
-      motion[id]=batch(liveObjects(scratch,id,time,event),motion[id]);
+      motion[id]=batch(liveObjects(scratch,id,time,flight&&id==='hall'?-1:event),motion[id]);
       visible.push(motion[id]);
     }
     if(towardHall){
@@ -372,17 +401,24 @@ export function createVault(canvas){
     if(cat){
       // Multiply a soft contact shadow onto each tread under the cat.
       const {x,z}=cat;
-      const a=z-1.05,d=z+1.05;
+      const f=flightAt(x,z);
+      const center=f?x:z,a=center-1.05,d=center+1.05;
       const edges=[a,d];
-      if(below||Math.abs(x)<4.22&&d>=15&&a<=24){
-        for(let i=0;i<=(below?cellar.steps:24);i++){
-          const stair=below?cellar.z+1+i*cellar.run:15+i*.375;
+      if(f||Math.abs(x)<4.22&&d>=15&&a<=24){
+        for(let i=0;i<=(f?f.steps:24);i++){
+          const stair=f?f.side*(15+i*run):15+i*.375;
           if(stair>a&&stair<d)edges.push(stair);
         }
         edges.sort((u,v)=>u-v);
       }
       for(let j=1;j<edges.length;j++){
-        const u=edges[j-1],v=edges[j],y=pawHeight(x,(u+v)*.5)+.007;
+        const u=edges[j-1],v=edges[j];
+        if(f){
+          const h=pawHeight((u+v)*.5,z)+.007;
+          scratch.quad([u,h,z-1],[v,h,z-1],[v,h,z+1],[u,h,z+1],0xffffff,11,5,1.14,(u-a)/2.1,0,(v-u)/2.1,1);
+          continue;
+        }
+        const y=pawHeight(x,(u+v)*.5)+.007;
         scratch.quad([x-1,y,u],[x+1,y,u],[x+1,y,v],[x-1,y,v],
           0xffffff,11,5,1.14,0,(u-a)/2.1,1,(v-u)/2.1);
       }

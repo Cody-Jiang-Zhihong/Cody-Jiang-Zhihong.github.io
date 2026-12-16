@@ -1,57 +1,28 @@
-// A separate floor, entered through the sun dial. Its navigation grid is
-// disjoint from the wings upstairs, so a click cannot cross the ceiling.
+import {west,stairwell,top} from './levels.js?v=home3';
 const {sin,cos,PI,hypot,abs}=Math, tau=2*PI;
 const ink=0x132238, stone=0x577a92, blue=0x275271, gold=0xd4944c, gilt=0xffdf94, pearl=0xc5ffff, cyan=0x52e8fc;
-export const cellar={z:60,y:-8,well:14.6,steps:16,run:.375,rise:.1875};
-export const inCellar=z=>z>=cellar.z-1;
-export function cellarHeight(z,treads=false){
-  const v=(z-cellar.z-1)/cellar.run;
-  const steps=Math.min(cellar.steps,Math.max(0,treads?Math.floor(v):v));
-  return cellar.y+(cellar.steps-steps)*cellar.rise;
-}
-export function cellarClear(x,z){
-  const v=z-cellar.z,u=abs(x);
-  if(v<.55||v>20.05||u>6.46)return false;
-  if(v<7.46&&u>1.68)return false;
-  if(hypot(x,v-cellar.well)<2.58)return false;
+export const cellar={well:top(west)+7.6,entry:top(west)+.78,offset:top(west)-7};
+export function cellarClear(u,d){
+  const v=d-cellar.offset,x=abs(u);
+  if(v>20.05||x>6.46)return false;
+  if(v<7.46&&x>1.32)return false;
+  if(hypot(x,d-cellar.well)<2.58)return false;
   for(const bay of [8.35,13.3,18.25]){
-    if(hypot(u-4.56,v-bay)<1.14)return false;
+    if(hypot(x-4.56,v-bay)<1.14)return false;
   }
   return true;
 }
-
 export function buildCellar(b,{wall,arch,column,vault,paving,candle,motes}){
   const {at,face,box,line,floor,disc,ring,pillar,glimmer,beam}=b;
-  const {well,steps,run,rise}=cellar;
-  at(0,cellar.y,cellar.z,0,()=>{
+  const well=cellar.well-cellar.offset;
+  at(-14,west.end,west.z,-PI/2,()=>stairwell(b,west,{wall,arch,candle}));
+  at(-14-cellar.offset,west.end,west.z,-PI/2,()=>{
     paving(15,14,7);
     vault(7.5,7,21,5.95,3.34,3);
     wall(0,0,21,15,9.4,blue);
-    // A flight of copper-edged stone steps descends from the hidden door.
-    floor(0,3,.5,4.5,1,stone,2);
-    for(let i=0;i<steps;i++){
-      const h=(steps-i)*rise,z=1+(i+.5)*run;
-      box(0,h-.24,z,4.56,.24,run,stone,2);
-      box(0,h-.01,z+run/2,4.5,.022,.044,gold);
-      floor(0,h+.012,z,2.28,run,0x165365);
-      for(const s of [-1,1])floor(s*.99,h+.015,z,.065,run,gilt,0,1);
-    }
-    wall(0,0,0,4.66,8.5,ink);
-    face(0,2.99,.08,3.18,3.66,0xffffff,8);
-    arch(0,5.65,.2,1.74,1.6,0,.16);
-    glimmer(0,4.74,.17,2.6,0xffb136,.65);
-    at(0,0,7,PI,()=>arch(0,4.14,0,2.27,2.2,9.4,.19));
-    floor(0,8,3.5,4.6,7,stone,9);
     for(const s of [-1,1]){
-      wall(s*4.875,0,7,5.25,9.4,blue);
-      at(2.25*s,0,3.5,s*PI/2,()=>{
-        wall(0,0,0,7,8);
-        for(let i=0;i<3;i++){
-          const z=1.42+2*i,y=4.18-i;
-          box((3.5-z)*s,y-.27,-.22,.45,.26,.48,gold);
-          candle((3.5-z)*s,y,-.31,.88);
-        }
-      });
+      wall(s*(7.5+west.radius)/2,0,7,7.5-west.radius,9.4,blue);
+      wall(0,6.77,7,4,2.63,ink);
       at(s*7.5,0,14,s*PI/2,()=>{
         wall(0,0,0,14,7.05,stone);
         for(const x of [-4.55,0,4.55]){
@@ -140,7 +111,7 @@ function ray(b,t,k){
 
 export function moonwell(b,t,awake){
   const {at,quad,ring,line,glimmer}=b;
-  at(0,cellar.y,cellar.z+cellar.well,0,()=>{
+  at(-14-cellar.well,west.end,west.z,-PI/2,()=>{
     const y=2.42+.085*sin(t*1.5),r=.72;
     // The central opal stays round from every side of the pool.
     const orb=(i,j)=>{

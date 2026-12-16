@@ -1,12 +1,14 @@
-import {buildCellar,cellar,cellarHeight,inCellar,moonwell} from './cellar.js?v=tidecellar1';
-import {furnish,mechanisms} from './curios.js?v=paw1';
+import {flights,flightAt,point,local,west,east,floorLevel,suite} from './levels.js?v=home3';
+import {buildSuite,hearthside,lampLight} from './home.js?v=home3';
+import {buildCellar,cellar,moonwell} from './cellar.js?v=home3';
+import {furnish,mechanisms} from './curios.js?v=home3';
 import {seaCourt} from './shore.js?v=gate3';
 // World space is measured in metres. X runs east, Y is height, +Z is north.
 const {sin,cos,PI,hypot,abs,min,max}=Math,TAU=2*PI;
 const white=0xffffff,blue=0x6c91b0,stone=0x6286a4,edge=0x9bafbd,deep=0x284861,ink=0x14283d,
   navy=0x294259,gold=0xdd9550,brass=0xa86631,shine=0xffdb82,hot=0xffeda2,red=0x96272e;
 const tone=(color,s)=>[s*((color>>16)&255)/255,s*((color>>8)&255)/255,s*(color&255)/255];
-export const ledger={x:1.14,z:4.75};
+export const ledger={x:2.11,z:5.4};
 export const wings={
   hall:[0,0,0,0,14,32],
   sea:[0,0,-4,PI,10.7,18.5],
@@ -17,18 +19,22 @@ export const wings={
   terrace:[9.5,4.5,32,0,4.46,11]
 };
 export function globalPoint(key,x,y,z){
-  if(key==='cellar')return [x,cellar.y+y,cellar.z+z];
+  if(flights[key])return point(flights[key],x,y,z);
   const [a,b,d,r]=wings[key];
   return [a+x*cos(r)+z*sin(r),b+y,d+z*cos(r)-x*sin(r)];
 }
 export function localPoint(key,x,z){
-  if(key==='cellar')return [x,z-cellar.z];
+  if(flights[key])return local(flights[key],x,z);
   const [a,,d,r]=wings[key];
   return [(x-a)*cos(r)-(z-d)*sin(r),(z-d)*cos(r)+(x-a)*sin(r)];
 }
 // Value 0 is the floor. The top landing and the terrace share a level.
-export const heightAt=(x,z)=>inCellar(z)?cellarHeight(z):z>=24?4.5:z>15&&abs(x)<4.25?(z-15)*.5:0;
+export function heightAt(x,z){
+  const f=flightAt(x,z);
+  return f?floorLevel(f,abs(x)-14):z>=24?4.5:z>15&&abs(x)<4.25?(z-15)*.5:0;
+}
 export const fixtures={
+  bedroom:[suite.lamp],
   cellar:[[0,2.42,cellar.well]],
   hall:[[-11.88,2.7,13.12],[-9.5,7.1,31.65],[0,7.6,31.65],[11.88,2.7,13.12],[9.5,7.15,31.65]],
   'great-hall':[[-4,1.65,9],[0,3.45,12],[4,2.35,9]],
@@ -357,9 +363,21 @@ export function buildCastle(){
         wall(mid,9.53,0,span,10.47);
         const frontRun=portalZ-gate-2.2,backRun=back-portalZ-2.2;
         wall(s*(2.2+frontRun/2),0,0,frontRun,9.54);
-        wall(-s*(2.2+backRun/2),0,0,backRun,9.54);
+        // Cut a real arch into each side wall. The one to the east opens
+        // above the upper landing, while the west arch leads below the floor.
+        const f=s<0?west:east,m=-s*(f.z-portalZ),r=f.radius;
+        const panel=(a,d)=>wall(-s*((a+d)/2-portalZ),0,0,d-a,9.54);
+        panel(portalZ+2.2,f.z-r);panel(f.z+r,back);
+        if(f.start)wall(m,0,0,r*2,f.start);
+        arch(m,f.start+3.04,-.04,r,1.48,9.54,.16);
+        for(const sign of [-1,1]){
+          box(m+r*sign,f.start,0,.18,3.04,.36,gold);
+          box(m+r*sign,f.start+2.82,-.18,.39,.22,.43,brass);
+        }
+        glimmer(m,f.start+2.48,-.32,2.22,s>0?0xffac48:0x3bdbff,.39);
+        for(let i=0;i<(s>0?3:1);i++)box(m+.24*(i-(s>0?1:0)),f.start+4.94,-.18,.095,.49,.08,s>0?hot:0x69eeff,0,1);
         portal(0,0,0,4.4,6.6,9.54);
-        for(const x of [-8,8])windowAt(x,1.32,-.16,3.57,6.93);
+        for(const x of s<0?[-8]:[-8,8])windowAt(x,1.32,-.16,3.57,6.93);
         for(const z of [4,12,20,28])windowAt(s*(portalZ-z),10.5,-.18,4.64,8.6);
         box(mid,9.19,-3.19,span,.86,6.48,deep);
         box(mid,9.9,-3.19,span,.16,6.64,gold);
@@ -483,7 +501,7 @@ export function buildCastle(){
       glimmer(.41,1.44,-.09,.018,hot,1.1,30);
     });
   }
-  shell();lectern();furnish(b,'hall');rooms.hall=b.finish();
+  shell();lectern();furnish(b,'hall');hearthside(b,{candle});rooms.hall=b.finish();
 
   function stand(x,z,w,d,h){
     box(x,0,z,w*.85,.18,d*.85,ink);
@@ -661,12 +679,14 @@ export function buildCastle(){
     rooms[key]=b.finish();
   }
   // Build the hidden floor on first descent, without changing the hall's seed.
+  rooms.bedroom=()=>buildSuite(b,{arch,wall,column,vault,windowAt,carpet,flag,candle,chandelier,motes});
   rooms.cellar=()=>buildCellar(b,{wall,arch,column,vault,paving,candle,motes});
   return rooms;
 }
 
 export function liveObjects(b,key,t,event=-1){
   const {at,glimmer,line,tri,box,face,disc,ring,pillar}=b;
+  if(key==='bedroom')return lampLight(b,t,event>0);
   if(key==='cellar')return moonwell(b,t,event>0);
   const [x,y,z,a]=wings[key];
   at(x,y,z,a,()=>{

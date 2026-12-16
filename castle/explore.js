@@ -1,6 +1,6 @@
 import {coastTime} from './daylight.js';
-import { createWalk } from './walk.js?v=tidecellar1';
-import { illuminate } from './light.js?v=onyx2';
+import { createWalk } from './walk.js?v=home3';
+import { illuminate } from './light.js?v=home3';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
 const idOf = point => point.room || point.detail || point.item;
@@ -13,22 +13,41 @@ export function createExplorer(win, motion, portrait, visit) {
   const stage = $('stage'), app = $('app'), effects = $('effects');
   const gaze = $('gaze'), caption = doc.querySelector('.room-name');
   let touring=false, tourPoint=0, frozen=false, shot;
-  let walk,walking=false,unavailable=false;
+  let walk,walking=false,unavailable=false,illustrated=false,retry=0;
+  const view=$('view-mode'),notice=$('mode-notice');
+  const touchFirst=()=>win.matchMedia('(pointer:coarse)').matches;
+  const instructions=()=>{
+    const phone=touchFirst();
+    app.classList.toggle('touch-first',phone);
+    if(room!=='hall'||app.classList.contains('on-terrace')||app.classList.contains('by-sea'))return;
+    $('room-subtitle').textContent=walking?'WASD to move · Drag to look · Click to walk':'Click a doorway or use W A S D to explore.';
+    gesture.textContent=walking?'Drag to look · Tap to walk · Use the joystick':'Swipe to turn · Tap a light to enter';
+  };
   const keys=doc.querySelector('.controls-note .keys'), touch=doc.querySelector('.controls-note .touch');
   const walkKeys=keys.textContent,walkTouch=touch.textContent;
   const gesture=doc.querySelector('.gesture');
   function prepare(){
-    if(!walk&&!unavailable&&!reduced()&&world&&!touring){
+    if(!walk&&!unavailable&&!illustrated&&world&&!touring){
       try{
         walk=createWalk(win,chime,visit,()=>{
           unavailable=true;walk=null;walking=false;configure();
-        });
+        },reduced);
       }catch(error){win.console.warn('Using the illustrated rooms.',error)}
       unavailable=!walk;
+      if(unavailable&&win.WebGLRenderingContext&&!retry){
+        retry=win.setTimeout(()=>{
+          if(unavailable&&world&&!gate()&&!illustrated&&!touring){unavailable=false;configure()}
+        },1200);
+      }
     }
   }
   let off = false;
-  try { off = win.localStorage.getItem(settingsKey)==='off'; } catch {}
+  // Fresh desktop visits always start in the keep, including on browsers
+  // with the old all-in-one visual-effects preference stored as 'off'.
+  if(touchFirst()){
+    try { off = win.localStorage.getItem(settingsKey)==='off'; } catch {}
+    illustrated=motion.matches;
+  }
   const reduced = () => motion.matches || off;
   const chime = detail => doc.dispatchEvent(new win.CustomEvent('castle:sound',{detail}));
   let world, room, points = [], lights, abort;
@@ -93,7 +112,7 @@ export function createExplorer(win, motion, portrait, visit) {
     if(!frame) frame = win.requestAnimationFrame(tick);
   }
   function resize() {
-    if(walking)return walk.resize();
+    if(walking){instructions();return walk.resize()}
     if(!world) return;
     vw = stage.clientWidth; vh = stage.clientHeight;
     width = parseFloat(world.style.width); height = parseFloat(world.style.height);
@@ -113,20 +132,27 @@ export function createExplorer(win, motion, portrait, visit) {
     if(!world) return;
     stop(); lights?.remove(); lights = null;
     if(!gate())prepare();
-    walking=!!walk&&!gate()&&!touring&&!reduced();
+    walking=!!walk&&!gate()&&!touring&&!illustrated;
+    view.hidden=gate()||touring;
+    view.setAttribute('aria-pressed',String(walking));
+    view.title=walking?'3D is on. Switch to the illustrated view.':unavailable?'Try 3D again':'Enter in 3D';
+    view.setAttribute('aria-label',view.title);
+    view.textContent=walking?'3D':unavailable?'Retry 3D':'Enter 3D';
+    notice.hidden=!unavailable||illustrated||gate()||touring;
+    notice.textContent=notice.hidden?'':'WebGL is unavailable. Showing still views. Enable graphics acceleration, then try 3D again.';
+    app.classList.toggle('still-rooms',!walking&&!touring&&!gate());
     if(!walking){
       walk?.dispose();
       $('go-sea').hidden=room!=='hall';
     }
     keys.textContent=walking?walkKeys:'A and D turn, W and S move closer or back. E interacts and M opens the map.';
     touch.textContent=walking?walkTouch:'Swipe to turn. Tap a glimmer to explore.';
-    gesture.textContent=walking?'Drag to look · Tap the floor to walk · Follow the paws':'Swipe to turn · Tap a light to enter';
-    if(room==='hall')$('room-subtitle').textContent=walking?'WASD to walk · Drag to look · Follow JiJi’s golden paws':'Click a doorway or use W A S D to explore.';
+    instructions();
     if(walking){
       walk.enter(world,room,points);
       return;
     }
-    if(!reduced()&&room!=='cellar') lights = illuminate(world,room,win.devicePixelRatio || 1);
+    if(!reduced()&&!['cellar','bedroom'].includes(room)) lights = illuminate(world,room,win.devicePixelRatio || 1);
     if(!lights) { steps = glance = pitch = 0; }
     resize(); resume();
     if(room==='hall'&&win.location.hash==='#sea')seaside();
@@ -162,6 +188,7 @@ export function createExplorer(win, motion, portrait, visit) {
   }
   function inspect() {
     if(walking)return walk.inspect();
+    if(room==='bedroom')return world.querySelector('[data-target="lamp"]').click();
     if(room==='cellar')return world.querySelector('[data-target="moonwell"]').click();
     if(gate()) return world.querySelector(world.dataset.aim==='jiji'?'.cat':'.gate-hit').click();
     if(active()) world.querySelector('[data-target="'+idOf(active())+'"]').click();
@@ -275,10 +302,20 @@ export function createExplorer(win, motion, portrait, visit) {
   const observer = new win.MutationObserver(resume);
   doc.querySelectorAll('dialog').forEach(d=>observer.observe(d,{attributes:true,attributeFilter:['open']}));
   motion.addEventListener?.('change',configure);
+  view.addEventListener('click',()=>{
+    illustrated=walking;
+    unavailable=false;
+    configure();
+  });
   effects.addEventListener('click',()=>{
     off=!off;
     try { win.localStorage.setItem(settingsKey,off?'off':'on'); } catch {}
-    configure();
+    if(walking){
+      effects.setAttribute('aria-pressed',String(!reduced()));
+      effects.title=off?'Turn on visual effects':'Turn off visual effects';
+      doc.documentElement.dataset.motion=reduced()?'off':'on';
+      $('tour').hidden=reduced();
+    }else configure();
   });
   $('turn-left').addEventListener('click',()=>turn(-1));
   $('turn-right').addEventListener('click',()=>turn(1));
@@ -327,6 +364,6 @@ export function createExplorer(win, motion, portrait, visit) {
       win.location.replace('#hall');
     }
   });
-  return {enter,resize,reduced,chime,tour,seaside,returnToHall:()=>walk?.returnToHall(),freeze(value){frozen=value;resume()}};
+  return {enter,resize,reduced,travelTo:key=>walk?.travelTo(key),chime,tour,seaside,returnToHall:()=>walk?.returnToHall(),freeze(value){frozen=value;resume()}};
 
 }

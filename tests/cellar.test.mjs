@@ -1,56 +1,94 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cellar,cellarHeight} from '../castle/cellar.js';
+import {cellar} from '../castle/cellar.js';
 import {buildCastle,builders,liveObjects,globalPoint,heightAt} from '../castle/masonry.js';
-import {zoneAt,clear,pathTo,segment} from '../castle/walk.js';
+import {west,east,top,run,rise,gateX,gateZ,marines,sentries,suite} from '../castle/levels.js';
+import {zoneAt,clear,pathTo,segment,routeToLevel} from '../castle/walk.js';
 import {pawHeight} from '../castle/vault.js';
 import {parseRoute} from '../castle/routes.js';
 import {hallway} from '../castle/scene-map.js';
 import {pieces} from '../castle/keepsakes.js';
 
-test('the secret floor has a stable link but stays off the itinerary',()=>{
-  assert.deepEqual(parseRoute('#cellar'),{room:'cellar',detail:undefined,hash:'#cellar'});
-  assert.equal(parseRoute('#cellar/cv').hash,'#cellar');
+test('the lower chamber is still a secret and the bedroom has a stable address',()=>{
+  for(const room of ['cellar','bedroom']){
+    assert.deepEqual(parseRoute('#'+room),{room,detail:undefined,hash:'#'+room});
+    assert.equal(parseRoute('#'+room+'/cv').hash,'#'+room);
+  }
   assert.ok(!hallway.some(p=>p.room==='cellar'));
   assert.equal(pieces.length,10);
 });
-test('the lower staircase reaches the floor and paws stay on the stone steps',()=>{
-  const {z,y,steps,run,rise}=cellar;
-  for(let i=0;i<=steps;i++){
-    const v=z+1+run*i;
-    assert.equal(heightAt(0,v),y+(steps-i)*rise);
-    assert.equal(pawHeight(0,v+.16),cellarHeight(v)+.035);
-    assert.ok(clear(0,v));
-    assert.ok(!clear(2.5,v));
-  }
-  assert.ok(!clear(0,z+.45));
-  assert.deepEqual(globalPoint('cellar',0,0,7),[0,y,z+7]);
-});
-test('both sides of the pool lead back to the secret staircase',()=>{
-  const door=[0,cellar.z+.75],back=[0,cellar.z+19];
-  assert.ok(!clear(0,cellar.z+cellar.well));
-  for(const sign of [-1,1]){
-    assert.ok(!clear(sign*4.56,cellar.z+13.3));
-    const side=[sign*3.2,cellar.z+cellar.well];
-    for(const [start,goal] of [[door,side],[side,back],[back,door]]){
-      let prev=start;
-      for(const next of pathTo(start,goal)){
-        assert.equal(zoneAt(...next),'cellar');
-        assert.ok(segment(prev,next));
-        prev=next;
-      }
-      assert.deepEqual(prev,goal);
+
+function walk(from,route,goal){
+  assert.deepEqual(route.at(-1),goal);
+  let prev=from;
+  for(const next of route){
+    assert.ok(segment(prev,next),'blocked at '+prev+' to '+next);
+    const n=Math.ceil(Math.hypot(next[0]-prev[0],next[1]-prev[1])*25);
+    let y=heightAt(...prev);
+    for(let j=1;j<=n;j++){
+      const pos=prev.map((a,i)=>a+(next[i]-a)*j/n);
+      assert.ok(clear(...pos),'wall at '+pos);
+      const h=heightAt(...pos);
+      assert.ok(Math.abs(h-y)<.021,'discontinuous step at '+pos);
+      y=h;
     }
+    prev=next;
+  }
+}
+for(const [key,f] of [['cellar',west],['bedroom',east]]){
+  test(key+' is physically connected to the nave through a two-way stair',()=>{
+    const home=[0,-1],goal=[f.side*(14+(key==='cellar'?cellar.entry:suite.stop)),f.z];
+    for(const offset of [-.48,0,.48]){
+      const z=f.z+offset;
+      assert.equal(zoneAt(f.side*13.99,z),'hall');
+      assert.equal(zoneAt(f.side*14.01,z),key);
+      assert.equal(heightAt(f.side*13.99,z),heightAt(f.side*14.01,z));
+      for(let i=0;i<f.steps;i++){
+        const x=f.side*(15+run*i);
+        assert.equal(heightAt(x,z),f.start+f.side*rise*i);
+        assert.ok(clear(x,z));
+        assert.ok(!clear(x,z+f.radius+1));
+        const paw=f.start+f.side*rise*(i+(f.side===1?1:0))+.035;
+        assert.equal(pawHeight(x+f.side*.16,z),paw);
+      }
+    }
+    assert.equal(heightAt(f.side*(14+top(f)),f.z),f.end);
+    walk(home,routeToLevel(home,key),goal);
+    walk(goal,pathTo(goal,home),home);
+  });
+}
+
+test('both sides of the moonwell lead back up to the gallery passage',()=>{
+  const pt=(u,v)=>{const [x,,z]=globalPoint('cellar',u,0,v);return [x,z]};
+  const door=pt(0,.72),back=pt(0,cellar.offset+19);
+  assert.ok(!clear(...pt(0,cellar.well)));
+  for(const sign of [-1,1]){
+    assert.ok(!clear(...pt(sign*4.56,cellar.offset+13.3)));
+    const side=pt(sign*3.2,cellar.well);
+    for(const [start,goal] of [[door,side],[side,back],[back,door]])walk(start,pathTo(start,goal),goal);
   }
 });
-test('the moonwell and flying rays produce finite meshes only below the hall',()=>{
-  const b=builders(),room=buildCastle().cellar();
-  const asleep=liveObjects(b,'cellar',0,0),awake=liveObjects(b,'cellar',3,1);
-  assert.ok(awake.light.length>asleep.light.length);
-  for(const mesh of [room,asleep,awake]){
-    for(const a of [mesh.opaque,mesh.light]){
-      assert.ok(a.every(Number.isFinite));
-      for(let i=2;i<a.length;i+=10)assert.ok(a[i]>55);
+
+test('four guards and two lanterns leave an open aisle to the stairs and canopy',()=>{
+  assert.equal(sentries.length,2);
+  assert.equal(marines.length,2);
+  for(const p of marines)assert.ok(!clear(...p));
+  for(const [u,v] of sentries)assert.ok(!clear(14+v,east.z-u));
+  for(const s of [-1,1])assert.ok(!clear(s*gateX,gateZ));
+  assert.ok(segment([0,-1],[0,27]));
+  assert.ok(segment([14,east.z],[37,east.z]));
+  assert.ok(!clear(14+suite.bed,east.z));
+  const from=[-14-cellar.entry,west.z],goal=[14+suite.stop,east.z];
+  walk(from,routeToLevel(from,'bedroom'),goal);
+});
+
+test('both wings and their moving light sources produce finite geometry',()=>{
+  const b=builders(),rooms=buildCastle();
+  for(const name of ['cellar','bedroom']){
+    const room=rooms[name](),asleep=liveObjects(b,name,0,0),awake=liveObjects(b,name,3,1);
+    assert.ok(awake.light.length>asleep.light.length);
+    for(const mesh of [room,asleep,awake]){
+      for(const a of [mesh.opaque,mesh.light])assert.ok(a.every(Number.isFinite));
     }
   }
 });

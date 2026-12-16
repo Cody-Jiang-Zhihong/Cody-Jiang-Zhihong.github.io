@@ -1,10 +1,10 @@
 import { mountBook } from './folio.js?v=folio1';
-import { crossing, createTour } from './journey.js?v=tidecellar1';
+import { crossing, createTour } from './journey.js?v=home3';
 import { lookThrough } from './telescope.js?v=night1';
-import { createExplorer } from './explore.js?v=tidecellar1';
+import { createExplorer } from './explore.js?v=home3';
 import { content } from './content.js?v=paw1';
 import { hallway, exhibits } from './scene-map.js?v=night1';
-import { parseRoute, pathFor } from './routes.js?v=tidecellar1';
+import { parseRoute, pathFor } from './routes.js?v=home3';
 import { renderMedia, stopMedia } from './media.js';
 
 const $ = id => document.getElementById(id);
@@ -30,7 +30,24 @@ guestbook.addEventListener('close',()=>{
   if(location.search==='?guestbook')history.replaceState(history.state,'',location.pathname+location.hash);
 });
 const portrait = matchMedia('(max-aspect-ratio: 1/1) and (orientation: portrait)');
-const explorer = createExplorer(window, motion, portrait, room=>go(room));
+// Enhance the existing page shell, including a cached copy of the entry page.
+function installViewControls(){
+  const style=document.querySelector('link[href*="/castle/styles.css"]');
+  if(style)style.href='/castle/styles.css?v=home3';
+  const view=document.createElement('button');
+  view.id='view-mode';view.type='button';view.hidden=true;
+  $('effects').before(view);
+  const notice=document.createElement('div');
+  notice.id='mode-notice';notice.hidden=true;notice.setAttribute('role','status');
+  $('walk-spark').before(notice);
+  const bedroom=document.createElement('button');
+  bedroom.type='button';bedroom.id='plan-bedroom';
+  bedroom.className='plan-room';bedroom.dataset.room='bedroom';
+  bedroom.innerHTML='<strong>3F · Cody’s Bedroom</strong><small>East staircase</small>';
+  document.querySelector('.trail-on-map').before(bedroom);
+}
+installViewControls();
+const explorer = createExplorer(window, motion, portrait, room=>go(room,null,null,true));
 const sky = $('sky');
 const telescope = {
   item:'telescope', label:'The Telescope', subtitle:'LOOK THROUGH THE LENS',
@@ -39,18 +56,22 @@ const telescope = {
 const cellarTitle='The Tide Cellar',cellarHint='Touch the moon above the pool.';
 const moon={item:'moonwell',label:'The Moonwell',subtitle:'TOUCH THE MOON',
   anchor:[.5,.55],points:[[.43,.43],[.57,.43],[.57,.67],[.43,.67]]};
-const features = room => room==='cellar'?[moon]: room === 'gate' ? [] : room === 'hall' ? hallway :
+const bedroomTitle='Cody’s Bedroom',bedroomHint='Touch the bedside lamp to light the stars.';
+const lamp={item:'lamp',label:'Bedside lamp',subtitle:'LIGHT THE STARS',anchor:[.305,.56],
+  points:[[.255,.49],[.36,.49],[.36,.65],[.255,.65]]};
+const upper={room:'bedroom',label:bedroomTitle,subtitle:'THIRD FLOOR'};
+const features = room => room==='bedroom'?[lamp]: room==='cellar'?[moon]: room === 'gate' ? [] : room === 'hall' ? hallway :
   room === 'observatory' ? [...exhibits[room], telescope] : exhibits[room];
 const imageCache = new Map();
 const session = Math.random().toString(36).slice(2);
 let currentRoom = null, layerIndex = 0, routeVersion = 0, routedHash = null, activeDetail = null;
 let gateOpening = false, nextOrigin = null;
 let usingKeyboard = false, guideAfterClose = null, directoryOpener = null;
-const title = room => room==='cellar'?cellarTitle:room === 'gate' ? 'At the threshold' : room === 'hall' ? 'The Hall' : content.rooms[room].title;
+const title = room => room==='bedroom'?bedroomTitle:room==='cellar'?cellarTitle:room === 'gate' ? 'At the threshold' : room === 'hall' ? 'The Hall' : content.rooms[room].title;
 const wait = ms => new Promise(resolve => setTimeout(resolve, explorer.reduced() ? 0 : ms));
 const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 function asset(room) {
-  if(room==='cellar')return '/castle/assets/press/cellar.webp';
+  if(['cellar','bedroom'].includes(room))return '/castle/assets/press/'+room+'.webp?v=home3';
   const small = innerWidth <= 700 && (room === 'gate' || !portrait.matches || !mayPreload());
   const name = {door:'gate-v2',hall:'hall-map-v2'}[room] || room;
   return '/castle/assets/press/' + (room === 'gate' ? (small?'twilight-small':'twilight') : name+(small?'-768':'-1536')) + '.webp';
@@ -79,8 +100,14 @@ function loading(message, retry) {
   $('retry-load').onclick = retry || null;
   stage.setAttribute('aria-busy', String(!!message && !retry));
 }
-function go(room,detail,origin) {
+function go(room,detail,origin,across=false) {
   tour.end();
+  if(!across&&!detail&&app.classList.contains('walking')&&
+    (room==='bedroom'||room==='cellar'||room==='hall'&&['bedroom','cellar'].includes(currentRoom))){
+    if(mapDialog.open)mapDialog.close();
+    if(navDialog.open)navDialog.close();
+    if(explorer.travelTo(room))return;
+  }
   if(room==='hall' && currentRoom==='hall' && app.classList.contains('walking') && !app.classList.contains('by-sea')) explorer.returnToHall();
   const hash = pathFor(room,detail);
   nextOrigin = room !== currentRoom ? origin : null;
@@ -123,6 +150,15 @@ function spatialButton(point,room) {
       $('scene-announcement').textContent=message;
       explorer.chime(on?'eclipse':'page');
     }
+    else if(point.item==='lamp'){
+      const on=button.getAttribute('aria-pressed')!=='true';
+      button.setAttribute('aria-pressed',String(on));
+      button.setAttribute('aria-label',on?'Turn on the reading lights':'Light the bedroom stars');
+      const hint=on?'Touch the lamp to bring back the reading lights.':bedroomHint;
+      $('room-subtitle').textContent=hint;
+      $('scene-announcement').textContent=on?'Starlight drifts above the canopy.':'The reading lights are back on.';
+      explorer.chime(on?'eclipse':'page');
+    }
     else if(point.item) lookThrough(sky, explorer.reduced);
     else go(point.room || room,point.detail,point.anchor);
   });
@@ -130,26 +166,32 @@ function spatialButton(point,room) {
     button.setAttribute('aria-label','Wake the moonwell');
     button.setAttribute('aria-pressed','false');
   }
+  if(point.item==='lamp'){
+    button.setAttribute('aria-label','Light the bedroom stars');
+    button.setAttribute('aria-pressed','false');
+  }
   return button;
 }
 
 function roomButtons(world,room){
-  world.querySelectorAll('.spatial-region,.moon-seal').forEach(n=>n.remove());
+  world.querySelectorAll('.spatial-region,[data-stairs]').forEach(n=>n.remove());
   for(const point of features(room))world.append(spatialButton(point,room));
   if(room!=='hall')return;
-  const seal=document.createElement('button');
-  seal.type='button';seal.className='moon-seal';
-  seal.setAttribute('aria-label','Open the hidden staircase under the crescent');
-  seal.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 4A16 16 0 1 0 36 25 14 14 0 0 1 25 4Z"/><path d="m28 9 1.6 4.4L34 15l-4.4 1.6L28 21l-1.6-4.4L22 15l4.4-1.6Z"/></svg>';
-  seal.addEventListener('click',()=>{explorer.chime('door');go('cellar',null,[.54,.705])});
-  world.append(seal);
+  for(const [key,label] of [['cellar','Descend the west stairs'],['bedroom','Climb to Cody’s bedroom on the third floor']]){
+    const node=document.createElement('button');
+    node.type='button';node.dataset.stairs=key;
+    node.title=label;node.setAttribute('aria-label',label);
+    node.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19h6v-5h5V9h5V4h4M3 11l7-7M4 4h6v6"/></svg>';
+    node.addEventListener('click',()=>go(key));
+    world.append(node);
+  }
 }
 
 function buildDirectory(room) {
   const list = $('destinations');
   list.replaceChildren(); list.hidden = room === 'gate';
   if(room === 'gate') return;
-  const points = room === 'cellar' ? [{room:'hall',label:'The Hall'}] : room === 'hall' ? hallway : content.rooms[room].entries.map(id=>({
+  const points = ['cellar','bedroom'].includes(room) ? [{room:'hall',label:'The Hall'}] : room === 'hall' ? [...hallway,upper] : content.rooms[room].entries.map(id=>({
     detail:id, label:content.details[id].title
   }));
   const icons = {'great-hall':'gallery',study:'book',observatory:'scope',workshop:'work'};
@@ -355,13 +397,13 @@ function updateHud(room) {
   $('room-ui').hidden = gate;
   $('scene-title').textContent = title(room) + ' — Cody Jiang’s castle';
   $('scene-location').textContent = title(room);
-  $('room-subtitle').textContent = gate ? '' : room === 'hall' ? 'Click a doorway or use W A S D to explore.' : room==='cellar'?cellarHint:content.rooms[room].subtitle;
+  $('room-subtitle').textContent = gate ? '' : room === 'hall' ? 'Click a doorway or use W A S D to explore.' : room==='cellar'?cellarHint:room==='bedroom'?bedroomHint:content.rooms[room].subtitle;
   $('return-hall').hidden = gate || room === 'hall'; $('map-control').hidden = gate; $('room-guide').hidden = !content.rooms[room];
   $('skip-entrance').hidden = !gate;
   explorer.enter(layers[layerIndex].querySelector('.world'), room, features(room));
   buildDirectory(room);
   document.title = app.classList.contains('by-sea')?'The Sea Court — Cody Jiang':gate ? 'Cody Jiang — A Castle of Small Worlds' : title(room) + ' — Cody Jiang';
-  if(!app.classList.contains('by-sea')) $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Inside the hall. The gallery is on the left, the workshop on the right. Upstairs are the study, observatory and moon terrace.' : 'Entered '+title(room)+'. '+$('room-subtitle').textContent;
+  if(!app.classList.contains('by-sea')) $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Two Ultramarines stand beside the carpet. The west stairs descend beyond the gallery. The east stairs lead up from the balcony to the third floor, where two Custodians guard the bedroom.' : 'Entered '+title(room)+'. '+$('room-subtitle').textContent;
   locateOnMap(app.classList.contains('by-sea')?'sea':room);
 }
 function locateOnMap(room){
@@ -398,9 +440,6 @@ async function changeRoom(room,version) {
     layer.querySelector('.scene-ambient').style.backgroundImage='url("'+image.src+'")';
     currentRoom=room;nextOrigin=null;
     updateHud(room);
-    if(room==='cellar'||previous==='cellar'){
-      layer.animate?.([{opacity:.08},{opacity:1}],{duration:470,easing:'ease-out'});
-    }
     explorer.chime('arrive');
     $('scene-title').focus({preventScroll:true});
     return true;
@@ -602,7 +641,7 @@ document.addEventListener('keydown',e=>{
   if(e.key?.toLowerCase()==='b'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&currentRoom==='hall'&&!document.querySelector('dialog[open]')){
     e.preventDefault();openBook();return;
   }
-  if(e.key === 'Escape' && !sky.open && !detailDialog.open && !mapDialog.open && !guideDialog.open && !navDialog.open && (content.rooms[currentRoom]||currentRoom==='cellar')) { e.preventDefault(); go('hall'); }
+  if(e.key === 'Escape' && !sky.open && !detailDialog.open && !mapDialog.open && !guideDialog.open && !navDialog.open && (content.rooms[currentRoom]||currentRoom==='cellar'||currentRoom==='bedroom')) { e.preventDefault(); go('hall'); }
 });
 document.addEventListener('pointerdown',()=>{ usingKeyboard = false; },{passive:true});
 document.addEventListener('castle:shore',({detail})=>{

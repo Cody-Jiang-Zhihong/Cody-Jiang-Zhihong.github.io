@@ -28,9 +28,9 @@ test('JiJi comes when called, can be petted, and stays with the visitor upstairs
   await expect(page.locator('#scene-location')).toHaveText('The Moon Terrace',{timeout:28000});
   await expect(cat).toBeInViewport({ratio:.42,timeout:9000});
   await expect(page.locator('.pet-jiji')).toHaveCount(1);
-  await page.locator('#effects').click();
+  await page.locator('#view-mode').click();
   await expect(page.locator('.pet-jiji')).toHaveCount(0);
-  await page.locator('#effects').click();
+  await page.locator('#view-mode').click();
   await expect(cat).toBeVisible();
   expect(errors).toEqual([]);
 });

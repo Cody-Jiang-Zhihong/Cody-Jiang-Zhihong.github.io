@@ -1,4 +1,4 @@
-import {inRoom} from './keepsakes.js?v=paw1';
+import {inRoom} from './furniture.js?v=home3';
 const {cos,sin,PI}=Math,tau=PI*2;
 const walnut=0x853d26,oak=0x542122,gold=0xefaa53,glint=0xffdc8a,blue=0x254d90,teal=0x207576,
  ink=0x0e1829,red=0xb32c26,cream=0xf4e0b3,sky=0x88eae9;
@@ -75,7 +75,7 @@ export function furnish(b,key){
       }
       for(const z of [4,12,20]){
         at(s*13.6,0,z,s*PI/2,()=>{
-          if(z===12)return;
+          if(z===12||z===20&&s<0)return;
           box(0,.04,0,4.39,.45,.93,walnut,10);
           box(0,.49,0,4.45,.064,1.01,gold);
           box(0,.55,0,4.27,.11,.95,red);

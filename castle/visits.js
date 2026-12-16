@@ -59,7 +59,7 @@ function seeRoom(){
   if(document.hidden||disabled||!allowed||(stage&&!stage.querySelector('.scene-layer.is-visible')))return;
   const room=!stage?'index':stage.classList.contains('by-sea')?'sea':stage.classList.contains('on-terrace')?'terrace':stage.dataset.room;
   // This hidden floor is outside the public rooms accepted by the ledger.
-  if(room==='cellar')return;
+  if(room==='cellar'||room==='bedroom')return;
   if(room&&room!==lastRoom){lastRoom=room;mark('room',room)}
 }
 async function flush(exit=false){

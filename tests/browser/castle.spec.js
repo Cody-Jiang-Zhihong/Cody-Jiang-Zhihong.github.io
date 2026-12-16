@@ -102,7 +102,7 @@ test('each doorway can be brought into view and tapped',async({page,isMobile})=>
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
-test('telescope has its own view and the effects toggle persists',async({page,isMobile})=>{
+test('telescope has its own view and mobile remembers its effects preference',async({page,isMobile})=>{
   await page.goto('/#observatory'); await scene(page,'observatory');
   await spatial(page,'telescope',isMobile);
   await expect(page.getByRole('dialog',{name:'The telescope'})).toBeVisible();
@@ -113,7 +113,7 @@ test('telescope has its own view and the effects toggle persists',async({page,is
   const effects=page.getByRole('button',{name:'Visual effects'});
   await effects.click();
   await page.reload(); await scene(page,'observatory');
-  await expect(effects).toHaveAttribute('aria-pressed','false');
+  await expect(effects).toHaveAttribute('aria-pressed',isMobile?'false':'true');
   await expect(page.locator('.illumination')).toHaveCount(0);
   await effects.click();
   await expect(page.locator('.is-visible canvas.illumination,.is-visible canvas.keep')).toHaveCount(1);

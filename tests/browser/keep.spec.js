@@ -45,10 +45,10 @@ test('the map leads up to the terrace and illustrated mode restores the hall',as
   await page.locator('#plan-terrace').click();
   await expect(page.locator('#scene-location')).toHaveText('The Moon Terrace',{timeout:24000});
   await expect(page.locator('#return-hall')).toBeVisible();
-  await page.locator('#effects').click();
+  await page.locator('#view-mode').click();
   await expect(page.locator('#scene-location')).toHaveText('The Hall');
   await expect(page.locator('#return-hall')).toBeHidden();
   await expect(page.locator('.keep')).toHaveCount(0);
-  await page.locator('#effects').click();
+  await page.locator('#view-mode').click();
   await expect(page.locator('.keep')).toBeVisible();
 });

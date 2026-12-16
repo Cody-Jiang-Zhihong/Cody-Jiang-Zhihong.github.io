@@ -41,9 +41,16 @@ export function createJiJi({segment,pathTo}){
       const u=cam.x-cat.x,v=cam.z-cat.z;
       const f=u*dx+v*dz,det=u*dz-v*dx;
       if(f>0&&f<len*len&&abs(det)<len*.98){
-        for(const s of [det>0?-1:1,det>0?1:-1]){
-          const mid=[cam.x+s*dz*1.46/len,cam.z-s*dx*1.46/len];
-          if(segment(from,mid)&&segment(mid,goal)){route.unshift(mid);break}
+        sweep: for(const radius of [1.54,1.26,1.02])for(const s of [det>0?-1:1,det>0?1:-1]){
+          const mid=[cam.x+s*dz*radius/len,cam.z-s*dx*radius/len];
+          if(!segment(from,mid))continue;
+          if(segment(mid,goal)){route.unshift(mid);break sweep}
+          // The reading desk and the guestbook can obstruct the far
+          // half of the arc. Rejoin the aisle beyond the visitor.
+          const exit=[cam.x+1.96*dx/len,cam.z+1.96*dz/len];
+          if(radius>1.2&&segment(mid,exit)&&segment(exit,goal)){
+            route.unshift(mid,exit);break sweep;
+          }
         }
       }
     }

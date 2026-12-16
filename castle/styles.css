@@ -556,22 +556,48 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
 #sea-still button{min-height:44px;display:flex;align-items:center;gap:10px}
 #still-clock{color:#ffdf99;letter-spacing:.055em}
 
-/* The crescent belongs to the floor inlay, outside the public directory. */
-.moon-seal{position:absolute;left:54%;top:70.5%;width:52px;height:50px;display:grid;place-items:center;translate:-50% -50%;border-radius:50%;touch-action:none;color:#b3f6ff;background:radial-gradient(closest-side,#0a3049c9,#11638352 55%,transparent);cursor:pointer}
-.moon-seal svg{width:var(--moon,24px);fill:currentColor;filter:drop-shadow(0 1px 2px #092445) drop-shadow(0 0 6px #56dbff);animation:moon-glint 4s ease-in-out infinite;pointer-events:none}
-.moon-seal:is(:hover,:focus-visible) svg{color:#fff5c3;scale:1.15}
-@keyframes moon-glint{50%{opacity:.78;translate:0 -3px}}
-.touring .moon-seal{display:none}
 .world:not(.volume):has([data-target=moonwell][aria-pressed=true]) .scene-art{content:url('/castle/assets/press/cellar-awake.webp')}
 [data-target=moonwell] :is(.region-marker,.region-light){opacity:0!important}
 [data-target=moonwell]{border-radius:50%}
 [data-target=moonwell].keep-marker{width:var(--orb,56px);height:var(--orb,56px);border-radius:50%}
 [data-target=moonwell]:is(:focus-visible,:hover){box-shadow:0 0 32px #98f7ff8f,inset 0 0 22px #ecfaffb3}
-.app[data-room=cellar] .room-name.has-target{opacity:1}
-.app[data-room=cellar] .gaze{display:none}
-.app[data-room=cellar] .room-name p:not(.gesture){display:block;font-size:clamp(.85rem,2vh,1rem);color:var(--ivory);margin-top:.25rem}
-.app[data-room=cellar] .room-name{pointer-events:none}
+.app:is([data-room=cellar],[data-room=bedroom]) .room-name.has-target{opacity:1}
+.app:is([data-room=cellar],[data-room=bedroom]) .gaze{display:none}
+.app:is([data-room=cellar],[data-room=bedroom]) .room-name p:not(.gesture){display:block;font-size:clamp(.85rem,2vh,1rem);color:var(--ivory);margin-top:.25rem}
+.app:is([data-room=cellar],[data-room=bedroom]) .room-name{pointer-events:none}
 @media (min-aspect-ratio:1/1) and (max-height:560px){
-  .app[data-room=cellar] .room-name{bottom:10px}
-  .app[data-room=cellar] .room-name h2{font-size:1.55rem}
+  .app:is([data-room=cellar],[data-room=bedroom]) .room-name{bottom:10px}
+  .app:is([data-room=cellar],[data-room=bedroom]) .room-name h2{font-size:1.55rem}
+}
+
+#plan-bedroom{min-height:44px;width:100%;margin:.75rem auto;flex-direction:row;gap:.84rem}
+#plan-bedroom strong{font-size:1.22rem}
+#view-mode{font-size:.83rem;line-height:1;letter-spacing:.05em;color:var(--ivory);min-width:44px;min-height:44px;text-shadow:0 1px 5px #07111d}
+#view-mode[aria-pressed=true]{color:var(--gold);text-decoration:underline;text-underline-offset:5px}
+#mode-notice{position:absolute;inset:15% auto auto 50%;translate:-50% 0;background:#071a29e8;color:var(--ivory);font-size:.86rem;padding:.6rem 1rem;border-radius:.4rem;text-align:center;width:min(90vw,36rem)}
+[data-stairs]{position:absolute;translate:-50% -50%;width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--gold);touch-action:none;z-index:2}
+[data-stairs=cellar]{color:#8ee7ff;left:44%;top:65%}
+[data-stairs=bedroom]{left:56%;top:65%}
+[data-stairs] svg{width:calc(var(--diameter,22px) + 9px);height:auto;background:#071427db;border:1px solid currentColor;border-radius:23%;padding:4px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;box-shadow:0 0 11px #061529a3;pointer-events:none}
+[data-stairs=cellar] svg{transform:scale(-1,-1)}
+[data-stairs]:is(:hover,:focus-visible) svg{color:ivory;scale:1.18}
+.touring [data-stairs]{display:none}
+[data-target=lamp] :is(.region-marker,.region-light){opacity:0!important}
+[data-target=lamp]:is(:focus-visible,:hover){border-radius:50%;box-shadow:0 0 19px #ffdb91,inset 0 0 19px #ffdb9166}
+.world:not(.volume):has([data-target=lamp][aria-pressed=true]) .scene-art{content:url('/castle/assets/press/night.webp')}
+.still-rooms[data-room=hall] .scene-art{content:url('/castle/assets/press/newhall.webp')}
+.app.walking[data-room=hall] .room-name p{transition:opacity .53s ease}
+.app.walking[data-room=hall].touch-first:not(.on-terrace) .room-name #room-subtitle,
+.app.walking[data-room=hall]:not(.touch-first) .room-name .gesture{display:none}
+.app.walking.learned[data-room=hall]:not(.on-terrace,.by-sea) .room-name p{opacity:0;animation:none}
+.app.walking[data-room=hall]:not(.learned,.touch-first,.by-sea,.on-terrace) .room-name #room-subtitle,
+.app.walking.touch-first[data-room=hall]:not(.learned,.by-sea,.on-terrace) .room-name .gesture{
+ display:block;margin:.35rem auto 0;max-width:96vw;font-size:clamp(.75rem,2.89vw,.96rem);line-height:1.4;text-shadow:0 1px 4px #041024;
+ animation:none;color:var(--ivory)
+}
+.app.walking.touch-first[data-room=hall]:not(.learned,.by-sea,.on-terrace) .room-name .gesture{font-size:clamp(.72rem,3.15vw,.95rem)}
+@media(max-width:370px){
+  #view-mode{font-size:.72rem;min-width:34px}
+  .settings{gap:0}
+  .room-footer{gap:0}
 }

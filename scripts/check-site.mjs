@@ -59,7 +59,7 @@ for(const [id,d] of Object.entries(content.details)) {
   if(!Object.values(content.rooms).some(room=>room.entries.includes(id))) failures.push(`Unreachable exhibit: ${id}`);
 }
 await local('/castle/assets/press/social-castle.jpg','index.html');
-for(const image of ['twilight','twilight-small','fiber','cellar','cellar-awake']) await local('/castle/assets/press/'+image+'.webp','index.html');
+for(const image of ['twilight','twilight-small','fiber','cellar','cellar-awake','newhall','bedroom','night']) await local('/castle/assets/press/'+image+'.webp','index.html');
 for(const css of ['base','styles','read']) {
   const source = await readFile(resolve(root,'castle/'+css+'.css'),'utf8');
   for(const [,url] of source.matchAll(/url\(['"]?([^'"()]+)['"]?\)/g)) await local(url,'castle/'+css+'.css');
