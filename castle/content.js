@@ -69,6 +69,11 @@ export const content = {
       ],
       "links": [
         {
+          "label": "Change the courier’s priorities",
+          "href": "/?trail=turn#great-hall",
+          "kind": "JiJi’s trail"
+        },
+        {
           "label": "The Last Inquisition · Beta playtest",
           "href": "https://store.steampowered.com/app/4469140/The_Last_Inquisition/",
           "kind": "Steam"
@@ -103,7 +108,13 @@ export const content = {
           "body": "I tested VICReg and BYOL-style regularization, then evaluated how the model handled wall collisions and layouts it hadn’t seen during training."
         }
       ],
-      "links": [],
+      "links": [
+        {
+          "label": "Try the prediction clock",
+          "href": "/?trail=orbit#observatory",
+          "kind": "JiJi’s trail"
+        }
+      ],
       "media": [
         {
           "type": "pending",
@@ -290,11 +301,27 @@ export const content = {
           "body": "I use small magnets to try different head positions and arm poses. On my Marneus Calgar, I can swap the bare head for a Terminator helmet and change the angle of his arms. Even a slight turn of the head changes where he seems to be looking."
         },
         {
-          "heading": "Beyond the models",
-          "body": "I build terrain for the tabletop too. The workshop here is an illustration inspired by my hobby."
+          "heading": "A drawer full of magnets",
+          "body": "My Scouts have removable heads, shoulder pads, kit and bases. My first two Deathwatch builds can even trade parts. I’ve also been working on my first Custodian, trying out the tall helmet and a bare head."
         }
       ],
-      "links": [],
+      "links": [
+        {
+          "label": "Try the three paint schemes",
+          "href": "/?trail=paint#workshop",
+          "kind": "JiJi’s trail"
+        },
+        {
+          "label": "My first game with the Scouts",
+          "href": "/?trail=scouts#workshop",
+          "kind": "JiJi’s trail"
+        },
+        {
+          "label": "A model inspired by my Gundam kits",
+          "href": "/?trail=sprue#hall",
+          "kind": "JiJi’s trail"
+        }
+      ],
       "media": [
         {
           "type": "pending",
@@ -308,14 +335,24 @@ export const content = {
     "jiji": {
       "title": "Meet JiJi",
       "eyebrow": "WORKSHOP / STUDIO COMPANION",
-      "summary": "JiJi is my black shorthair cat and studio companion.",
+      "summary": "My black shorthair has round amber eyes and a surprisingly loud purr. He almost never meows.",
       "sections": [
         {
+          "heading": "Code review",
+          "body": "When I leave my desk, JiJi sometimes takes my place. I once came back to a VS Code window full of giant letters. In the hall I’ve given him a typewriter of his own."
+        },
+        {
           "heading": "Around the castle",
-          "body": "Look for his silhouette on the bridge, beside the study window, and on the workshop bench."
+          "body": "JiJi will follow you up the stairs and through the sea gates. Hold a finger on the floor or press J to call him over. With sound on, give him a scratch to hear him purr."
         }
       ],
-      "links": [],
+      "links": [
+        {
+          "label": "Let JiJi try the typewriter",
+          "href": "/?trail=keys#hall",
+          "kind": "JiJi’s trail"
+        }
+      ],
       "media": [
         {
           "type": "pending",
@@ -399,6 +436,11 @@ export const content = {
         }
       ],
       "links": [
+        {
+          "label": "Sail from Wuhu to New York",
+          "href": "/?trail=river#hall",
+          "kind": "JiJi’s trail"
+        },
         {
           "label": "Background & experience",
           "roomHref": "#study/experience",
@@ -639,6 +681,11 @@ export const content = {
       ],
       "links": [
         {
+          "label": "Open the card catalogue",
+          "href": "/?trail=cards#study",
+          "kind": "JiJi’s trail"
+        },
+        {
           "label": "Software engineering profile · December 2026",
           "href": "/myResume/Cody-Jiang-Engineering-Dec2026.pdf",
           "kind": "PDF"
@@ -660,7 +707,13 @@ export const content = {
       "eyebrow": "STUDY / PHOTO ALBUM",
       "summary": "A few moments from GDC, graduation, and daily life.",
       "sections": [],
-      "links": [],
+      "links": [
+        {
+          "label": "Join me for hot pot on the terrace",
+          "href": "/?trail=supper#hall",
+          "kind": "JiJi’s trail"
+        }
+      ],
       "media": [
         {
           "type": "image",

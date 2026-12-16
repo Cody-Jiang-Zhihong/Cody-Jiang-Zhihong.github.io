@@ -1,13 +1,18 @@
+import {pieces,inRoom,occupied} from './keepsakes.js?v=paw1';
 import {coastTime} from './daylight.js';
-import {createVault,lens,project,pawHeight} from './vault.js?v=folio1';
+import {createVault,lens,project,pawHeight} from './vault.js?v=paw1';
 import {createJiJi} from './jiji.js?v=onyx2';
-import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=folio1';
+import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=paw1';
 
 const {sin,cos,PI,min,max,abs,hypot,atan2}=Math;
 const clamp=(n,a,b)=>min(b,max(a,n));
 const angle=(to,from)=>atan2(sin(to-from),cos(to-from));
 const exitNames=['great-hall','study','observatory','workshop','terrace','sea'];
 const roomFor=zone=>zone==='terrace'||zone==='sea'?'hall':zone;
+export function viewpoint(item){
+  const [x,,z]=globalPoint(item.zone,item.x-3.05*sin(item.r),0,item.z-3.05*cos(item.r));
+  return [x,z];
+}
 export function zoneAt(x,z){
   if(z< -4)return 'sea';
   if(z>32)return x>5?'terrace':x< -5?'study':'observatory';
@@ -18,6 +23,7 @@ export function zoneAt(x,z){
 export function clear(x,z){
   const area=zoneAt(x,z);
   if(area==='hall'){
+    if(occupied(area,x,z))return false;
     if(abs(x-ledger.x)<.86&&abs(z-ledger.z)<.67)return false;
     const a=abs(x);
     if(z< -3.35&&a>1.88||z>31.18&&min(a,abs(a-9.5))>1.05)return false;
@@ -32,6 +38,7 @@ export function clear(x,z){
     return true;
   }
   const [u,v]=localPoint(area,x,z);
+  if(occupied(area,u,v))return false;
   const [,y,,,w,d]=wings[area];
   if(abs(u)>w-.93||v>d-.92||area!=='sea'&&v<1.09&&abs(u)>(y?1.05:1.36))return false;
   if(area==='sea'){
@@ -130,13 +137,13 @@ export function createWalk(win,chime,visit,onError){
     $('scene-announcement').textContent='JiJi leans into your hand and purrs.';
   });
   const cam={x:0,y:1.8,z:-1,yaw:0,pitch:.235};
-  let zone='hall',room,world,nodes=[],targets=[],objects=[],keys=new Set(),auto=[],yawGoal,pitchGoal;
+  let zone='hall',room,world,nodes=[],targets=[],objects=[],keys=new Set(),seeking,auto=[],yawGoal,pitchGoal;
   let crossing=false,walking=false,drag,stick,selected=-1,hover=-1,hot=-1,locked=false;
   let handle=0,then=0,t=0,travel=0,beat=0,width=0,height=0,abort,lastInput=0,lastPaint=0;
   let budget=vault.software?475000:1870000,slow=0,frames=0;
   const blocked=()=>doc.hidden||!!doc.querySelector('dialog[open]');
   let originals=[];
-  const cancel=()=>{auto=[];yawGoal=pitchGoal=undefined;locked=false};
+  const cancel=()=>{auto=[];seeking=null;yawGoal=pitchGoal=undefined;locked=false};
   function halt(){
     win.cancelAnimationFrame(handle);handle=then=0;
     keys.clear();stick=drag=null;
@@ -150,7 +157,7 @@ export function createWalk(win,chime,visit,onError){
       $('scene-location').textContent='The Hall';
       $('return-hall').hidden=true;
     }
-    canvas.remove();rose.remove();book.remove();pet.remove();app.classList.remove('on-terrace','walking-now');
+    clearPieces();canvas.remove();rose.remove();book.remove();pet.remove();app.classList.remove('on-terrace','walking-now');
     $('stride').hidden=true;
     $('plan-terrace').hidden=$('plan-sea').hidden=$('go-sea').hidden=true;
     $('map-dialog').classList.remove('mapped');
@@ -203,7 +210,47 @@ export function createWalk(win,chime,visit,onError){
       pet.style.height=Math.round(clamp((1.22-.16*side)*unit,44,height*.44))+'px';
     }
   }
+  let shelfZone,showpieces=[];
+  function clearPieces(){
+    showpieces.forEach(o=>o.node.remove());showpieces=[];shelfZone=null;
+  }
+  function markPieces(){
+    if(zone!==shelfZone){
+      clearPieces();shelfZone=zone;
+      for(const item of inRoom[zone]){
+        const node=doc.createElement('button');
+        node.type='button';node.className='trail-mark';node.dataset.keepsake=item.id;
+        node.setAttribute('aria-label','Discover '+item.tag[0]);node.setAttribute('aria-haspopup','dialog');
+        node.innerHTML='<span>'+item.tag[0]+'</span><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#paw-print"/></svg>';
+        node.onclick=()=>{if(!blocked()&&walking){cancel();doc.dispatchEvent(new win.CustomEvent('castle:find',{detail:item.id}))}};
+        world.append(node);
+        showpieces.push({item,node,point:globalPoint(zone,item.x,item.y,item.z)});
+      }
+    }
+    for(const {item,node,point} of showpieces){
+      const [x,y,d]=project(point,cam,width,height);
+      const distance=hypot(point[0]-cam.x,point[2]-cam.z);
+      const maxDist=item.id==='sail'?13:11.5;
+      let hidden=d<.43||distance>maxDist||x<12||x>width-12||y<80||y>height-48;
+      if(!hidden&&zone==='hall'){
+        const dx=point[0]-cam.x,dz=point[2]-cam.z;
+        for(let v=.04;v<.98-1.18/distance;v+=.06){
+          if(!clear(cam.x+dx*v,cam.z+dz*v)){hidden=true;break}
+        }
+      }
+      if(node.hidden!==hidden)node.hidden=hidden;
+      if(hidden)continue;
+      const scale=height*.5*lens(width/height)[1]/d;
+      node.style.left=Math.round(x)+'px';node.style.top=Math.round(y)+'px';
+      node.style.width=Math.round(clamp(scale*item.w*1.46,46,width*.37))+'px';
+      node.style.height=Math.round(clamp(scale*1.02,42,height*.37))+'px';
+      node.classList.toggle('caption',distance<3.6||item.id==='keys'&&distance<8&&width>670);
+      node.classList.toggle('far',distance>8.7);
+      node.style.setProperty('--offset',Math.round(clamp(width/2-x,-Math.max(0,84-(width-x)),Math.max(0,84-x)))+'px');
+    }
+  }
   function mark(){
+    markPieces();
     if(room==='hall'){
       const [u,v,depth]=project([ledger.x,1.38,ledger.z],cam,width,height);
       book.hidden=zone!=='hall'||u<0||u>width||v<0||v>height||depth<.34||depth>12;
@@ -274,6 +321,10 @@ export function createWalk(win,chime,visit,onError){
   }
   function inspect(){
     if(!walking)return;
+    for(const {node} of showpieces){
+      if(node.hidden)continue;
+      if(Math.hypot(parseFloat(node.style.left)-width/2,parseFloat(node.style.top)-height/2)<Math.min(width,height)*.092){node.click();return}
+    }
     if(zone==='sea'){returnToHall();return}
     if(room==='hall'&&abs(angle(cam.yaw,PI))<.68&&cam.z<6){walkOutside();return}
     if(selected>=0){nodes[selected].click();return}
@@ -444,7 +495,11 @@ export function createWalk(win,chime,visit,onError){
       if(!auto.length){
         setGaze(-1);
         const area=zoneAt(x,z);
-        if(area!=='hall'&&Math.abs(localPoint(area,x,z)[0])<.01){
+        if(seeking){
+          const [a,h,b]=seeking;
+          yawGoal=atan2(a-x,b-z);pitchGoal=atan2(h-heightAt(x,z)-1.83,hypot(a-x,b-z));
+          seeking=null;
+        }else if(area!=='hall'&&Math.abs(localPoint(area,x,z)[0])<.01){
           yawGoal=wings[area][3];pitchGoal=area==='sea'?.082:area==='terrace'?.157:.145;
         }
       }
@@ -522,6 +577,14 @@ export function createWalk(win,chime,visit,onError){
     abort?.abort();
     abort=new win.AbortController();
     const opt={signal:abort.signal};
+    doc.addEventListener('castle:seek',({detail})=>{
+      const item=pieces.find(p=>p.id===detail);
+      if(!item||!walking)return;
+      keys.clear();
+      walkTo(...viewpoint(item));
+      seeking=globalPoint(item.zone,item.x,item.y,item.z);
+      $('scene-title').focus({preventScroll:true});
+    },opt);
     const keep=walking&&crossing&&roomFor(zone)===name;
     if(!keep){
       if(zone==='sea'&&name!=='hall'){
@@ -542,7 +605,7 @@ export function createWalk(win,chime,visit,onError){
     objects=[...points];
     nodes=[...world.querySelectorAll('.spatial-region')];
     originals=nodes.map(n=>[n,n.style.cssText,n.querySelector('.region-marker').style.cssText]);
-    rose.remove();book.remove();
+    clearPieces();rose.remove();book.remove();
     if(room==='hall'){
       world.append(rose,book);
       const terrace=nodes[0].cloneNode(true);

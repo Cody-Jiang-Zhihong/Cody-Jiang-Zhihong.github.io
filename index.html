@@ -26,17 +26,26 @@
       document.head.append(image);
     }
   </script>
-  <link rel="modulepreload" href="/castle/content.js">
+  <link rel="modulepreload" href="/castle/content.js?v=paw1">
   <link rel="stylesheet" href="/castle/base.css?v=folio1">
   <link rel="stylesheet" href="/castle/styles.css?v=surf1">
   <link rel="stylesheet" href="/castle/folio.css?v=folio1">
   <script type="module" src="/castle/visits.js?v=folio1"></script>
-  <script type="module" src="/castle/app.js?v=folio1"></script>
+  <link rel="stylesheet" href="/castle/trail.css?v=paw1">
+  <script type="module" src="/castle/trail.js?v=paw1"></script>
+  <script type="module" src="/castle/app.js?v=paw1"></script>
   <script type="module" src="/castle/ambience.js?v=surf1"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
     <symbol id="waves" viewBox="0 0 24 24"><path d="M1 15q3 2 6 0t5 0 6 0 5 0M1 20q3 2 6 0t5 0 6 0 5 0M6 11a6 6 0 1 1 12 0M12 1v2M2 7l2 1M22 7l-2 1"/></symbol>
+    <symbol id="paw-print" viewBox="0 0 32 32" fill="currentColor" stroke="none">
+      <path d="M16 13C11 13 5 21 5 25C5 32 12 28 16 28S27 32 27 25C27 21 21 13 16 13Z"/>
+      <ellipse cx="11.6" cy="7.4" rx="3.1" ry="4.8" transform="rotate(-11 12 7)"/>
+      <ellipse cx="20.4" cy="7.4" rx="3.1" ry="4.8" transform="rotate(11 20 7)"/>
+      <ellipse cx="4.4" cy="14.4" rx="2.8" ry="4.3" transform="rotate(-25 4 14)"/>
+      <ellipse cx="27.6" cy="14.4" rx="2.8" ry="4.3" transform="rotate(25 28 14)"/>
+    </symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 1 5-3 10-1V5c-3-1-7-1-10 1v14"/></symbol>
     <symbol id="entrance" viewBox="0 0 24 24"><path d="M2 21h20M4 21V11q0-5 8-9 8 4 8 9v10M7 21V11q0-3 5-6 5 3 5 6v10M12 6v15M9.5 14v1m5-1v1"/></symbol>
     <symbol id="pin" viewBox="0 0 24 24"><path d="M12 1 15 9 23 12 15 15 12 23 9 15 1 12 9 9Z" fill="currentColor" stroke="none"/></symbol>
@@ -112,6 +121,7 @@
           <button id="return-hall" hidden><svg class="icon"><use href="#entrance"/></svg>Hall</button>
           <button id="map-control" aria-label="Open castle floor plan" hidden><svg class="icon"><use href="#compass"/></svg>Map</button>
           <button id="go-sea" hidden aria-label="Walk to the Sea Court" title="Walk through the sea gates"><svg class="icon"><use href="#waves"/></svg>Sea Court</button>
+          <button type="button" class="trail-entry" aria-haspopup="dialog" aria-label="JiJi’s trail" title="JiJi’s trail (K)"><svg class="icon"><use href="#paw-print"/></svg></button>
           <button id="room-guide" hidden><svg class="icon"><use href="#book"/></svg>Room guide</button>
         </div>
       </section>
@@ -139,6 +149,14 @@
     <p>Drag to look around · Tap to return</p>
     <button id="lower-scope" aria-label="Return to the observatory"><svg class="icon"><use href="#close"/></svg></button>
   </dialog>
+  <dialog id="trail-dialog" aria-labelledby="trail-title">
+    <div class="trail-head">
+      <button id="trail-toc" type="button"><svg class="icon"><use href="#paw-print"/></svg><span>JiJi’s trail</span><b></b></button>
+      <button id="trail-language" type="button">中文</button>
+      <button id="trail-close" type="button" aria-label="Close trail"><svg class="icon"><use href="#close"/></svg></button>
+    </div>
+    <div id="trail-page"></div>
+  </dialog>
   <dialog id="guestbook" aria-label="The castle guestbook">
     <button id="close-book" autofocus class="close-dialog" aria-label="Close guestbook"><svg class="icon"><use href="#close"/></svg></button>
     <div id="book-pages"></div>
@@ -152,6 +170,7 @@
           <a href="#study/experience">Experience</a>
           <a href="#study/about">About</a>
           <a href="#study/contact">Contact</a>
+          <button type="button" class="trail-entry" aria-haspopup="dialog">JiJi’s trail <svg class="icon"><use href="#paw-print"/></svg></button>
           <button type="button" id="open-book" aria-haspopup="dialog">Guestbook <svg class="icon"><use href="#book"/></svg></button>
         </nav>
     <div id="destinations" class="destinations" hidden></div>
@@ -160,8 +179,8 @@
        <label><input type="checkbox" id="visit-off"> Turn off visit statistics on this browser</label>
     </details>
     <div class="controls-note"><p class="detail-eyebrow">Exploration</p>
-      <p class="keys">Walk with WASD. Drag to look around or use the arrow keys. Click the floor to walk there, or choose a glimmer to visit an exhibit. E interacts, M opens the map. Press B in the hall to sign the guestbook. Press J to call JiJi, then click to pet him. The gates behind you open to the sea. Click the water for a surprise or press T to preview the sky.</p>
-      <p class="touch">Drag to look around. Use the left stick or tap the floor to walk. Tap a glimmer to visit a room or exhibit. Hold the floor to call JiJi. Tap him to pet him. Tap the waves icon to walk outside, then tap the time to preview the sky.</p>
+      <p class="keys">Walk with WASD. Drag to look around or use the arrow keys. Click the floor to walk there, or choose a glimmer to visit an exhibit. E interacts, M opens the map. Follow the golden paws or press K to open JiJi’s trail. Press B in the hall to sign the guestbook. Press J to call JiJi, then click to pet him. The gates behind you open to the sea. Click the water for a surprise or press T to preview the sky.</p>
+      <p class="touch">Drag to look around. Use the left stick or tap the floor to walk. Tap a glimmer to visit a room or exhibit. Tap a golden paw to uncover a story. Hold the floor to call JiJi. Tap him to pet him. Tap the waves icon to walk outside, then tap the time to preview the sky.</p>
     </div>
   </dialog>
   <dialog id="map-dialog" class="map-dialog" aria-labelledby="map-title">
@@ -193,6 +212,7 @@
       <button type="button" id="plan-sea" aria-label="Walk through the sea gates" hidden>Sea Court</button>
       <button type="button" id="plan-terrace" aria-label="Walk to the moon terrace" hidden>Terrace</button>
     </div>
+    <button type="button" class="trail-entry trail-on-map" aria-haspopup="dialog"><svg class="icon"><use href="#paw-print"/></svg> JiJi’s trail <span>0 / 10</span></button>
     <button id="revisit-gate" class="text-link">Return to the front door</button>
   </dialog>
   <dialog id="guide-dialog" class="guide-dialog" aria-labelledby="guide-title">

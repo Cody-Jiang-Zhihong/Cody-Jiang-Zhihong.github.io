@@ -48,3 +48,28 @@ test('the rose window sends eight visible, finite streams into the hall',()=>{
   for(const samples of [spell.light,spell.opaque])assert.ok(samples.every(Number.isFinite));
   assert.equal(liveObjects(b,'hall',1,16).light.length,idle.light.length);
 });
+
+import {pieces} from '../castle/keepsakes.js';
+import {viewpoint,segment} from '../castle/walk.js';
+
+test('each object has a clear stopping point and routes from every other object',()=>{
+  const stops=pieces.map(p=>{
+    const v=viewpoint(p);
+    assert.equal(zoneAt(...v),p.zone);
+    assert.ok(clear(...v),p.id);
+    const [x,,z]=globalPoint(p.zone,p.x,0,p.z);
+    assert.equal(clear(x,z),false);
+    return v;
+  });
+  for(const start of [[0,-1],...stops]){
+    for(const end of stops){
+      const path=pathTo(start,end);
+      assert.deepEqual(path.at(-1),end);
+      let last=start;
+      for(const v of path){
+        assert.ok(segment(last,v),'blocked path from '+last+' to '+v);
+        last=v;
+      }
+    }
+  }
+});

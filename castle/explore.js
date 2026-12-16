@@ -1,5 +1,5 @@
 import {coastTime} from './daylight.js';
-import { createWalk } from './walk.js?v=folio1';
+import { createWalk } from './walk.js?v=paw1';
 import { illuminate } from './light.js?v=onyx2';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
@@ -120,8 +120,8 @@ export function createExplorer(win, motion, portrait, visit) {
     }
     keys.textContent=walking?walkKeys:'A and D turn, W and S move closer or back. E interacts and M opens the map.';
     touch.textContent=walking?walkTouch:'Swipe to turn. Tap a glimmer to explore.';
-    gesture.textContent=walking?'Drag to look · Tap the floor to walk':'Swipe to turn · Tap a light to enter';
-    if(room==='hall')$('room-subtitle').textContent=walking?'WASD to walk · Drag to look · Click the floor to move':'Click a doorway or use W A S D to explore.';
+    gesture.textContent=walking?'Drag to look · Tap the floor to walk · Follow the paws':'Swipe to turn · Tap a light to enter';
+    if(room==='hall')$('room-subtitle').textContent=walking?'WASD to walk · Drag to look · Follow JiJi’s golden paws':'Click a doorway or use W A S D to explore.';
     if(walking){
       walk.enter(world,room,points);
       return;

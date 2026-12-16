@@ -1,7 +1,7 @@
 import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=gate3';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=folio1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=paw1';
 import {companionShader} from './coat.js?v=onyx2';
 import {drawJiJi} from './jiji.js?v=onyx2';
 
@@ -118,6 +118,13 @@ void main(){
       if(x>14.&&p.x>0.)ambient+=vec3(.15,.053,.025);
     }
     fire+=pool((p-vec3(.59,1.54,5.06))*1.02);
+    // Lamps over the smaller tables. Use the actual room coordinates.
+    if(z<14. && x<8.){
+      fire+=pool((p-vec3(-2.36,1.76,6.46))*1.26)*1.38;
+      fire+=pool((lp-vec3(4.77,1.82,8.74))*.91);
+    }else if(z>32.){
+      fire+=pool((p-vec3(-11.17,6.1,36.91))*.99)+pool((p-vec3(1.73,6.36,36.97))*.99)+pool((p-vec3(7.64,5.73,38.1))*.98);
+    }else if(x>14.)fire+=pool((vec3(x,h,abs(z-12.))-vec3(19.75,1.72,1.9))*.97);
     float amber=max(fire-.255,0.)*flicker*.57;
     vec3 illum=ambient+vec3(2.67,1.23,.44)*amber;
     float moon=pool((lp-vec3(0.,15.,30.))*.21);
@@ -319,7 +326,6 @@ export function createVault(canvas){
     }
     if(ready)blit(cached,output,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     for(const id of key==='hall'?['hall']:towardHall?['hall',key]:[key]){
-      if(id==='sea')continue;
       motion[id]=batch(liveObjects(scratch,id,time,event),motion[id]);
       visible.push(motion[id]);
     }

@@ -1,3 +1,4 @@
+import {furnish,mechanisms} from './curios.js?v=paw1';
 import {seaCourt} from './shore.js?v=gate3';
 // World space is measured in metres. X runs east, Y is height, +Z is north.
 const {sin,cos,PI,hypot,abs,min,max}=Math,TAU=2*PI;
@@ -478,7 +479,7 @@ export function buildCastle(){
       glimmer(.41,1.44,-.09,.018,hot,1.1,30);
     });
   }
-  shell();lectern();rooms.hall=b.finish();
+  shell();lectern();furnish(b,'hall');rooms.hall=b.finish();
 
   function stand(x,z,w,d,h){
     box(x,0,z,w*.85,.18,d*.85,ink);
@@ -651,6 +652,7 @@ export function buildCastle(){
       if(key==='sea')seaCourt(b,{arch,flag,paving,windowAt,column},wings.hall[4]);
       else if(key==='terrace')terrace();
       else annex(key,w,d);
+      furnish(b,key);
     });
     rooms[key]=b.finish();
   }
@@ -661,6 +663,7 @@ export function liveObjects(b,key,t,event=-1){
   const {at,glimmer,line,tri,box,face,disc,ring,pillar}=b;
   const [x,y,z,a]=wings[key];
   at(x,y,z,a,()=>{
+    mechanisms(b,key,t);
     if(key==='hall' && event>=0 && event<16){
       // Eight streams unspool from the rose, cross over the stairs and wrap
       // around the inlaid sun. Each has a luminous leading edge and tail.

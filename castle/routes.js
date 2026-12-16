@@ -1,4 +1,4 @@
-import { content } from './content.js';
+import { content } from './content.js?v=paw1';
 
 export const roomIds = ['gate','hall', ...Object.keys(content.rooms)];
 export const aliases = {

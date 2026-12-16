@@ -1,10 +1,10 @@
 import { mountBook } from './folio.js?v=folio1';
 import { crossing, createTour } from './journey.js?v=onyx1';
 import { lookThrough } from './telescope.js?v=night1';
-import { createExplorer } from './explore.js?v=folio1';
-import { content } from './content.js';
+import { createExplorer } from './explore.js?v=paw1';
+import { content } from './content.js?v=paw1';
 import { hallway, exhibits } from './scene-map.js?v=night1';
-import { parseRoute, pathFor } from './routes.js?v=surf1';
+import { parseRoute, pathFor } from './routes.js?v=paw1';
 import { renderMedia, stopMedia } from './media.js';
 
 const $ = id => document.getElementById(id);
@@ -567,7 +567,7 @@ $('share-exhibit').addEventListener('click',async()=>{
 });
 document.addEventListener('keydown',e=>{
   usingKeyboard = true;
-  if(guestbook.open)return;
+  if(guestbook.open||$('trail-dialog').open)return;
   if(e.key?.toLowerCase()==='b'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&currentRoom==='hall'&&!document.querySelector('dialog[open]')){
     e.preventDefault();openBook();return;
   }
