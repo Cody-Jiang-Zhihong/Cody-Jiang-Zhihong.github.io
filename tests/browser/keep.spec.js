@@ -53,7 +53,7 @@ test('the map leads up to the terrace and illustrated mode restores the hall',as
   await expect(page.locator('.keep')).toBeVisible();
 });
 
-test('the observatory approach walks around the captain on the landing',async({page})=>{
+test('the observatory approach passes between the two door guards',async({page})=>{
   test.setTimeout(52000);
   await page.goto('/#hall');
   await expect(page.locator('.is-visible .world')).toBeVisible();

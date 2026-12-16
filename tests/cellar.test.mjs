@@ -73,14 +73,14 @@ test('door guards leave an open aisle to the stairs and canopy',()=>{
   assert.equal(sentries.length,2);
   assert.equal(west.steps,16);
   assert.equal(west.end,-3);
-  assert.equal(posts.length,11);
+  assert.equal(posts.length,16);
   assert.equal(posts.filter(([id])=>id==='sea').length,2);
-  assert.equal(new Set(posts.map(([name])=>name)).size,8);
+  assert.equal(posts.filter(([,,,,rank])=>rank==='marine').length,13);
   for(const [,x,z] of posts)assert.ok(!clear(x,z));
   for(const [u,v] of sentries)assert.ok(!clear(14+v,east.z-u));
   for(const s of [-1,1])assert.ok(clear(s*2.16,11.28));
   for(const s of [-1,1])assert.ok(segment([s*8,12],[s*17,12]));
-  assert.ok(segment([0,-1],[0,27]));
+  assert.ok(segment([0,-1],[0,33.68]));
   assert.ok(segment([14,east.z],[37,east.z]));
   assert.ok(!clear(14+suite.bed,east.z));
   const from=[-14-cellar.entry,west.z],goal=[14+suite.stop,east.z];
@@ -100,26 +100,54 @@ test('both wings and their moving light sources produce finite geometry',()=>{
 
 import {posture,sentryParts} from '../castle/watch.js';
 import {dock,keelZ} from '../castle/airship.js';
-test('the second-floor formation leaves a route on each side of the captain',()=>{
+test('guards flank the jambs, never the path through an entrance',()=>{
   const trio=posts.filter(([,,,,rank])=>rank!=='marine').sort((a,b)=>a[1]-b[1]);
-  assert.deepEqual(trio.map(([,,,,rank])=>rank),['sergeant','captain','lieutenant']);
-  assert.equal(trio[1][1],0);
-  assert.equal(trio[0][1],-trio[2][1]);
+  assert.deepEqual(trio.map(([id,,,,rank])=>[id,rank]),
+    [['study','sergeant'],['observatory','captain'],['terrace','lieutenant']]);
   for(const [i,p] of trio.entries()){
     const [,x,z]=p;
     assert.equal(heightAt(x,z),4.5);
     assert.deepEqual(posture(p,0,{x:0,z:21},i).legs.slice(0,3),[x,4.5,z]);
   }
-  assert.equal(posts.filter(([,,,,rank])=>rank==='marine').length,8);
-  for(const s of [-1,1]){
-    const lane=s*1.56;
-    assert.ok(segment([lane,24],[lane,30.25]));
-    assert.ok(segment([lane,30.25],[0,31.2]));
+  for(const [id,axis,mid,opening] of [
+    ['study',1,-9.5,1.83],['observatory',1,0,2.3],['terrace',1,9.5,1.83],
+    ['workshop',2,12,2.2],['great-hall',2,12,2.2],['pier',2,keelZ,1.46],
+    ['sea',1,0,2.75],['east-stair',2,east.z,east.radius]]){
+    const pair=posts.filter(([room,x])=>room===id||id==='east-stair'&&room==='terrace'&&x>12);
+    const offsets=pair.map(p=>p[axis]-mid).sort((a,b)=>a-b);
+    assert.equal(pair.length,2,id);
+    assert.ok(offsets[0]<-opening&&offsets[1]>opening,id);
   }
-  const step=[0,24],arch=[0,30.05];
-  walk(step,pathTo(step,arch),arch);
-  assert.ok(segment(arch,[0,33.68]));
-  walk(arch,pathTo(arch,step),step);
+  assert.equal(posts.filter(([id])=>id==='cellar').length,1);
+  assert.ok(24-west.z-west.radius<.25);
+  for(const dx of [-.45,0,.45]){
+    for(const x of [-9.5,0,9.5])assert.ok(segment([x+dx,25.6],[x+dx,33.68]));
+    for(const s of [-1,1])assert.ok(segment([s*8,12+dx],[s*17,12+dx]));
+    assert.ok(segment([-9,west.z+dx],[-16,west.z+dx]));
+    assert.ok(segment([7,east.z+dx],[16,east.z+dx]));
+    assert.ok(segment([0,keelZ+dx],[-19,keelZ+dx]));
+    assert.ok(segment([dx,-14],[dx,0]));
+  }
+});
+
+test('only the sergeant has green lenses, green light and a gilded skull badge',()=>{
+  for(const rank of ['sergeant','captain','lieutenant','marine']){
+    const {opaque,light}=sentryParts(builders(),1,rank).helm;
+    const green=(m,i)=>m[i+6]>m[i+5]*2&&m[i+6]>m[i+7]*1.6;
+    const eyes=new Set(),glow=new Set();
+    let sockets=0,gold=0;
+    for(let i=0;i<opaque.length;i+=10){
+      if(green(opaque,i))eyes.add(Math.sign(opaque[i]));
+      if(opaque[i+1]<2.47||opaque[i+2]>-.30||opaque[i+9]!==1)continue;
+      if(opaque[i+5]<.2&&opaque[i+6]<.12)sockets++;
+      if(opaque[i+5]>.8&&opaque[i+6]>.5)gold++;
+    }
+    for(let i=0;i<light.length;i+=10)if(green(light,i))glow.add(Math.sign(light[i]));
+    const expected=rank==='sergeant'?2:0;
+    assert.equal(eyes.size,expected);
+    assert.equal(glow.size,expected);
+    assert.equal(sockets>6&&gold>10,rank==='sergeant');
+  }
 });
 
 test('helmet paint is independent of stance and only one officer wears each red pattern',()=>{

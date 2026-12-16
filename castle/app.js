@@ -1,7 +1,7 @@
 import { mountBook } from './folio.js?v=folio1';
 import { crossing, createTour } from './journey.js?v=home3';
 import { lookThrough } from './telescope.js?v=night1';
-import { createExplorer } from './explore.js?v=watch11';
+import { createExplorer } from './explore.js?v=doorposts1';
 import { content } from './content.js?v=paw1';
 import { hallway, exhibits } from './scene-map.js?v=night1';
 import { parseRoute, pathFor } from './routes.js?v=home3';
@@ -30,10 +30,11 @@ guestbook.addEventListener('close',()=>{
   if(location.search==='?guestbook')history.replaceState(history.state,'',location.pathname+location.hash);
 });
 const portrait = matchMedia('(max-aspect-ratio: 1/1) and (orientation: portrait)');
+const stairGuide='At the landing, turn right for the bedroom. Face the hall at either end to climb the blue stairs.';
 // Enhance the existing page shell, including a cached copy of the entry page.
 function installViewControls(){
   const style=document.querySelector('link[href*="/castle/styles.css"]');
-  if(style)style.href='/castle/styles.css?v=watch11';
+  if(style)style.href='/castle/styles.css?v=doorposts1';
   const view=document.createElement('button');
   view.id='view-mode';view.type='button';view.hidden=true;
   $('effects').before(view);
@@ -42,7 +43,7 @@ function installViewControls(){
   $('walk-spark').before(notice);
   const guide=document.createElement('p');
   guide.className='stair-directions';
-  guide.textContent='For the third floor, take the red carpet upstairs and turn right at the balcony.';
+  guide.textContent=stairGuide;
   document.querySelector('.trail-on-map').before(guide);
 }
 installViewControls();
@@ -391,7 +392,7 @@ function updateHud(room) {
   explorer.enter(layers[layerIndex].querySelector('.world'), room, features(room));
   buildDirectory(room);
   document.title = app.classList.contains('by-sea')?'The Sea Court — Cody Jiang':gate ? 'Cody Jiang — A Castle of Small Worlds' : title(room) + ' — Cody Jiang';
-  if(!app.classList.contains('by-sea')) $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Eleven blue-armoured sentries stand watch. At the top of the main stairs, the captain stands between the red-helmeted sergeant on the left and the striped-helmet lieutenant on the right. The west stairs descend beyond the gallery. The east stairs lead up from the balcony to the third floor, where two Custodians guard the bedroom.' : 'Entered '+title(room)+'. '+$('room-subtitle').textContent;
+  if(!app.classList.contains('by-sea')) $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Guards flank the doors. Upstairs, look for the sergeant with green lenses and a gold skull on his red helmet by the Study, the captain by the Observatory and the striped-helmet lieutenant by the Moon Terrace. The west stairs descend beyond the gallery. The east stairs lead up from the balcony to the third floor, where two Custodians guard the bedroom.' : 'Entered '+title(room)+'. '+$('room-subtitle').textContent;
   locateOnMap(app.classList.contains('by-sea')?'sea':room);
 }
 function locateOnMap(room){
@@ -399,7 +400,7 @@ function locateOnMap(room){
   mapDialog.classList.toggle('side-floor',remote);
   mapDialog.querySelector('.stair-directions').textContent=remote?
     (room==='cellar'?'Follow the blue runner up to the Hall.':'Walk past the gold sentries and down the red stairs.') :
-    'For the third floor, take the red carpet upstairs and turn right at the balcony.';
+    stairGuide;
   document.querySelectorAll('.plan-room').forEach(button=>{
     const here = button.dataset.room === room;
     if(here) button.setAttribute('aria-current','location'); else button.removeAttribute('aria-current');

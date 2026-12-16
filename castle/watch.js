@@ -100,6 +100,30 @@ function captainArms(b,shell,gem,blue,edge){
   });
 }
 
+// A small gilded skull follows the rake of the red helmet. The bevel and
+// recessed-looking sockets keep its outline readable from the stairs.
+function skullBadge({tri,quad}){
+  const p=(x,y,d=0)=>[x,2.515+y,-.308+.38*y-d];
+  const rim=[[0,.081],[.039,.075],[.068,.055],[.079,.022],[.072,-.011],
+    [.064,-.035],[.037,-.045],[.033,-.074],[0,-.078]];
+  const shade=0xa45c17,bright=0xffdf79,shadow=0x27170f;
+  for(const s of [-1,1]){
+    const edge=rim.map(([x,y])=>[p(s*x,y,-.039),p(s*x,y,.004),p(s*x*.86,y*.86,.018)]);
+    for(let i=1;i<edge.length;i++){
+      const a=edge[i-1],b=edge[i];
+      quad(a[0],b[0],b[1],a[1],shade);
+      quad(a[1],b[1],b[2],a[2],i<4?bright:gold,0,1);
+      tri(a[2],b[2],p(0,0,.018),i<4?0xffc342:gold,1,1);
+    }
+    const eye=(x,y)=>p(s*x,y,.021);
+    quad(eye(.011,.003),eye(.056,.017),eye(.057,-.01),eye(.03,-.026),shadow,0,1);
+    tri(eye(.011,.003),eye(.03,-.026),eye(.014,-.017),shadow,1,1);
+    tri(eye(.008,.009),eye(.062,.023),eye(.019,.017),bright,1,1);
+    quad(eye(.008,-.046),eye(.012,-.046),eye(.012,-.066),eye(.008,-.066),shade,0,1);
+  }
+  tri(p(0,-.019,.021),p(-.011,-.04,.021),p(.011,-.04,.021),shadow,1,1);
+}
+
 export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
   const {at,quad,tri,box,face,pillar,line,disc,glimmer}=b;
   const captain=!custodes&&rank==='captain';
@@ -194,15 +218,18 @@ export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
     if(rig)rig.coat=b.finish();
     // Sealed helmet, brow, cheek guards and eye lenses.
     const striped=!custodes&&rank==='lieutenant';
-    const helm=!custodes&&rank==='sergeant'?ruby:metal;
+    const sergeant=!custodes&&rank==='sergeant';
+    const helm=sergeant?ruby:metal;
+    const lens=custodes?0x76fcff:sergeant?0x2dff74:0xff3524;
+    const glow=custodes?0x1bcfff:sergeant?0x00f852:0xff1507;
     pillar(0,2.21,0,.25,.224,dark);
     shell(0,2.246,-.055,.231,.247,[[0,.88],[.094,.987,helm],[.17,.99,dark],[.19,1.06,trim],[.275,.96,helm],[.357,.752,helm],[custodes?.59:.395,custodes?.43:.37,helm],[custodes?.69:.4,0,helm]],striped?24:12,striped);
     for(const s of [-1,1]){
-      line([s*.026,2.354,-.312],[s*.157,2.39,-.258],.022,custodes?0x76fcff:0xff3524,1);
+      line([s*.026,2.354,-.312],[s*.157,2.39,-.258],sergeant?.025:.022,lens,1);
       line([s*.017,2.405,-.315],[s*.161,2.44,-.272],.024,custodes?lit:helm);
       box(s*.216,2.267,-.045,.081,.18,.14,helm);
       tri([s*.163,2.34,-.26],[s*.009,2.349,-.339],[s*.111,2.182,-.278],custodes?lit:helm,1.08);
-      glimmer(s*.084,2.374,-.335,.096,custodes?0x1bcfff:0xff1507,.82);
+      glimmer(s*.084,2.374,-.335,.096,glow,.82);
     }
     if(custodes){
       line([0,2.18,-.296],[0,2.736,-.203],.038,lit);
@@ -212,7 +239,8 @@ export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
     }else{
       for(let i=-2;i<=2;i++)box(i*.029,2.22,-.338,.015,.096,.039,dark);
       if(!striped){
-        box(0,2.478,-.283,.052,.09,.029,gold);
+        if(sergeant)skullBadge(b);
+        else box(0,2.478,-.283,.052,.09,.029,gold);
         box(0,2.617,0,.068,.038,.252,helm);
       }
     }

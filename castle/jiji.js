@@ -1,3 +1,4 @@
+import {nextFloor} from './lofts.js?v=upper1';
 // JiJi travels on the same floor plan as the visitor. A spot a few steps
 // ahead keeps him in view even when the visitor never looks down.
 const {sin,cos,abs,atan2,hypot,min,max,PI}=Math;
@@ -10,18 +11,18 @@ function beside(cam,aspect,near,segment){
   const portrait=aspect<1.05;
   const d=near?1.64:clamp((portrait?3.72:5.25)+3.7*(cam.pitch-.166),2.15,portrait?4.1:5.5);
   const offset=near?.14:min(2.25,d*min(.49,aspect*(portrait?.326:.47)))*(portrait?-1:1);
-  const start=[cam.x,cam.z],c=cos(cam.yaw),s=sin(cam.yaw);
+  const start=[cam.x,cam.z,cam.upper],c=cos(cam.yaw),s=sin(cam.yaw);
   // Narrow arches favour single file. Try the far side before shortening
   // the lead so he can keep running past a chair or a column.
   for(const distance of [d,d*.76,d*.48,1.05]){
     for(const side of [1,.55,-.76,0]){
       const x=side*offset*distance/d;
-      const goal=[cam.x+c*x+s*distance,cam.z-s*x+c*distance];
+      const goal=[cam.x+c*x+s*distance,cam.z-s*x+c*distance,cam.upper];
       if((cam.z< -4)===(goal[1]< -4)&&segment(start,goal))return goal;
     }
   }
   for(const turn of [1.15,-1.15,2.1,-2.1,PI]){
-    const goal=[cam.x+1.57*sin(cam.yaw+turn),cam.z+1.57*cos(cam.yaw+turn)];
+    const goal=[cam.x+1.57*sin(cam.yaw+turn),cam.z+1.57*cos(cam.yaw+turn),cam.upper];
     if((cam.z< -4)===(goal[1]< -4)&&segment(start,goal))return goal;
   }
   return start;
@@ -32,22 +33,22 @@ export function createJiJi({segment,pathTo}){
   const cat={};
   function plan(cam,ratio,now){
     const goal=beside(cam,ratio,close,segment);
-    const from=[cat.x,cat.z];
+    const from=[cat.x,cat.z,cat.upper];
     route=segment(from,goal)?[goal]:pathTo(from,goal);
     // Sweep around the visitor on a U-turn instead of running through
     // their feet. In narrow doorways the collision-free route takes priority.
-    if(route.length===1){
+    if(route.length===1&&!!cam.upper===!!cat.upper){
       const dx=goal[0]-cat.x,dz=goal[1]-cat.z,len=hypot(dx,dz);
       const u=cam.x-cat.x,v=cam.z-cat.z;
       const f=u*dx+v*dz,det=u*dz-v*dx;
       if(f>0&&f<len*len&&abs(det)<len*.98){
         sweep: for(const radius of [1.54,1.26,1.02])for(const s of [det>0?-1:1,det>0?1:-1]){
-          const mid=[cam.x+s*dz*radius/len,cam.z-s*dx*radius/len];
+          const mid=[cam.x+s*dz*radius/len,cam.z-s*dx*radius/len,cam.upper];
           if(!segment(from,mid))continue;
           if(segment(mid,goal)){route.unshift(mid);break sweep}
           // The reading desk and the guestbook can obstruct the far
           // half of the arc. Rejoin the aisle beyond the visitor.
-          const exit=[cam.x+1.96*dx/len,cam.z+1.96*dz/len];
+          const exit=[cam.x+1.96*dx/len,cam.z+1.96*dz/len,cam.upper];
           if(radius>1.2&&segment(mid,exit)&&segment(exit,goal)){
             route.unshift(mid,exit);break sweep;
           }
@@ -59,7 +60,7 @@ export function createJiJi({segment,pathTo}){
   }
   function place(cam,ratio){
     const [x,z]=beside(cam,ratio,false,segment);
-    Object.assign(cat,{x,z,yaw:atan2(cam.x-x,cam.z-z),speed:0,phase:0,curl:ratio<1.05?-1:1,sit:1,petTime:10});
+    Object.assign(cat,{x,z,upper:cam.upper,yaw:atan2(cam.x-x,cam.z-z),speed:0,phase:0,curl:ratio<1.05?-1:1,sit:1,petTime:10});
     route=[];rest=2;anchor={...cam};aspect=ratio;until=0;close=false;
   }
   function call(cam,ratio,now){
@@ -87,7 +88,9 @@ export function createJiJi({segment,pathTo}){
         cat.speed+=clamp(desired*max(0,cos(turn))-cat.speed,-42*h,35*h);
         const step=min(len,cat.speed*h);
         if(len>.00001&&step>0){
-          cat.x+=dx/len*step;cat.z+=dz/len*step;
+          cat.x+=dx/len*step;
+          const z=cat.z+dz/len*step;
+          cat.upper=nextFloor(cat.upper,cat.z,cat.x,z);cat.z=z;
           cat.phase+=step*2*PI/(1.14+.126*cat.speed);
         }
         if(len-step<.00001)route.shift();

@@ -1,7 +1,8 @@
+import {buildLoft,loftFloor} from './lofts.js?v=upper1';
 import {shipHeight} from './airship.js?v=harbor1';
-import {flights,flightAt,point,local,west,east,floorLevel,suite} from './levels.js?v=watch11';
-import {buildSuite,hearthside,lampLight} from './home.js?v=watch11';
-import {buildCellar,cellar,moonwell} from './cellar.js?v=watch11';
+import {flights,flightAt,point,local,west,east,floorLevel,suite} from './levels.js?v=doorposts1';
+import {buildSuite,hearthside,lampLight} from './home.js?v=doorposts1';
+import {buildCellar,cellar,moonwell} from './cellar.js?v=doorposts1';
 import {furnish,mechanisms} from './curios.js?v=home3';
 import {seaCourt} from './shore.js?v=harbor1';
 // World space is measured in metres. X runs east, Y is height, +Z is north.
@@ -30,7 +31,8 @@ export function localPoint(key,x,z){
   return [(x-a)*cos(r)-(z-d)*sin(r),(z-d)*cos(r)+(x-a)*sin(r)];
 }
 // Value 0 is the floor. The top landing and the terrace share a level.
-export function heightAt(x,z){
+export function heightAt(x,z,upper=false){
+  if(upper)return loftFloor(x,z);
   if(z< -4&&x< -13)return shipHeight(-x);
   const f=flightAt(x,z);
   return f?floorLevel(f,abs(x)-14):z>=24?4.5:z>15&&abs(x)<4.25?(z-15)*.5:0;
@@ -327,7 +329,7 @@ export function buildCastle(){
     at(0,4.5,0,0,()=>{paving(28,8,24);carpet(0,24,4.45,8)});
     for(const s of [-1,1]){
       wall(9.1*s,0,23.99,9.8,4.5,deep);
-      balustrade(9.1*s,4.5,24,9.8);
+      buildLoft(b,s,{balustrade,paving,carpet});
       flag(9.15*s,.8,23.61,2,3.25);
       brazier(6.01*s,0,22.75,1.4);
       brazier(4.32*s,4.5,24.25,1.24);
@@ -381,8 +383,7 @@ export function buildCastle(){
         portal(0,0,0,4.4,6.6,9.54);
         for(const x of s<0?[-8]:[-8,8])windowAt(x,1.32,-.16,3.57,6.93);
         for(const z of [4,12,20,28])windowAt(s*(portalZ-z),10.5,-.18,4.64,8.6);
-        box(mid,9.19,-3.19,span,.86,6.48,deep);
-        box(mid,9.9,-3.19,span,.16,6.64,gold);
+
         box(mid,18.91,-3.19,span,.55,6.48,navy);
         wall(mid,15,-6.4,span,4,deep);
         box(mid,15.12,-6.43,span,.25,.6,brass);

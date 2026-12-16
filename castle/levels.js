@@ -17,22 +17,30 @@ export function floorLevel(f,v,stone=false){
   const stair=stone?(f.side>0?Math.floor(i)+1:Math.floor(i)):i;
   return f.start+f.side*rise*Math.min(f.steps,Math.max(0,stair));
 }
-// Coordinates are shared by the collision tests and the renderer. The
-// outside posts leave the moving gates and both beds of flowers clear.
-// Room, x, z, facing, rank. Rank stays with the post when the pose changes.
+// The same door-side positions drive the meshes, walking and JiJi's routes.
+// Room, x, z, facing, rank. The centre line of each opening stays clear.
 export const posts=[
-  ['great-hall', -11.92, 14.96, -1.19, 'marine'],
-  ['workshop',    11.92, 14.96,  1.19, 'marine'],
-  ['cellar',     -12.83, 18.97, -1.73, 'marine'],
-  ['study',      -11.83, 29.95,  -.34, 'marine'],
-  ['pier',        -8.12,-13.69, -1.21, 'marine'],
-  ['terrace',     11.83, 29.95,   .34, 'marine'],
-  ['sea',         -4.78, -6.27,  -.43, 'marine'],
-  ['sea',          4.78, -6.27,   .43, 'marine'],
-  // From the stairs, the captain leads by one pace. Leave two paths to the arch.
-  ['observatory', -2.84, 29.65,  -.32, 'sergeant'],
-  ['observatory',  0,    28.57,   .06, 'captain'],
-  ['observatory',  2.84, 29.65,   .32, 'lieutenant']
+  ['great-hall', -11.92, 15.12,-1.29,'marine'],
+  ['great-hall', -11.92,  8.88,-1.85,'marine'],
+  ['workshop',    11.92,  8.88, 1.85,'marine'],
+  ['workshop',    11.92, 15.12, 1.29,'marine'],
+
+  // One officer and one ordinary sentry per upper arch, from west to east.
+  ['study',      -12.26, 29.66,-.26,'marine'],
+  ['study',       -6.74, 29.41, .18,'sergeant'],
+  ['observatory', -3.36, 29.55,-.23,'captain'],
+  ['observatory',  3.36, 29.55, .23,'marine'],
+  ['terrace',      6.74, 29.41,-.18,'lieutenant'],
+  // This corner also flanks the east staircase, opposite the railing post.
+  ['terrace',     12.79, 30.38, .81,'marine'],
+  ['east-stair',  12.57, 25.35,1.82,'marine'],
+  // The other jamb ends 22 cm from the wall under the balcony.
+  ['cellar',     -12.83, west.z-2.95,-1.80,'marine'],
+
+  ['sea',         -4.78, -6.27,-.43,'marine'],
+  ['sea',          4.78, -6.27, .43,'marine'],
+  ['pier',        -5.63,-13.04,-1.20,'marine'],
+  ['pier',        -5.63,-17.60,-1.94,'marine']
 ];
 export function atPost(x,z){
   for(const [,u,v,,rank] of posts){

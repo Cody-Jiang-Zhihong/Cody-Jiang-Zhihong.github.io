@@ -1,12 +1,13 @@
-import {sentryParts,posture} from './watch.js?v=watch11';
-import {cellar} from './cellar.js?v=watch11';
-import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=watch11';
+import {loft,loftFloor,onFlight} from './lofts.js?v=upper1';
+import {sentryParts,posture} from './watch.js?v=doorposts1';
+import {cellar} from './cellar.js?v=doorposts1';
+import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=doorposts1';
 import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=harbor1';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=watch11';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=doorposts1';
 import {companionShader} from './coat.js?v=onyx2';
-import {drawJiJi} from './jiji.js?v=home3';
+import {drawJiJi} from './jiji.js?v=upper1';
 
 const vertex=`
 precision highp float;
@@ -146,6 +147,12 @@ void main(){
     vec3 ambient=vec3(.40,.76,.95)*shade;
     float flicker=.99+.046*sin(t*5.1+z)+.026*cos(t*12.1+p.x);
     vec3 lp=vec3(x,p.y,z);
+    if(x>7.5&&x<14.&&p.y>4.45&&z<32.){
+      float lampZ=min(abs(z-13.5),abs(z+3.28));
+      vec3 rail=vec3(abs(x-10.68)-1.48,p.y-11.71,lampZ);
+      ambient+=vec3(1.23,.68,.24)*(pool(rail*1.22)+pool(vec3(rail.x,p.y-6.11,z-24.)*1.22));
+      ambient+=vec3(.16,.28,.38)*smoothstep(8.,12.,p.y);
+    }
     float fire=pool((lp-vec3(6.65,2.14,6.99))*.52)+pool((lp-vec3(6.65,2.14,14.99))*.52)
       +pool((lp-vec3(6.,2.4,22.75))*.55)+pool((lp-vec3(4.32,6.5,24.2))*.54)
       +pool((vec3(x,h,z)-vec3(13.2,1.93,8.98))*.51)+pool((vec3(x,h,z)-vec3(13.2,1.93,15.02))*.51);
@@ -243,11 +250,23 @@ export function project([x,y,z],camera,width,height){
   return [width*(.5+.5*a*(x*Math.cos(yaw)-z*Math.sin(yaw))/depth),
     height*(.5-.5*b*(y*Math.cos(pitch)-f*Math.sin(pitch))/depth),depth];
 }
-export function pawHeight(x,z){
+export function pawHeight(x,z,upper=false){
+  if(upper)return loftFloor(x,z,true)+.047;
   const f=flightAt(x,z);
   if(f)return floorLevel(f,Math.abs(x)-14,true)+.035;
   if(Math.abs(x)<4.24&&z>=15&&z<24)return (1+Math.floor((z-15)/.375))*.1875+.031;
   return heightAt(x,z)+(Math.hypot(x,z-12)<3.29?.09:.05);
+}
+// The landing and the gallery overlap at the stair foot. Sample each
+// paw and shadow strip on the same continuous surface as JiJi's body.
+function nearSteps({x,z,upper}){
+  if(upper)return onFlight(x,z);
+  return z>=loft.foot&&z<loft.foot+1.1&&onFlight(x,loft.foot);
+}
+export function catGround(cat,x,z){
+  if(nearSteps(cat))return pawHeight(x,z,z<loft.foot);
+  if(cat.upper)return loft.deck+.047;
+  return pawHeight(x,z);
 }
 export function createVault(canvas){
   const options={alpha:false,antialias:false,powerPreference:'high-performance',depth:true};
@@ -423,7 +442,8 @@ export function createVault(canvas){
       visible.push(motion.surf);
     }
     if(cat){
-      motion.cat=batch(drawJiJi(scratch,cat,cam,time,pawHeight,outdoors?sun[0]:0),motion.cat);
+      const ground=(x,z)=>catGround(cat,x,z);
+      motion.cat=batch(drawJiJi(scratch,cat,cam,time,ground,outdoors?sun[0]:0),motion.cat);
       visible.push(motion.cat);
     }
     const sentinels=[];
@@ -444,12 +464,12 @@ export function createVault(canvas){
     if(cat){
       // Multiply a soft contact shadow onto each tread under the cat.
       const {x,z}=cat;
-      const f=flightAt(x,z);
+      const f=flightAt(x,z),loftSteps=nearSteps(cat);
       const center=f?x:z,a=center-1.05,d=center+1.05;
       const edges=[a,d];
-      if(f||Math.abs(x)<4.22&&d>=15&&a<=24){
-        for(let i=0;i<=(f?f.steps:24);i++){
-          const stair=f?f.side*(15+i*run):15+i*.375;
+      if(loftSteps||f||Math.abs(x)<4.22&&d>=15&&a<=24){
+        for(let i=0;i<=(loftSteps?loft.steps:f?f.steps:24);i++){
+          const stair=loftSteps?loft.foot-i*loft.tread:f?f.side*(15+i*run):15+i*.375;
           if(stair>a&&stair<d)edges.push(stair);
         }
         edges.sort((u,v)=>u-v);
@@ -461,7 +481,7 @@ export function createVault(canvas){
           scratch.quad([u,h,z-1],[v,h,z-1],[v,h,z+1],[u,h,z+1],0xffffff,11,5,1.14,(u-a)/2.1,0,(v-u)/2.1,1);
           continue;
         }
-        const y=pawHeight(x,(u+v)*.5)+.007;
+        const y=catGround(cat,x,(u+v)*.5)+.007;
         scratch.quad([x-1,y,u],[x+1,y,u],[x+1,y,v],[x-1,y,v],
           0xffffff,11,5,1.14,0,(u-a)/2.1,1,(v-u)/2.1);
       }
