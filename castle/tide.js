@@ -40,7 +40,9 @@ float stars(vec2 p,float size){
 }
 vec3 sky(vec3 rd,vec3 disk,vec3 lamp,float phase){
   float day=sun.x,fire=sun.y,h=max(0.,rd.y);
-  float az=atan(-rd.x,-rd.z);
+  // The centre pixel of an odd viewport can have a signed zero x.
+  // Keep the forward half of the sky on a continuous longitude.
+  float az=rd.z<-.001?atan(rd.x/rd.z):atan(-rd.x,-rd.z);
   float dist=length(rd-disk);
   float dawn=.5+sun.z*.5;
   vec3 low=mix(vec3(.11,.45,.59),vec3(.85,.957,1.),day);

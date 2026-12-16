@@ -1,5 +1,5 @@
 import {coastTime} from './daylight.js';
-import {createVault,lens,project,pawHeight} from './vault.js?v=surf1';
+import {createVault,lens,project,pawHeight} from './vault.js?v=surf2';
 import {createJiJi} from './jiji.js?v=surf1';
 import {globalPoint,localPoint,wings,heightAt,fixtures} from './masonry.js?v=surf1';
 

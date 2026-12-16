@@ -61,3 +61,25 @@ test('local sky stays available with reduced motion',async({page})=>{
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/#hall$/);
 });
+
+test('the horizon stays continuous at the centre of an odd-width viewport',async({page,isMobile})=>{
+  test.skip(isMobile,'The shader test directly sets its own canvas resolution');
+  await page.goto('/read.html');
+  const error=await page.evaluate(async()=>{
+    const {createOcean}=await import('/castle/tide.js');
+    const {lens}=await import('/castle/vault.js');
+    const canvas=document.createElement('canvas');
+    canvas.width=1363;canvas.height=936;
+    const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
+    if(!gl)return null;
+    const draw=createOcean(gl);
+    draw({x:0,y:1.83,z:-16.84,pitch:.082,yaw:Math.PI},7,[.57,1,-.72,.028],lens(1363/936));
+    const strip=new Uint8Array(3*490*4);
+    gl.readPixels(680,405,3,490,gl.RGBA,gl.UNSIGNED_BYTE,strip);
+    let total=0;
+    for(let i=0;i<strip.length;i+=12)total+=Math.abs(strip[i+4]-(strip[i]+strip[i+8])/2);
+    return total/490;
+  });
+  test.skip(error===null,'WebGL unavailable');
+  expect(error).toBeLessThan(4);
+});
