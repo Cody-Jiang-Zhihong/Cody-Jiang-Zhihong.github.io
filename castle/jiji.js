@@ -17,12 +17,12 @@ function beside(cam,aspect,near,segment){
     for(const side of [1,.55,-.76,0]){
       const x=side*offset*distance/d;
       const goal=[cam.x+c*x+s*distance,cam.z-s*x+c*distance];
-      if(segment(start,goal))return goal;
+      if((cam.z< -4)===(goal[1]< -4)&&segment(start,goal))return goal;
     }
   }
   for(const turn of [1.15,-1.15,2.1,-2.1,PI]){
     const goal=[cam.x+1.57*sin(cam.yaw+turn),cam.z+1.57*cos(cam.yaw+turn)];
-    if(segment(start,goal))return goal;
+    if((cam.z< -4)===(goal[1]< -4)&&segment(start,goal))return goal;
   }
   return start;
 }

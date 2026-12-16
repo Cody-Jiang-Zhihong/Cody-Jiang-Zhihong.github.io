@@ -1,4 +1,5 @@
-import { createWalk } from './walk.js?v=paws1';
+import {coastTime} from './daylight.js';
+import { createWalk } from './walk.js?v=surf1';
 import { illuminate } from './light.js?v=night1';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
@@ -113,7 +114,10 @@ export function createExplorer(win, motion, portrait, visit) {
     stop(); lights?.remove(); lights = null;
     if(!gate())prepare();
     walking=!!walk&&!gate()&&!touring&&!reduced();
-    if(!walking)walk?.dispose();
+    if(!walking){
+      walk?.dispose();
+      $('go-sea').hidden=room!=='hall';
+    }
     keys.textContent=walking?walkKeys:'A and D turn, W and S move closer or back. E interacts and M opens the map.';
     touch.textContent=walking?walkTouch:'Swipe to turn. Tap a glimmer to explore.';
     gesture.textContent=walking?'Drag to look · Tap the floor to walk':'Swipe to turn · Tap a light to enter';
@@ -125,6 +129,7 @@ export function createExplorer(win, motion, portrait, visit) {
     if(!reduced()) lights = illuminate(world,room,win.devicePixelRatio || 1);
     if(!lights) { steps = glance = pitch = 0; }
     resize(); resume();
+    if(room==='hall'&&win.location.hash==='#sea')seaside();
   }
   function show(index) {
     focus = index;
@@ -292,6 +297,35 @@ export function createExplorer(win, motion, portrait, visit) {
       resume();
     }
   }
-  return {enter,resize,reduced,chime,tour,returnToHall:()=>walk?.returnToHall(),freeze(value){frozen=value;resume()}};
+  // Show a still rendered from the same camera when motion or WebGL is unavailable.
+  const still=$('sea-still'),label=$('still-clock');
+  let stillTime,timer;
+  function paintStill(){
+    stillTime.update();
+    const phase=label.dataset.phase;
+    const img=$('still-image'),src='/castle/assets/press/sea-'+phase+'.webp';
+    if(img.getAttribute('src')!==src)img.src=src;
+  }
+  function seaside(){
+    if(walking)return walk.seaside();
+    if(still.open)return;
+    stillTime=coastTime(win,label);paintStill();
+    still.showModal();doc.title='The Sea Court — Cody Jiang';
+    timer=win.setInterval(paintStill,1000);
+  }
+  $('go-sea').addEventListener('click',()=>{if(!walking)win.location.hash='sea'});
+  label.addEventListener('click',()=>{stillTime.cycle();paintStill()});
+  still.addEventListener('keydown',e=>{
+    if(e.key.toLowerCase()==='t'&&!e.repeat){e.preventDefault();label.click()}
+  });
+  still.addEventListener('close',()=>{
+    if(still.open)return;
+    win.clearInterval(timer);
+    if(win.location.hash==='#sea'){
+      doc.title='The Hall — Cody Jiang';
+      win.location.replace('#hall');
+    }
+  });
+  return {enter,resize,reduced,chime,tour,seaside,returnToHall:()=>walk?.returnToHall(),freeze(value){frozen=value;resume()}};
 
 }

@@ -1,9 +1,9 @@
 import { crossing, createTour } from './journey.js?v=night1';
 import { lookThrough } from './telescope.js?v=night1';
-import { createExplorer } from './explore.js?v=paws1';
+import { createExplorer } from './explore.js?v=surf1';
 import { content } from './content.js';
 import { hallway, exhibits } from './scene-map.js?v=night1';
-import { parseRoute, pathFor } from './routes.js';
+import { parseRoute, pathFor } from './routes.js?v=surf1';
 import { renderMedia, stopMedia } from './media.js';
 
 const $ = id => document.getElementById(id);
@@ -60,7 +60,7 @@ function loading(message, retry) {
 }
 function go(room,detail,origin) {
   tour.end();
-  if(room==='hall' && currentRoom==='hall' && app.classList.contains('walking')) explorer.returnToHall();
+  if(room==='hall' && currentRoom==='hall' && app.classList.contains('walking') && !app.classList.contains('by-sea')) explorer.returnToHall();
   const hash = pathFor(room,detail);
   nextOrigin = room !== currentRoom ? origin : null;
   if (location.hash !== hash) history.pushState({castle:true, session, type:detail?'exhibit':'room', parentHash:location.hash || '#gate'},'',hash);
@@ -314,8 +314,11 @@ function updateHud(room) {
   $('skip-entrance').hidden = !gate;
   explorer.enter(layers[layerIndex].querySelector('.world'), room, features(room));
   buildDirectory(room);
-  document.title = gate ? 'Cody Jiang — A Castle of Small Worlds' : title(room) + ' — Cody Jiang';
-  $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Inside the hall. The gallery is on the left, the workshop on the right. Upstairs are the study, observatory and moon terrace.' : 'Entered '+title(room)+'. '+content.rooms[room].subtitle;
+  document.title = app.classList.contains('by-sea')?'The Sea Court — Cody Jiang':gate ? 'Cody Jiang — A Castle of Small Worlds' : title(room) + ' — Cody Jiang';
+  if(!app.classList.contains('by-sea')) $('scene-announcement').textContent = gate ? 'Castle entrance. Open the doors to enter.' : room === 'hall' ? 'Inside the hall. The gallery is on the left, the workshop on the right. Upstairs are the study, observatory and moon terrace.' : 'Entered '+title(room)+'. '+content.rooms[room].subtitle;
+  locateOnMap(app.classList.contains('by-sea')?'sea':room);
+}
+function locateOnMap(room){
   document.querySelectorAll('.plan-room').forEach(button=>{
     const here = button.dataset.room === room;
     if(here) button.setAttribute('aria-current','location'); else button.removeAttribute('aria-current');
@@ -478,6 +481,9 @@ async function route() {
   if(mapDialog.open) mapDialog.close(); if(guideDialog.open) guideDialog.close();
   activeDetail = null;
   const ok = await changeRoom(room,version); if(!ok || version !== routeVersion) return;
+  if(hash!=='#sea'&&$('sea-still').open)$('sea-still').close();
+  if(hash==='#sea')explorer.seaside();
+  else if(hash==='#hall'&&app.classList.contains('by-sea'))explorer.returnToHall();
   if(detail) renderDetail(detail);
   else if(closed) {
     document.title = room === 'gate' ? 'Cody Jiang — A Castle of Small Worlds' : title(room)+' — Cody Jiang';
@@ -544,6 +550,16 @@ document.addEventListener('keydown',e=>{
   if(e.key === 'Escape' && !sky.open && !detailDialog.open && !mapDialog.open && !guideDialog.open && !navDialog.open && content.rooms[currentRoom]) { e.preventDefault(); go('hall'); }
 });
 document.addEventListener('pointerdown',()=>{ usingKeyboard = false; },{passive:true});
+document.addEventListener('castle:shore',({detail})=>{
+  if(currentRoom!=='hall'||!['#hall','#sea'].includes(location.hash))return;
+  locateOnMap(detail?'sea':'hall');
+  $('scene-announcement').textContent=detail?'The Sea Court. Tap the sea or sky. Press T to preview the sky.':'Returned to the hall.';
+  $('scene-title').textContent=(detail?'The Sea Court':'The Hall')+' — Cody Jiang’s castle';
+  if(!app.classList.contains('walking'))return;
+  routedHash=detail?'#sea':'#hall';
+  history.replaceState(history.state,'',routedHash);
+  document.title=(detail?'The Sea Court':'The Hall')+' — Cody Jiang';
+});
 const historyChange = () => { if(location.hash !== routedHash) {tour.end();route()} };
 window.addEventListener('popstate',historyChange); window.addEventListener('hashchange',historyChange);
 window.addEventListener('resize',()=>{ layers.forEach(layoutWorld); explorer.resize(); });

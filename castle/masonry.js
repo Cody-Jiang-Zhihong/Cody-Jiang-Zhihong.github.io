@@ -1,3 +1,4 @@
+import {seaCourt} from './shore.js';
 // World space is measured in metres. X runs east, Y is height, +Z is north.
 const {sin,cos,PI,hypot,abs,min,max}=Math,TAU=2*PI;
 const white=0xffffff,blue=0x6c91b0,stone=0x6286a4,edge=0x9bafbd,deep=0x284861,ink=0x14283d,
@@ -5,6 +6,7 @@ const white=0xffffff,blue=0x6c91b0,stone=0x6286a4,edge=0x9bafbd,deep=0x284861,in
 const tone=(color,s)=>[s*((color>>16)&255)/255,s*((color>>8)&255)/255,s*(color&255)/255];
 export const wings={
   hall:[0,0,0,0,14,32],
+  sea:[0,0,-4,PI,10.7,18.5],
   'great-hall':[-14,0,12,-PI/2,7.7,17],
   workshop:[14,0,12,PI/2,7.7,17],
   study:[-9.5,4.5,32,0,4.46,15],
@@ -348,12 +350,12 @@ export function buildCastle(){
         }
       });
     }
-    vault(7.56,-8,32,15,5.88,5);
+    vault(7.56,-4,32,15,5.88,5);
     // Westwork behind the visitor.
     at(0,0,-4,PI,()=>{
-      wall(0,0,0,28,21);
-      face(0,.02,-.285,5.5,6.75,white,8);
-      arch(0,6.72,-.39,2.92,2.45);
+      wall(0,6.72,0,28,14.28);
+      for(const side of [-1,1])wall(side*8.375,0,0,11.25,6.72);
+      arch(0,6.72,-.39,2.92,2.45,0,.26,6.72);
       for(const s of [-1,1]){
         column(s*3,-.43,6.8,0,.67);
         windowAt(s*9.55,2,-.28,3.54,6.28);
@@ -554,7 +556,11 @@ export function buildCastle(){
   }
   for(const [key,[x,y,z,r,w,d]] of Object.entries(wings)){
     if(key==='hall')continue;
-    at(x,y,z,r,()=>key==='terrace'?terrace():annex(key,w,d));
+    at(x,y,z,r,()=>{
+      if(key==='sea')seaCourt(b,{arch,flag,paving,windowAt,column});
+      else if(key==='terrace')terrace();
+      else annex(key,w,d);
+    });
     rooms[key]=b.finish();
   }
   return rooms;

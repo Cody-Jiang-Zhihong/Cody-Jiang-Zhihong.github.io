@@ -23,6 +23,7 @@ function setEnabled(enabled) {
   label.textContent = enabled ? 'Sound on' : 'Sound off';
   clearInterval(interval);
   if (enabled) { play(); interval = setInterval(play,1850); }
+  if(audio)shoreVolume();
   if (audio) output.gain.setTargetAtTime(enabled ? 1 : 0,audio.currentTime,.06);
 }
 button.addEventListener('click',async()=>{
@@ -114,3 +115,27 @@ document.addEventListener('castle:sound',({detail})=>{
     knock(t+.15,880,880,1.65,.015,.04);
   }
 });
+
+// Two slowly breathing bands of surf share the visitor's sound switch.
+let seaBus,atSea=false;
+function shoreVolume(){
+  if(!audio)return;
+  const on=atSea&&button.getAttribute('aria-pressed')==='true';
+  if(on&&!seaBus){
+    seaBus=audio.createGain();
+    seaBus.gain.value=0;seaBus.connect(output);
+    const buffer=audio.createBuffer(1,6*audio.sampleRate,audio.sampleRate);
+    const data=buffer.getChannelData(0);
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+    for(const [freq,period,level] of [[460,7.6,.104],[1940,5.3,.036]]){
+      const tide=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+      tide.buffer=buffer;tide.loop=true;filter.type='lowpass';filter.frequency.value=freq;
+      const swell=audio.createOscillator(),amp=audio.createGain();
+      swell.frequency.value=1/period;amp.gain.value=level*.73;gain.gain.value=level;
+      swell.connect(amp).connect(gain.gain);swell.start();
+      tide.connect(filter).connect(gain).connect(seaBus);tide.start(0,period%4);
+    }
+  }
+  if(seaBus)seaBus.gain.setTargetAtTime(on?1:0,audio.currentTime,.48);
+}
+document.addEventListener('castle:shore',e=>{atSea=e.detail;shoreVolume()});

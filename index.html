@@ -28,12 +28,13 @@
   </script>
   <link rel="modulepreload" href="/castle/content.js">
   <link rel="stylesheet" href="/castle/base.css?v=night1">
-  <link rel="stylesheet" href="/castle/styles.css?v=paws1">
-  <script type="module" src="/castle/app.js?v=paws1"></script>
-  <script type="module" src="/castle/ambience.js?v=paws1"></script>
+  <link rel="stylesheet" href="/castle/styles.css?v=surf1">
+  <script type="module" src="/castle/app.js?v=surf1"></script>
+  <script type="module" src="/castle/ambience.js?v=surf1"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="waves" viewBox="0 0 24 24"><path d="M1 15q3 2 6 0t5 0 6 0 5 0M1 20q3 2 6 0t5 0 6 0 5 0M6 11a6 6 0 1 1 12 0M12 1v2M2 7l2 1M22 7l-2 1"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 1 5-3 10-1V5c-3-1-7-1-10 1v14"/></symbol>
     <symbol id="entrance" viewBox="0 0 24 24"><path d="M2 21h20M4 21V11q0-5 8-9 8 4 8 9v10M7 21V11q0-3 5-6 5 3 5 6v10M12 6v15M9.5 14v1m5-1v1"/></symbol>
     <symbol id="pin" viewBox="0 0 24 24"><path d="M12 1 15 9 23 12 15 15 12 23 9 15 1 12 9 9Z" fill="currentColor" stroke="none"/></symbol>
@@ -79,6 +80,7 @@
       <button id="skip-film" hidden>Skip <svg class="icon" aria-hidden="true"><use href="#turn"/></svg></button>
       <footer class="gate-footer" id="gate-footer">
         <div class="social">
+          <a id="shore-link" href="#sea" title="Walk beside the sea" aria-label="Visit the Sea Court"><svg class="icon"><use href="#waves"/></svg><span>Sea Court</span></a>
           <a href="https://github.com/Cody-Jiang-Zhihong" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.6-1.22-1.6-1-.68.07-.67.07-.67 1.1.08 1.69 1.14 1.69 1.14.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.48-2.45-.28-5.02-1.22-5.02-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.9 0 0 .92-.3 3.03 1.12a10.6 10.6 0 0 1 5.51 0c2.1-1.42 3.02-1.12 3.02-1.12.6 1.5.22 2.62.11 2.9.71.77 1.13 1.75 1.13 2.95 0 4.23-2.58 5.16-5.03 5.43.39.34.74 1.01.74 2.04v2.96c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/></svg>
           </a>
@@ -96,6 +98,7 @@
         <div class="room-name">
           <h2 id="scene-location"></h2>
           <p id="room-subtitle"></p>
+          <button id="sea-clock" hidden></button>
           <p class="gesture" aria-hidden="true">Swipe to turn · Tap a light to enter</p>
         </div>
         <div class="gaze" id="gaze" hidden>
@@ -106,6 +109,7 @@
         <div class="room-footer">
           <button id="return-hall" hidden><svg class="icon"><use href="#entrance"/></svg>Hall</button>
           <button id="map-control" aria-label="Open castle floor plan" hidden><svg class="icon"><use href="#compass"/></svg>Map</button>
+          <button id="go-sea" hidden aria-label="Walk to the Sea Court" title="Walk through the sea gates"><svg class="icon"><use href="#waves"/></svg>Sea Court</button>
           <button id="room-guide" hidden><svg class="icon"><use href="#book"/></svg>Room guide</button>
         </div>
       </section>
@@ -113,6 +117,14 @@
       <p id="scene-announcement" class="sr-only" aria-live="polite"></p>
     </main>
   </div>
+  <dialog id="sea-still" aria-labelledby="still-heading">
+    <img id="still-image" alt="A sailboat and a lighthouse beyond the stone parapet.">
+    <form method="dialog">
+      <h2 id="still-heading">The Sea Court</h2>
+      <button id="still-clock" type="button"></button>
+      <button type="submit"><svg class="icon"><use href="#entrance"/></svg> Back to the Hall</button>
+    </form>
+  </dialog>
   <dialog id="sky" aria-label="The telescope">
     <div class="eyepiece">
       <canvas aria-hidden="true"></canvas>
@@ -137,8 +149,8 @@
         </nav>
     <div id="destinations" class="destinations" hidden></div>
     <div class="controls-note"><p class="detail-eyebrow">Exploration</p>
-      <p class="keys">Walk with WASD. Drag to look around or use the arrow keys. Click the floor to walk there, or choose a glimmer to visit an exhibit. E interacts, M opens the map. Press J to call JiJi, then click to pet him.</p>
-      <p class="touch">Drag to look around. Use the left stick or tap the floor to walk. Tap a glimmer to visit a room or exhibit. Hold the floor to call JiJi. Tap him to pet him.</p>
+      <p class="keys">Walk with WASD. Drag to look around or use the arrow keys. Click the floor to walk there, or choose a glimmer to visit an exhibit. E interacts, M opens the map. Press J to call JiJi, then click to pet him. The gates behind you open to the sea. Click the water for a surprise or press T to preview the sky.</p>
+      <p class="touch">Drag to look around. Use the left stick or tap the floor to walk. Tap a glimmer to visit a room or exhibit. Hold the floor to call JiJi. Tap him to pet him. Tap the waves icon to walk outside, then tap the time to preview the sky.</p>
     </div>
   </dialog>
   <dialog id="map-dialog" class="map-dialog" aria-labelledby="map-title">
@@ -146,7 +158,7 @@
     <p class="detail-eyebrow">Castle map</p>
     <h2 id="map-title">Around the castle</h2>
     <div class="floor-plan">
-      <svg class="keep-plan" viewBox="0 0 680 550" fill="none" stroke="#d5ac6a" stroke-width="2" aria-hidden="true">
+      <svg class="keep-plan" viewBox="0 0 680 740" fill="none" stroke="#d5ac6a" stroke-width="2" aria-hidden="true">
         <defs><pattern id="steps" width="83" height="9" patternUnits="userSpaceOnUse"><path d="M0 1h83" stroke="#d5ac6a"/></pattern></defs>
         <path d="M200 540V457H30V303H200V30H290V10H390V70H480V303H650V457H480V540Z" fill="#173347"/>
         <path d="M200 180h27m37 0h53m46 0h54m36 0h27M290 30V180M390 70V180M200 303v54m0 46v54m280-154v54m0 46v54M200 260h98m84 0h98"/>
@@ -157,6 +169,8 @@
           <path d="M258 493h14v14h-14zM408 493h14v14h-14z M258 413h14v14h-14zM408 413h14v14h-14z M258 333h14v14h-14zM408 333h14v14h-14z M258 253h14v14h-14zM408 253h14v14h-14z"/>
         </g>
         <circle cx="340" cy="380" r="33" fill="#0b1d30"/><path d="M340 352l6 21 21 7-21 6-6 21-6-21-21-6 21-7z" fill="#d5ac6a"/>
+        <path d="M233 540h214v183H233z" fill="#194354"/><path d="M308 540h64" stroke="#cb8748" stroke-width="6"/>
+        <path d="M253 683q15 9 29 0t29 0 29 0 29 0 29 0 29 0M253 702q15 9 29 0t29 0 29 0 29 0 29 0 29 0" stroke="#9ddcea"/>
         <g id="plan-compass"><circle r="14" stroke="#ffe7ad" fill="#051724"/><path d="M0-18 9 9 0 4-9 9Z" fill="#ffde7c" stroke="#ffde7c"/></g>
       </svg>
       <svg class="plan-lines" viewBox="0 0 560 300" preserveAspectRatio="none" aria-hidden="true"><path d="M80 85V210H480V85M205 85V210M355 85V210M80 85H480M280 85V210"/></svg>
@@ -165,6 +179,7 @@
       <button class="plan-room" data-room="observatory"><svg class="icon"><use href="#scope"/></svg><strong>Observatory</strong><small>Research</small></button>
       <button class="plan-room" data-room="workshop"><svg class="icon"><use href="#work"/></svg><strong>Workshop</strong><small>Games & craft</small></button>
       <button class="plan-room plan-hall" data-room="hall"><svg class="icon"><use href="#entrance"/></svg><strong>Hall</strong><small id="plan-position">You are here</small></button>
+      <button type="button" id="plan-sea" aria-label="Walk through the sea gates" hidden>Sea Court</button>
       <button type="button" id="plan-terrace" aria-label="Walk to the moon terrace" hidden>Terrace</button>
     </div>
     <button id="revisit-gate" class="text-link">Return to the front door</button>

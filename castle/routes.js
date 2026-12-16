@@ -12,6 +12,7 @@ export function parseRoute(hash = '') {
   let value;
   try { value = decodeURIComponent(hash.replace(/^#/,'')); }
   catch { value = 'hall'; }
+  if(value==='sea')return {room:'hall',detail:undefined,hash:'#sea'};
   value = aliases[value] || value || 'gate';
   let [room, detail, extra] = value.split('/');
   if (!roomIds.includes(room)) { room = 'hall'; detail = undefined; }

@@ -1,6 +1,8 @@
+import {createOcean} from './tide.js';
+import {seaLife,gateLeaves} from './shore.js';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=paws1';
-import {drawJiJi} from './jiji.js';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=surf1';
+import {drawJiJi} from './jiji.js?v=surf1';
 
 const vertex=`
 precision highp float;
@@ -64,6 +66,7 @@ varying float depth;
 uniform float clock;
 uniform vec3 eye;
 uniform sampler2D sheet;
+uniform vec4 solar;
 float pool(vec3 p){return 1./(1.+dot(p,p));}
 void main(){
   vec3 c=colour*texture2D(sheet,uv).rgb;
@@ -120,8 +123,32 @@ void main(){
     colourOut=c*illum+vec3(.065,.023,.002)*amber;
     if(c.r>1.12*c.b)colourOut+=c*vec3(.19,.099,.045);
   }
+  if(z< -3.92&&mode!=1.){
+    float day=solar.x;
+    float fire=solar.y;
+    float night=1.-day;
+    float poolLight=pool(vec3(abs(x-4.1),h-1.2,z+22.2))
+      +pool(vec3(abs(x-6.32),h-1.2,mod(z+3.24,4.6)-2.3))
+      +pool(vec3(abs(x-3.61),h-1.2,z+7.75));
+    vec3 salt=mix(vec3(.28,.49,.793),vec3(1.1,1.21,1.245),day);
+    salt=mix(salt,vec3(1.26,.719,.673),fire*.73);
+    float spread=exp(-.35*abs(p.x+solar.z*(z+4.)*.42));
+    vec3 skyLight=vec3(.17,.39,.64)*night+vec3(.4,.23,.12)*fire;
+    vec3 court=c*(salt+vec3(2.95,1.39,.46)*poolLight*(.38+.63*night));
+    if(mode>3.5){
+      float runoff=.7+.3*sin(p.z*12.+t*.44+sin(4.*x));
+      court+=skyLight*runoff*spread*.51;
+      court*=.59+.41*smoothstep(.0,1.38,abs(x-7.8));
+    }
+    colourOut=mix(colourOut,court,smoothstep(3.92,4.07,-z));
+  }
   float mist=1.-exp(-max(0.,depth-3.)*.012);
   vec3 fog=vec3(.096,.237,.34)+vec3(.06,.08,.1)*smoothstep(3.,17.,p.y);
+  if(z< -4.){
+    fog=mix(vec3(.075,.166,.29),vec3(.581,.836,.955),solar.x);
+    fog=mix(fog,vec3(.795,.365,.36),solar.y*.83);
+    mist*=.82;
+  }
   if(mode==1.)mist*=.46;
   gl_FragColor=vec4(mix(colourOut,fog,mist),1.);
 }`;
@@ -160,7 +187,7 @@ export function createVault(canvas){
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const uni=Object.fromEntries(['lens','eye','look','clock'].map(n=>[n,gl.getUniformLocation(program,n)]));
+  const uni=Object.fromEntries(['lens','eye','look','clock','solar'].map(n=>[n,gl.getUniformLocation(program,n)]));
   const attrs=['position','tex','tint','kind'].map((name,i)=>{
     const id=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(id);
     return [id,[3,2,4,1][i],[0,12,20,36][i]];
@@ -171,6 +198,7 @@ export function createVault(canvas){
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  const ocean=createOcean(gl);
   const model=buildCastle();
   function upload(data,prev){
     const buf=prev?.buf||gl.createBuffer();
@@ -243,17 +271,20 @@ export function createVault(canvas){
     }
     gl.uniform2f(uni.lens,...lens(w/h));
   }
-  function render(cam,time,key,event,cat){
+  function render(cam,time,key,event,cat,gate=0,sun=[0,0,0,-.54],splash=null){
+    gl.uniform4fv(uni.solar,sun);
     gl.uniform3f(uni.eye,cam.x,cam.y,cam.z);
     gl.uniform4f(uni.look,Math.sin(cam.yaw),Math.cos(cam.yaw),Math.sin(cam.pitch),Math.cos(cam.pitch));
     gl.uniform1f(uni.clock,time);
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
     gl.clearColor(.036,.1,.18,1);
     const [,, ,axis]=wings[key];
-    const towardHall=key==='hall'||Math.cos(cam.yaw-axis)<.79;
+    const outdoors=key==='sea',seascape=outdoors||gate>0&&key==='hall';
+    const towardHall=key==='hall'||Math.cos(cam.yaw-axis)<.85||(outdoors&&cam.z>-10);
     const visible=towardHall?[rooms.hall]:[];
     for(const id of Object.keys(wings)){
       if(id==='hall')continue;
+      if(id==='sea'){if(seascape)visible.push(rooms.sea);continue}
       const [x,z]=localPoint(id,cam.x,cam.z);
       if(id!==key){
         if(key!=='hall'||Math.abs(x)>7-z*1.27)continue;
@@ -262,7 +293,7 @@ export function createVault(canvas){
       }
       visible.push(rooms[id]);
     }
-    const keyframe=[key,cam.x,cam.y,cam.z,cam.yaw,cam.pitch].join(',');
+    const keyframe=[key,cam.x,cam.y,cam.z,cam.yaw,cam.pitch,seascape?sun.map(v=>Math.round(v*40)).join('/'):''].join(',');
     if(!ready||view!==keyframe){
       if(ready)gl.bindFramebuffer(gl.FRAMEBUFFER,cached.fb);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -271,15 +302,29 @@ export function createVault(canvas){
     }
     if(ready)blit(cached,output,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     for(const id of key==='hall'?['hall']:towardHall?['hall',key]:[key]){
+      if(id==='sea')continue;
       motion[id]=batch(liveObjects(scratch,id,time,event),motion[id]);
       visible.push(motion[id]);
+    }
+    if(towardHall){
+      motion.door=batch(gateLeaves(scratch,gate),motion.door);
+      visible.push(motion.door);
+    }
+    if(seascape){
+      motion.surf=batch(seaLife(scratch,time,sun,splash),motion.surf);
+      visible.push(motion.surf);
     }
     if(cat){
       motion.cat=batch(drawJiJi(scratch,cat,cam,time,pawHeight),motion.cat);
       visible.push(motion.cat);
     }
     for(const mesh of visible)draw(mesh.opaque);
-    gl.depthMask(false);gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    if(seascape){
+      ocean(cam,time,sun,lens(canvas.width/canvas.height));
+      gl.useProgram(program);
+    }
+    gl.enable(gl.BLEND);
     if(cat){
       // Multiply a soft contact shadow onto each tread under the cat.
       const {x,z}=cat;
