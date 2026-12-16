@@ -27,7 +27,7 @@ export function gateLeaves(b,open){
   return b.finish();
 }
 
-export function seaCourt(b,{arch,flag,paving,windowAt,column}){
+export function seaCourt(b,{arch,flag,paving,windowAt,column},hallHalfWidth){
   const {at,box,face,floor,pillar,ring,disc,line,tri,glimmer,quad}=b;
   let seed=107;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
@@ -47,34 +47,41 @@ export function seaCourt(b,{arch,flag,paving,windowAt,column}){
     const n=Math.round(len/.56);
     for(let i=0;i<n;i++)pillar(x+len*((i+.5)/n-.5),.18,z,.077,h-.18,deep,6,.056);
   }
-  function tower(x,z,r,h){
-    pillar(x,-3,z,r,h+3,stone,16,r*.86,1);
+  function tower(x,z,r,h,half=false){
+    const course=(y,radius,height,col,top=radius,tile=0)=>
+      pillar(x,y,z,radius,height,col,16,top,tile,0,half);
+    course(-3,r,h+3,stone,r*.86,1);
     for(const y of [.43,h*.5,h-1,h-.31]){
-      pillar(x,y,z,r*(1-.14*y/h),.27,rock,16,r*(1.07-.12*y/h));
-      pillar(x,y+.27,z,r*(1.07-.12*y/h),.089,brass,16);
+      course(y,r*(1-.14*y/h),.27,rock,r*(1.07-.12*y/h));
+      course(y+.27,r*(1.07-.12*y/h),.089,brass);
     }
     for(let i=0;i<12;i++)at(x,0,z,TAU*i/12,()=>{
+      if(half&&i>=3&&i<=9)return;
       box(0,h-.45,r*.86,.63,1.05,.69,rock,1);
       if(i%2)for(const y of [3,h*.61]){
         face(0,y,r*(1.015-.14*y/h),.46,1.63,light,0,1);
         box(0,y+.78,r*(1.026-.14*y/h),.62,.09,.13,ink);
       }
     });
-    pillar(x,h,z,r*.92,r*1.91,roof,16,.09,9);
-    for(let i=0;i<5;i++)pillar(x,h+i*r*.36,z,r*(.97-i*.169),.073,brass,16);
-    pillar(x,h+r*1.9,z,.08,2.07,gold,7,0);
-    flag(x+.91,h+r*1.86+.67,z,1.82,1.05);
+    course(h,r*.92,r*1.91,roof,.09,9);
+    for(let i=0;i<5;i++)course(h+i*r*.36,r*(.97-i*.169),.073,brass);
+    const mast=half?z+.08:z;
+    pillar(x,h+r*1.9,mast,.08,2.07,gold,7,0);
+    flag(x+.91,h+r*1.86+.67,mast,1.82,1.05);
   }
   // A walkable stone apron, bronze inlays, sea wall and paired garden beds.
   paving(21.4,18.5,0);box(0,-3,9.25,21.4,2.98,18.5,rock,1);
   for(const s of [-1,1]){
     floor(s*2.41,.024,9.25,.076,18.5,brass);
     floor(s*2.53,.022,9.25,.036,18.5,brass);
-    at(s*10.52,0,9.25,PI/2,()=>rail(0,0,18.5,.94));
-    tower(s*9.12,.13,3.18,15.8);
-    tower(s*13.5,-5.1,2.8,21);
+    at(s*10.52,0,9.25,PI/2,()=>rail(0,0,18.42,.94));
+    // Separate the half-rounds from the gate wall by 4 cm.
+    // The larger round towers stand beyond the side walls, including their flared stone bands.
+    tower(s*9.12,.04,3.18,15.8,true);
+    tower(s*(hallHalfWidth+3.08),-4.3,2.8,21);
     at(0,0,.15,PI,()=>{
-      column(s*3,0,6.8,0,.65);
+      // Leave the full hinge sweep clear of the stone bases.
+      column(s*3.57,-.5,6.8,0,.56);
       flag(s*4.66,3.44,-.35,1.96,6.45);
       windowAt(s*5.29,12.15,-.24,2.7,5.86);
     });
@@ -108,13 +115,13 @@ export function seaCourt(b,{arch,flag,paving,windowAt,column}){
     arch(0,6.72,0,2.92,2.45,0,.31,6.72);
     disc(0,13.87,-.06,3.33,white,5,true,1);
     ring(0,13.87,-.09,3.34,.145,gold);
-    for(let i=-8;i<=8;i++)box(i*1.69,20.68,0,1.09,1.49,.92,stone,1);
+    for(let i=-8;i<=8;i++)box(i*1.69,20.68,-.16,1.09,1.49,.92,stone,1);
   });
   rail(0,18.32,21.23,.55);
   disc(0,.049,10.43,3.27,white,15,false);
   ring(0,.05,10.43,3.29,.036,gold,false);
   ring(0,.052,10.43,3.4,.018,brass,false);
-  for(let i=0;i<84;i++)glimmer((rand()-.5)*21,.23+rand()*2.9,rand()*17,.022+rand()*.032,0xfece62,.93,40);
+  for(let i=0;i<84;i++)glimmer((rand()-.5)*21,.23+rand()*2.9,.68+rand()*16.32,.022+rand()*.032,0xfece62,.93,40);
   // Basalt stacks frame the channel. A white beacon overlooks the inlet.
   function reef(x,z,size,h){
     // Split basalt faces lean at different angles along the waterline.

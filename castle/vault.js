@@ -1,7 +1,7 @@
 import {createOcean} from './tide.js?v=surf2';
-import {seaLife,gateLeaves} from './shore.js';
+import {seaLife,gateLeaves} from './shore.js?v=gate3';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=surf1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=gate3';
 import {drawJiJi} from './jiji.js?v=surf1';
 
 const vertex=`
@@ -44,6 +44,14 @@ void main(){
       p.y+=f*1.08;p.x+=f*.22*cos(t*3.+phase);gain=1.-f;
     }else if(kind>=20.){
       gain=.88+.078*sin(phase+t*7.)+.04*sin(phase*3.+t*16.);
+    }
+    // A glow billboard can extend through the facade even when the glass
+    // behind it is occluded. Only let light from the other side through the gate.
+    if((eye.z< -4.)!=(p.z< -4.)){
+      vec2 hit=mix(eye.xy,p.xy,(-4.-eye.z)/(p.z-eye.z));
+      if(abs(hit.x)<14.&&hit.y<21.){
+        gain*=(1.-smoothstep(2.55,2.75,abs(hit.x)))*(1.-smoothstep(6.5,6.72,hit.y));
+      }
     }
     offset=(tex*2.-1.)*size;
   }

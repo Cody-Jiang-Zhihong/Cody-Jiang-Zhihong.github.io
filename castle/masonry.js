@@ -1,4 +1,4 @@
-import {seaCourt} from './shore.js';
+import {seaCourt} from './shore.js?v=gate3';
 // World space is measured in metres. X runs east, Y is height, +Z is north.
 const {sin,cos,PI,hypot,abs,min,max}=Math,TAU=2*PI;
 const white=0xffffff,blue=0x6c91b0,stone=0x6286a4,edge=0x9bafbd,deep=0x284861,ink=0x14283d,
@@ -83,9 +83,11 @@ export function builders({stream=false}={}){
     }
     floor(x,y+h,z,w,d,col,tile,fx,1.14);floor(x,y,z,w,d,col,tile,fx,.52);
   }
-  function pillar(x,y,z,r,h,col,n=10,top=r,tile=0,fx=0){
-    for(let i=0;i<n;i++){
-      const a=(i+.5)*TAU/n,b=(i+1.5)*TAU/n;
+  // A half-round projects along local +Z and ends flush at the wall.
+  function pillar(x,y,z,r,h,col,n=10,top=r,tile=0,fx=0,half=false){
+    const sides=half?n/2:n,offset=half?-n/4:.5;
+    for(let i=0;i<sides;i++){
+      const a=(i+offset)*TAU/n,b=(i+1+offset)*TAU/n;
       const p=[x+r*sin(a),y,z+r*cos(a)],q=[x+r*sin(b),y,z+r*cos(b)];
       const u=[x+top*sin(a),y+h,z+top*cos(a)],v=[x+top*sin(b),y+h,z+top*cos(b)];
       quad(u,v,q,p,col,tile,fx,.78+.26*cos(a+2.46));
@@ -329,32 +331,40 @@ export function buildCastle(){
           }
         }
       }
-      at(14*s,0,12,PI/2*s,()=>{
-        wall(0,9.53,0,40,10.47);
-        for(const d of [-1,1])wall(d*11.1,0,0,17.8,9.54);
+      // The side portals sit at z=12, off-centre between the gates and stairs.
+      // Both the side walls and galleries must finish at the actual facade.
+      const gate=wings.sea[2],back=wings.hall[5],portalZ=12;
+      const span=back-gate,mid=s*(portalZ-(gate+back)/2);
+      at(s*wings.hall[4],0,portalZ,PI/2*s,()=>{
+        wall(mid,9.53,0,span,10.47);
+        const frontRun=portalZ-gate-2.2,backRun=back-portalZ-2.2;
+        wall(s*(2.2+frontRun/2),0,0,frontRun,9.54);
+        wall(-s*(2.2+backRun/2),0,0,backRun,9.54);
         portal(0,0,0,4.4,6.6,9.54);
-        for(const z of [-8,8]){
-          windowAt(z,1.32,-.16,3.57,6.93);
-        }
-        for(const z of [-16,-8,0,8,16])windowAt(z,10.5,-.18,4.64,8.6);
-        box(0,9.19,-3.19,40,.86,6.48,deep);
-        box(0,9.9,-3.19,40,.16,6.64,gold);
-        box(0,18.91,-3.19,40,.55,6.48,navy);
-        wall(0,15,-6.4,40,4,deep);
-        box(0,15.12,-6.43,40,.25,.6,brass);
-        balustrade(0,10.1,-6.45,40);
-        for(let x=-16;x<=16;x+=8)arch(x,7,-6.45,4,2.2,9.7,.245);
+        for(const x of [-8,8])windowAt(x,1.32,-.16,3.57,6.93);
+        for(const z of [4,12,20,28])windowAt(s*(portalZ-z),10.5,-.18,4.64,8.6);
+        box(mid,9.19,-3.19,span,.86,6.48,deep);
+        box(mid,9.9,-3.19,span,.16,6.64,gold);
+        box(mid,18.91,-3.19,span,.55,6.48,navy);
+        wall(mid,15,-6.4,span,4,deep);
+        box(mid,15.12,-6.43,span,.25,.6,brass);
+        balustrade(mid,10.1,-6.45,span);
+        // The first bay from the gate to the nearest column is only 4 m.
+        arch(s*(portalZ-gate/2),7,-6.45,-gate/2,2.2,9.7,.245);
+        for(let z=4;z<back;z+=8)arch(s*(portalZ-z),7,-6.45,4,2.2,9.7,.245);
         for(const x of [-8,8]) {
           beam([x-2,9,-.5],[x+2,9,-.5],[x+4,.15,-13],[x-2,.15,-13],0x88dcff,.24);
           beam([x-1,8.5,-.5],[x+1,8.5,-.5],[x+1.9,.15,-12],[x-1,.15,-12],0xffde95,.24);
         }
       });
     }
-    vault(7.56,-4,32,15,5.88,5);
+    vault(7.56,wings.sea[2],wings.hall[5],15,5.88,5);
     // Westwork behind the visitor.
-    at(0,0,-4,PI,()=>{
-      wall(0,6.72,0,28,14.28);
-      for(const side of [-1,1])wall(side*8.375,0,0,11.25,6.72);
+    at(0,0,wings.sea[2],PI,()=>{
+      // Overlap the side walls slightly to seal the two vertical corner seams.
+      const extent=wings.hall[4]+.08,gateRadius=2.75;
+      wall(0,6.72,0,2*extent,14.28);
+      for(const side of [-1,1])wall(side*(extent+gateRadius)/2,0,0,extent-gateRadius,6.72);
       arch(0,6.72,-.39,2.92,2.45,0,.26,6.72);
       for(const s of [-1,1]){
         column(s*3,-.43,6.8,0,.67);
@@ -557,7 +567,7 @@ export function buildCastle(){
   for(const [key,[x,y,z,r,w,d]] of Object.entries(wings)){
     if(key==='hall')continue;
     at(x,y,z,r,()=>{
-      if(key==='sea')seaCourt(b,{arch,flag,paving,windowAt,column});
+      if(key==='sea')seaCourt(b,{arch,flag,paving,windowAt,column},wings.hall[4]);
       else if(key==='terrace')terrace();
       else annex(key,w,d);
     });

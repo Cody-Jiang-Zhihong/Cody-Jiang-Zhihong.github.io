@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {coastTime,lighting,solar} from '../castle/daylight.js';
-import {builders} from '../castle/masonry.js';
+import {builders,buildCastle,wings} from '../castle/masonry.js';
 import {gateLeaves,seaLife} from '../castle/shore.js';
 import {parseRoute} from '../castle/routes.js';
 import {clear,segment,pathTo,zoneAt} from '../castle/walk.js';
@@ -54,5 +54,21 @@ test('both hinges move and sea animations produce finite geometry',()=>{
   for(const mesh of [shut,ajar,open,seaLife(b,3,[0,0,0,0],sky),seaLife(b,1,[1,0,0,.5],{start:0,x:0,z:30})]){
     assert.ok(mesh.opaque.length>0);
     assert.ok(mesh.opaque.every(Number.isFinite)&&mesh.light.every(Number.isFinite));
+  }
+});
+
+test('exterior masonry and windows cannot protrude into the hall, or galleries into the sea court',()=>{
+  const {hall,sea}=buildCastle();
+  const gate=wings.sea[2],side=wings.hall[4];
+  for(const vertices of [sea.opaque,sea.light]){
+    for(let i=0;i<vertices.length;i+=10){
+      const x=Math.abs(vertices[i]),z=vertices[i+2];
+      if(x<side&&z>gate+.001)assert.fail('Sea Court vertex inside the hall at '+[x,z]);
+    }
+  }
+  // The portal mouldings and corner trim extend 31 cm beyond the wall.
+  for(let i=0;i<hall.opaque.length;i+=10){
+    const z=hall.opaque[i+2];
+    if(z<gate-.32)assert.fail('Exposed interior geometry beyond the facade at z='+z);
   }
 });

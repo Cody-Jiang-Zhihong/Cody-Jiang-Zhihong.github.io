@@ -83,3 +83,41 @@ test('the horizon stays continuous at the centre of an odd-width viewport',async
   test.skip(error===null,'WebGL unavailable');
   expect(error).toBeLessThan(4);
 });
+
+test('opening the gate leaves both hall corners intact in portrait view',async({page})=>{
+  test.setTimeout(50000);
+  await page.goto('/read.html');
+  const changed=await page.evaluate(async()=>{
+    const {createVault}=await import('/castle/vault.js');
+    const canvas=document.createElement('canvas'),vault=createVault(canvas);
+    if(!vault)return null;
+    const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
+    const w=354,h=639;
+    vault.resize(w,h,1,w*h);
+    function frame(cam,gate){
+      // Freeze time and pose. The doorway itself is out of frame.
+      vault.render(cam,2,'hall',-1,null,gate,[0,0,0,-.54]);
+      const rgba=new Uint8Array(w*h*4);
+      gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+      return rgba;
+    }
+    const counts=[];
+    for(const sign of [-1,1]){
+      const cam={x:-1.57*sign,y:1.83,z:3.39,yaw:1.916*sign,pitch:.306};
+      const before=frame(cam,0);
+      if(!before.some((v,i)=>i%4!==3&&v>160))throw Error('Missing illuminated windows');
+      for(const gate of [.04,1,0]){
+        const after=frame(cam,gate);
+        let diff=0;
+        for(let i=0;i<after.length;i+=4){
+          if(Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2])>24)diff++;
+        }
+        counts.push(diff);
+      }
+    }
+    return counts;
+  });
+  test.skip(changed===null,'WebGL unavailable');
+  // Allow subpixel edge rasterization differences between GPU implementations.
+  expect(Math.max(...changed)).toBeLessThan(50);
+});
