@@ -29,8 +29,12 @@ export const fixtures={
   observatory:[[-3.1,1.55,8.1],[0,3.4,12.1],[3.1,2.1,8.1]],
   terrace:[[0,1,0]]
 };
-export function builders(){
-  let solid=[],light=[],out=solid, cs=1,sn=0,xx=0,yy=0,zz=0;
+// Animated meshes are uploaded immediately. Reuse their vertex memory
+// on the next draw instead of allocating another full cat every frame.
+export function builders({stream=false}={}){
+  const buffer=()=>({data:new Float32Array(10240),used:0});
+  const solid=buffer(),light=buffer();
+  let out=solid,cs=1,sn=0,xx=0,yy=0,zz=0;
   const point=(x,y,z)=>[xx+cs*x+sn*z,yy+y,zz+cs*z-sn*x];
   function at(x,y,z,r,paint){
     const prev=[cs,sn,xx,yy,zz];
@@ -40,7 +44,18 @@ export function builders(){
   }
   function add(p,uv,col,tile,fx){
     const [x,y,z]=p;
-    out.push(xx+cs*x+sn*z,yy+y,zz+cs*z-sn*x,uv[0],uv[1],col[0],col[1],col[2],tile,fx);
+    const i=out.used;
+    if(i===out.data.length){
+      const next=new Float32Array(i*2);
+      next.set(out.data);
+      out.data=next;
+    }
+    const v=out.data;
+    v[i]=xx+cs*x+sn*z;v[i+1]=yy+y;v[i+2]=zz+cs*z-sn*x;
+    v[i+3]=uv[0];v[i+4]=uv[1];
+    v[i+5]=col[0];v[i+6]=col[1];v[i+7]=col[2];
+    v[i+8]=tile;v[i+9]=fx;
+    out.used+=10;
   }
   const tl=[0,0],tr=[1,0],br=[1,1],bl=[0,1];
   function quad(a,b,c,d,col,tile=0,fx=0,s=1,u=0,v=0,w=1,h=1){
@@ -105,10 +120,14 @@ export function builders(){
   function beam(a,b,c,d,col,s){
     out=light;quad(a,b,c,d,col,11,5,s);out=solid;
   }
+  function take(buffer){
+    const vertices=buffer.data.subarray(0,buffer.used);
+    buffer.used=0;
+    return stream?vertices:vertices.slice();
+  }
   function finish(){
-    const data={opaque:new Float32Array(solid),light:new Float32Array(light)};
-    solid=[];light=[];out=solid;
-    return data;
+    out=solid;
+    return {opaque:take(solid),light:take(light)};
   }
   return {at,point,quad,tri,face,floor,box,pillar,line,ring,disc,glimmer,beam,finish};
 }
@@ -448,14 +467,11 @@ export function buildCastle(){
     }
     pillar(4,0,9,1.05,.51,ink,12);
     pillar(4,.5,9,1.05,.29,red,12,.81);
-    pillar(4,.76,9,.46,.88,0x0a1522,12,.29);
-    pillar(4,1.49,9,.39,.44,0x09131e,10,.39);
-    for(const s of [-1,1]){
-      pillar(4+s*.245,1.87,9,.157,.35,ink,5,0);
-      pillar(4+s*.159,.795,8.739,.12,.562,ink,7);
-    }
-    pillar(4,1.4,9,.38,.142,0xfe451d,12);
-    glimmer(4,1.45,8.61,.44,0xffb333,.72);
+    // JiJi's heraldry marks his exhibit. The cat himself is free to roam.
+    pillar(4,.76,9,.28,.69,brass,8,.17);
+    box(4,.86,9,1.87,1.93,.13,gold);
+    face(4,.919,8.926,1.75,1.81,white,6,1);
+    glimmer(4,2.45,8.86,.61,0xffb333,.73);
   }
   function study(){
     for(const s of [-1,1])at(s*4.23,0,7.5,s*PI/2,()=>{
@@ -644,11 +660,6 @@ export function liveObjects(b,key,t,event=-1){
       for(let i=0;i<6;i++){
         const p=(t*.37+i/6)%1;
         glimmer((-1.14+i*.43)*(1-p),1.38+1.48*sin(PI*p)+.83*p,11.2+.66*p,.174,hot,2);
-      }
-      for(const s of [-1,1])box(4+s*.149,1.705,8.614,.085,.036*min(1,abs(sin(t*.81))*13),.041,hot,0,1);
-      for(let i=0;i<8;i++){
-        const p=.78+i*.33;
-        line([4+.51*p,.903+.22*sin(p*2+t*2)+p*.11,9],[4+.51*(p+.33),.903+.22*sin((p+.33)*2+t*2)+(p+.33)*.11,9],.051,ink);
       }
       glimmer(-5.12+t*.52%2.28,2.28+.34*abs(sin(t*2)),9.04,.145,hot,2);
     }else if(key==='study'){

@@ -1,5 +1,6 @@
-import {createVault,lens,project} from './vault.js';
-import {globalPoint,localPoint,wings,heightAt,fixtures} from './masonry.js';
+import {createVault,lens,project,pawHeight} from './vault.js?v=paws1';
+import {createJiJi} from './jiji.js';
+import {globalPoint,localPoint,wings,heightAt,fixtures} from './masonry.js?v=paws1';
 
 const {sin,cos,PI,min,max,abs,hypot,atan2}=Math;
 const clamp=(n,a,b)=>min(b,max(a,n));
@@ -38,7 +39,7 @@ export function clear(x,z){
   }
   return true;
 }
-const segment=([a,b],[x,z])=>{
+export const segment=([a,b],[x,z])=>{
   const n=Math.ceil(hypot(a-x,b-z)*6);
   for(let j=1;j<=n;j++)if(!clear(a+(x-a)*j/n,b+(z-b)*j/n))return false;
   return true;
@@ -95,6 +96,17 @@ export function createWalk(win,chime,visit,onError){
   canvas.className='keep';canvas.setAttribute('aria-hidden','true');
   const vault=createVault(canvas);
   if(!vault)return null;
+  const jiji=createJiJi({segment,pathTo});
+  const pet=doc.createElement('button');
+  pet.className='pet-jiji';
+  pet.setAttribute('aria-label','Pet JiJi');
+  pet.title='Pet JiJi';
+  pet.addEventListener('click',()=>{
+    if(!walking||blocked())return;
+    if(jiji.cat.petTime>.8)chime('purr');
+    jiji.pet();
+    $('scene-announcement').textContent='JiJi leans into your hand and purrs.';
+  });
   const cam={x:0,y:1.8,z:-1,yaw:0,pitch:.235};
   let zone='hall',room,world,nodes=[],targets=[],objects=[],keys=new Set(),auto=[],yawGoal,pitchGoal;
   let crossing=false,walking=false,drag,stick,selected=-1,hover=-1,hot=-1,locked=false;
@@ -114,7 +126,7 @@ export function createWalk(win,chime,visit,onError){
       $('scene-location').textContent='The Hall';
       $('return-hall').hidden=true;
     }
-    canvas.remove();rose.remove();app.classList.remove('walking','on-terrace','walking-now');
+    canvas.remove();rose.remove();pet.remove();app.classList.remove('walking','on-terrace','walking-now');
     $('stride').hidden=true;
     $('plan-terrace').hidden=true;
     $('map-dialog').classList.remove('mapped');
@@ -153,6 +165,20 @@ export function createWalk(win,chime,visit,onError){
     starStart=t;chime('eclipse');
     $('scene-announcement').textContent='Streams of stars are falling from the rose window.';
   });
+  function markCat(){
+    const cat=jiji.cat;
+    const y=pawHeight(cat.x,cat.z);
+    const x=cat.x+(.16-.104*cat.sit)*sin(cat.yaw),z=cat.z+(.16-.104*cat.sit)*cos(cat.yaw);
+    const [u,v,d]=project([x,y+.648,z],cam,width,height);
+    const unit=height*.5*lens(width/height)[1]/d;
+    pet.hidden=d<.67||u<0||u>width||v<0||v>height||!segment([cam.x,cam.z],[cat.x,cat.z]);
+    if(!pet.hidden){
+      const side=abs(sin(cat.yaw-cam.yaw))*(1-cat.sit);
+      pet.style.left=Math.round(u)+'px';pet.style.top=Math.round(v)+'px';
+      pet.style.width=Math.round(clamp((.73+side*.36)*unit,44,width*.49))+'px';
+      pet.style.height=Math.round(clamp((1.22-.16*side)*unit,44,height*.44))+'px';
+    }
+  }
   function mark(){
     if(room==='hall'){
       const [x,y,d]=project([0,15.48,31.67],cam,width,height);
@@ -179,6 +205,8 @@ export function createWalk(win,chime,visit,onError){
     hot=best<min(width,height)*.046?nearest:-1;
     if(locked||auto.length)return;
     if(zone==='terrace'){setGaze(-1);return}
+    // Keep the first view labelled as the hall until the visitor aims.
+    if(!small&&room==='hall'&&lastInput===0&&hover<0){setGaze(-1);return}
     const active=hover>=0&&!nodes[hover]?.classList.contains('outside')?hover:hot;
     setGaze(active<0&&small&&zone!=='terrace'?nearest:active);
   }
@@ -212,12 +240,20 @@ export function createWalk(win,chime,visit,onError){
     const options=targets.map(([x,y,z],i)=>[abs(angle(atan2(x-cam.x,z-cam.z),cam.yaw)),i]);
     look(options.sort((a,b)=>a[0]-b[0])[0][1]);
   }
+  function callCat(){
+    cancel();keys.clear();hover=-1;
+    jiji.call(cam,width/height,t);
+    pitchGoal=-.39;yawGoal=cam.yaw;
+    $('scene-title').focus({preventScroll:true});
+    $('scene-announcement').textContent='JiJi comes when you call.';
+  }
   function keyDown(e){
     if(!walking||!e.key||blocked()||e.altKey||e.ctrlKey||e.metaKey)return;
     const key=e.key.toLowerCase();
-    if(!['a','s','d','w','arrowup','arrowdown','arrowleft','arrowright','q','e','m','shift','escape'].includes(key))return;
+    if(!['a','s','d','w','arrowup','arrowdown','arrowleft','arrowright','q','e','m','j','shift','escape'].includes(key))return;
     if(key==='escape'&&!auto.length)return;
     e.preventDefault();e.stopImmediatePropagation();
+    if(key==='j'){if(!e.repeat)callCat();return}
     if(key==='e'){if(!e.repeat)inspect();return}
     if(key==='m'){if(!e.repeat)$('map-control').click();return}
     cancel();hover=-1;lastInput=t;
@@ -226,6 +262,13 @@ export function createWalk(win,chime,visit,onError){
   function dragBegin(e){
     if(e.button!==0||drag||blocked())return;
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,base:cam.yaw,pitch:cam.pitch,moved:false};
+    if(e.target===canvas&&e.pointerType==='touch'){
+      const touch=drag;
+      win.setTimeout(()=>{
+        if(drag!==touch||touch.moved||!walking||blocked()||stick)return;
+        touch.called=true;callCat();
+      },580);
+    }
   }
   function dragMove(e){
     if(!drag||e.pointerId!==drag.id)return;
@@ -238,7 +281,7 @@ export function createWalk(win,chime,visit,onError){
   }
   function dragEnd(e){
     if(!drag||e.pointerId!==drag.id)return;
-    const slid=drag.moved;drag=null;
+    const slid=drag.moved||drag.called;drag=null;
     if(slid||e.type==='pointercancel'||e.target!==canvas)return;
     const hit=aimFloor(cam,e.clientX/width*2-1,1-e.clientY/height*2,width/height);
     if(hit){
@@ -290,7 +333,7 @@ export function createWalk(win,chime,visit,onError){
         setGaze(-1);
         const area=zoneAt(x,z);
         if(area!=='hall'&&Math.abs(localPoint(area,x,z)[0])<.01){
-          yawGoal=wings[area][3];pitchGoal=area==='terrace'?.29:.145;
+          yawGoal=wings[area][3];pitchGoal=area==='terrace'?.157:.145;
         }
       }
     }else if(yawGoal!=null){
@@ -316,6 +359,7 @@ export function createWalk(win,chime,visit,onError){
     }else if(auto.length&&(dx||dz))cancel();
     app.classList.toggle('walking-now',t-lastInput<1.8&&lastInput>0);
     cam.y=heightAt(cam.x,cam.z)+1.83+(dist>.001?.026*sin(travel*3.9):0);
+    jiji.advance(cam,width/height,t,dt);
     const next=zoneAt(cam.x,cam.z),dest=roomFor(next);
     if(next!==zone){
       zone=next;
@@ -338,7 +382,7 @@ export function createWalk(win,chime,visit,onError){
       update(dt);
       if(!vault.software||!lastPaint||now-lastPaint>74){
         const elapsed=t-starStart;
-        vault.render(cam,t,zone,elapsed<16?elapsed:(t%51)-6);lastPaint=now;
+        vault.render(cam,t,zone,elapsed<16?elapsed:(t%51)-6,jiji.cat);markCat();lastPaint=now;
       }
       mark();
     }
@@ -363,7 +407,7 @@ export function createWalk(win,chime,visit,onError){
       t=0;starStart=-50;
       cancel();keys.clear();zone=name;lastInput=0;
       const [x,y,z]=globalPoint(zone,0,1.83,zone==='hall'?-1:1.52);
-      Object.assign(cam,{x,y,z,yaw:wings[zone][3],pitch:zone==='hall'?.238:.149});
+      Object.assign(cam,{x,y,z,yaw:wings[zone][3],pitch:zone==='hall'?.166:.126});
     }
     if(!walking)app.classList.remove('has-turned');
     world=node;room=name;walking=true;crossing=false;drag=null;
@@ -391,6 +435,7 @@ export function createWalk(win,chime,visit,onError){
       n.addEventListener('focus',()=>{if(n.matches(':focus-visible'))look(i)},opt);
       if(name==='hall'&&i<4)n.addEventListener('click',e=>{e.stopImmediatePropagation();approach(i)},{...opt,capture:true});
     }
+    canvas.addEventListener('contextmenu',e=>e.preventDefault(),opt);
     world.addEventListener('pointerdown',dragBegin,opt);
     world.addEventListener('pointermove',dragMove,opt);
     world.addEventListener('pointerup',dragEnd,opt);
@@ -402,14 +447,20 @@ export function createWalk(win,chime,visit,onError){
     joystick.hidden=false;
     $('map-dialog').classList.add('mapped');
     $('plan-terrace').hidden=false;
-    resize();mark();if(!keep)vault.render(cam,t,zone);resume();
+    canvas.after(pet);
+    resize();mark();
+    if(!keep){
+      jiji.place(cam,width/height);
+      vault.render(cam,t,zone,-1,jiji.cat);
+    }
+    markCat();resume();
   }
   $('plan-terrace').addEventListener('click',()=>{
     $('map-dialog').close();
     if(!walking)return;
     if(zone!=='terrace'){
       walkTo(9.5,30.05);
-      auto.push([9.5,38]);
+      auto.push([9.5,36.45]);
     }
     resume();
   });

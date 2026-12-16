@@ -1,4 +1,4 @@
-import { createWalk } from './walk.js';
+import { createWalk } from './walk.js?v=paws1';
 import { illuminate } from './light.js?v=night1';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));

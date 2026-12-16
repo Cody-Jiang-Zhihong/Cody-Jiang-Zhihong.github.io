@@ -1,0 +1,36 @@
+import {test,expect} from '@playwright/test';
+
+test('JiJi comes when called, can be petted, and stays with the visitor upstairs',async({page,isMobile})=>{
+  test.setTimeout(65000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/#hall');
+  await expect(page.locator('.is-visible .world')).toBeVisible();
+  test.skip(!await page.locator('.keep').count(),'The illustrated fallback has no 3D companion');
+  const cat=page.getByRole('button',{name:'Pet JiJi'});
+  await expect(cat).toBeInViewport({ratio:.8});
+  const start=await cat.boundingBox();
+  if(isMobile){
+    const cdp=await page.context().newCDPSession(page);
+    const {width,height}=page.viewportSize();
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:width*.51,y:height*.674}]});
+    await expect(page.locator('#scene-announcement')).toContainText('JiJi comes');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await cdp.detach();
+  }else await page.keyboard.press('j');
+  await expect.poll(async()=> (await cat.boundingBox())?.width).toBeGreaterThan(start.width*1.29);
+  await page.locator('#sound').click();
+  if(isMobile)await cat.tap();else await cat.click();
+  await expect(page.locator('#scene-announcement')).toContainText('purrs');
+  await page.locator('#sound').click();
+  await page.locator('#map-control').click();
+  await page.locator('#plan-terrace').click();
+  await expect(page.locator('#scene-location')).toHaveText('The Moon Terrace',{timeout:28000});
+  await expect(cat).toBeInViewport({ratio:.42,timeout:9000});
+  await expect(page.locator('.pet-jiji')).toHaveCount(1);
+  await page.locator('#effects').click();
+  await expect(page.locator('.pet-jiji')).toHaveCount(0);
+  await page.locator('#effects').click();
+  await expect(cat).toBeVisible();
+  expect(errors).toEqual([]);
+});

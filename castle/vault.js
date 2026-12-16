@@ -1,5 +1,6 @@
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint} from './masonry.js';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=paws1';
+import {drawJiJi} from './jiji.js';
 
 const vertex=`
 precision highp float;
@@ -138,6 +139,10 @@ export function project([x,y,z],camera,width,height){
   return [width*(.5+.5*a*(x*Math.cos(yaw)-z*Math.sin(yaw))/depth),
     height*(.5-.5*b*(y*Math.cos(pitch)-f*Math.sin(pitch))/depth),depth];
 }
+export function pawHeight(x,z){
+  if(Math.abs(x)<4.24&&z>=15&&z<24)return (1+Math.floor((z-15)/.375))*.1875+.031;
+  return heightAt(x,z)+(Math.hypot(x,z-12)<3.29?.09:.05);
+}
 export function createVault(canvas){
   const options={alpha:false,antialias:false,powerPreference:'high-performance',depth:true};
   const gl=canvas.getContext('webgl2',options)||canvas.getContext('webgl',options);
@@ -216,7 +221,7 @@ export function createVault(canvas){
     gl.bindFramebuffer(gl.FRAMEBUFFER,to?.fb||null);
   }
 
-  const scratch=builders(),motion={};
+  const scratch=builders({stream:true}),motion={};
   function draw({buf,count}){
     if(!count)return;
     gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -238,7 +243,7 @@ export function createVault(canvas){
     }
     gl.uniform2f(uni.lens,...lens(w/h));
   }
-  function render(cam,time,key,event){
+  function render(cam,time,key,event,cat){
     gl.uniform3f(uni.eye,cam.x,cam.y,cam.z);
     gl.uniform4f(uni.look,Math.sin(cam.yaw),Math.cos(cam.yaw),Math.sin(cam.pitch),Math.cos(cam.pitch));
     gl.uniform1f(uni.clock,time);
@@ -269,8 +274,34 @@ export function createVault(canvas){
       motion[id]=batch(liveObjects(scratch,id,time,event),motion[id]);
       visible.push(motion[id]);
     }
+    if(cat){
+      motion.cat=batch(drawJiJi(scratch,cat,cam,time,pawHeight),motion.cat);
+      visible.push(motion.cat);
+    }
     for(const mesh of visible)draw(mesh.opaque);
-    gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    gl.depthMask(false);gl.enable(gl.BLEND);
+    if(cat){
+      // Multiply a soft contact shadow onto each tread under the cat.
+      const {x,z}=cat;
+      const a=z-1.05,d=z+1.05;
+      const edges=[a,d];
+      if(Math.abs(x)<4.22&&d>=15&&a<=24){
+        for(let i=0;i<=24;i++){
+          const stair=15+i*.375;
+          if(stair>a&&stair<d)edges.push(stair);
+        }
+        edges.sort((u,v)=>u-v);
+      }
+      for(let j=1;j<edges.length;j++){
+        const u=edges[j-1],v=edges[j],y=pawHeight(x,(u+v)*.5)+.007;
+        scratch.quad([x-1,y,u],[x+1,y,u],[x+1,y,v],[x-1,y,v],
+          0xffffff,11,5,1.14,0,(u-a)/2.1,1,(v-u)/2.1);
+      }
+      motion.shadow=upload(scratch.finish().opaque,motion.shadow);
+      gl.blendFunc(gl.ZERO,gl.ONE_MINUS_SRC_COLOR);
+      draw(motion.shadow);
+    }
+    gl.blendFunc(gl.ONE,gl.ONE);
     for(const mesh of visible)draw(mesh.light);
     gl.disable(gl.BLEND);gl.depthMask(true);
     if(ready)blit(output,null,gl.COLOR_BUFFER_BIT);

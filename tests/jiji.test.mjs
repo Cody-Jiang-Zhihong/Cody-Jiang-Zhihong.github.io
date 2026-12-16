@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createJiJi,drawJiJi} from '../castle/jiji.js';
+import {clear,pathTo,segment,zoneAt} from '../castle/walk.js';
+import {builders,globalPoint,heightAt} from '../castle/masonry.js';
+import {pawHeight,project} from '../castle/vault.js';
+
+function trip(ratio,dt){
+  const jiji=createJiJi({segment,pathTo}),cat=jiji.cat;
+  const cam={x:0,z:-1,y:1.83,yaw:0,pitch:.166};
+  jiji.place(cam,ratio);
+  let t=0,run=0;
+  function tick(){
+    t+=dt;
+    const {x,z}=cat;
+    cam.y=1.83+heightAt(cam.x,cam.z);
+    jiji.advance(cam,ratio,t,dt);
+    assert.ok(Math.hypot(x-cat.x,z-cat.z)<=dt*13.6+.001,'companion teleported');
+    assert.ok(clear(cat.x,cat.z),'collision at '+[cat.x,cat.z]);
+    if(cat.speed>4)run++;
+  }
+  function go(x,z,speed){
+    const route=pathTo([cam.x,cam.z],[x,z]);
+    assert.deepEqual(route.at(-1),[x,z]);
+    for(const [a,b] of route){
+      const u=cam.x,v=cam.z,n=Math.ceil(Math.hypot(a-u,b-v)/speed/dt);
+      cam.yaw=Math.atan2(a-u,b-v);
+      for(let i=1;i<=n;i++){
+        cam.x=u+(a-u)*i/n;cam.z=v+(b-v)*i/n;tick();
+      }
+    }
+  }
+  return {cat,cam,go,tick,jiji,ran:()=>run>0,settle:()=>{for(let i=0;i<4/dt;i++)tick()}};
+}
+
+for(const [aspect,dt] of [[1.6,1/60],[390/844,1/18],[320/568,.179]]){
+  test('JiJi follows through all doorways, climbs and rests at '+aspect,()=>{
+    const {go,cat,cam,settle,ran}=trip(aspect,dt);
+    for(const zone of ['great-hall','workshop','study','observatory','terrace']){
+      const [x,,z]=globalPoint(zone,0,0,4.7);
+      go(x,z,8.9);settle();
+      assert.equal(zoneAt(cat.x,cat.z),zone);
+      assert.equal(cat.sit,1);
+      assert.ok(Math.hypot(cat.x-cam.x,cat.z-cam.z)<6.4);
+      assert.equal(heightAt(cat.x,cat.z),heightAt(cam.x,cam.z));
+      go(0,1,5.42);settle();
+      assert.equal(zoneAt(cat.x,cat.z),'hall');
+    }
+    assert.ok(ran());
+  });
+}
+
+test('calling makes JiJi approach and petting animates the response',()=>{
+  const {cat,cam,jiji,settle,tick}=trip(1.6,1/60);
+  const start=Math.hypot(cat.x-cam.x,cat.z-cam.z);
+  const [u,v]=project([cat.x,.69,cat.z],cam,1440,900);
+  assert.ok(u>840&&u<1380&&v>450&&v<830);
+  jiji.call(cam,1.6,0);settle();
+  const end=Math.hypot(cat.x-cam.x,cat.z-cam.z);
+  assert.ok(end<start*.5&&end>1.5);
+  const b=builders();
+  const idle=drawJiJi(b,cat,cam,0,pawHeight);
+  jiji.pet();
+  for(let i=0;i<30;i++)tick();
+  const happy=drawJiJi(b,cat,cam,.5,pawHeight);
+  assert.ok(happy.light.length>idle.light.length);
+  assert.ok(happy.opaque.every(Number.isFinite)&&happy.light.every(Number.isFinite));
+  settle();
+  assert.ok(cat.petTime>2.6);
+});
+
+test('landing and stairs put paws on the individual treads',()=>{
+  for(let i=0;i<24;i++){
+    const z=15+i*.375;
+    assert.equal(pawHeight(0,z+.02),pawHeight(0,z+.34));
+    assert.ok(Math.abs(pawHeight(0,z+.25)-(i+1)*.1875)<.05);
+  }
+  assert.ok(pawHeight(0,25)>4.5&&pawHeight(0,25)<4.6);
+});
+
+test('turning around sends him around the visitor on open ground',()=>{
+  const {cat,cam,go,tick,settle}=trip(1.6,1/60);
+  go(0,8,5.42);settle();
+  cam.yaw=Math.PI;
+  for(let i=0;i<165;i++){
+    tick();
+    assert.ok(Math.hypot(cat.x-cam.x,cat.z-cam.z)>.88);
+  }
+  assert.ok(cat.z<cam.z);
+});
+
+test('streamed meshes keep exactly the vertices of the current pose',()=>{
+  const {cat,cam,jiji,tick}=trip(.46,1/60);
+  const renderer=builders({stream:true});
+  for(let k=0;k<3;k++){
+    if(k===1)jiji.pet();
+    tick();
+    const streamed=drawJiJi(renderer,cat,cam,k,pawHeight);
+    const copy=drawJiJi(builders(),cat,cam,k,pawHeight);
+    assert.deepEqual(streamed,copy);
+  }
+});

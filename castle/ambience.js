@@ -73,6 +73,30 @@ document.addEventListener('castle:sound',({detail})=>{
     rustle(t,1100,.22,.19);
     knock(t,119,44,.25,.092);
     knock(t+.084,85,45,.3,.043);
+  } else if(detail==='purr'){
+    // A low pulse with soft harmonics and a slower breathing envelope.
+    const pulse=audio.createOscillator(),amp=audio.createGain();
+    pulse.type='triangle';pulse.frequency.value=25;
+    const depth=audio.createGain();
+    depth.gain.value=.37;
+    amp.gain.value=.55;
+    pulse.connect(depth).connect(amp.gain);
+    pulse.start(t);pulse.stop(t+2.6);
+    const breath=audio.createGain();
+    breath.gain.setValueAtTime(0,t);
+    for(const [time,gain] of [[.24,.099],[.98,.06],[1.36,.097],[2.05,.064],[2.6,0]]){
+      breath.gain.linearRampToValueAtTime(gain,t+time);
+    }
+    amp.connect(breath).connect(output);
+    for(const [f,g] of [[75,1],[100,.46],[150,.18]]){
+      const osc=audio.createOscillator(),level=audio.createGain();
+      level.gain.value=g;
+      osc.frequency.setValueAtTime(f,t);
+      osc.frequency.linearRampToValueAtTime(f*.95,t+1.18);
+      osc.frequency.linearRampToValueAtTime(f,t+2.6);
+      osc.connect(level).connect(amp);
+      osc.start(t);osc.stop(t+2.6);
+    }
   } else if(detail==='lock' || detail==='eclipse'){
     for(const [i,f] of [293.66,440,587.33,880,1174.66].entries()){
       knock(t+.14*i,f,f,1.4,.023,.024);

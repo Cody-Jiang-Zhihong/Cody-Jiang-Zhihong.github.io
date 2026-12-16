@@ -459,14 +459,16 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
 /* The geometric scene, markers and touch stick all use viewport coordinates. */
 .app.walking .scene-layer .world.volume{inset:0!important;width:100%!important;height:100%!important;mask-image:none;scale:none!important;translate:none!important;transform:none;touch-action:none}
 .volume .scene-art,.volume .region-light{display:none}
-.keep{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.keep{-webkit-touch-callout:none;display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .keep:active{cursor:grabbing}
+.pet-jiji{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;cursor:pointer;border-radius:50%;padding:0;background:transparent}
+.pet-jiji:focus-visible{outline:1px dashed var(--gold);outline-offset:4px}
 .keep-marker{width:56px;height:56px;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none}
 .keep-marker .region-marker{left:50%;top:50%;pointer-events:auto}
 .keep-marker .icon{width:16px;height:20px;filter:drop-shadow(0 1px 2px #511d05) drop-shadow(0 0 6px #ffb437)}
 .keep-marker.outside{opacity:0;pointer-events:none}
 .keep-marker.outside .region-marker{pointer-events:none}
-.app.walking .vignette{background:linear-gradient(#000e20cd,transparent 20%,transparent 69%,#010b19e6),radial-gradient(ellipse,transparent 48%,#04132857)}
+.app.walking .vignette{background:linear-gradient(#000e20cd,transparent 20%,transparent 77%,#010b19e6),radial-gradient(ellipse,transparent 48%,#04132857)}
 .walking .gaze{pointer-events:auto}
 .walking .gaze #inspect{pointer-events:auto}
 .walking .gaze .icon{width:25px}
@@ -490,7 +492,7 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
   .app.walking #gaze-action{font-size:.62rem}
   .app.walking .gaze::before,.app.walking .gaze::after{display:none}
   .app.walking[data-room=hall]:not(.has-turned) .room-name .gesture{display:block;font-size:.78rem;animation:instruction 7s both}
-  .app.walking .vignette{background:linear-gradient(#030a19d6,transparent 26%,transparent 64%,#020815e3)}
+  .app.walking .vignette{background:linear-gradient(#030a19d6,transparent 26%,transparent 76%,#020815e3)}
 }
 @media(max-height:640px) and (pointer:coarse){
   .walking #stride{width:72px;height:72px;left:15px;bottom:calc(var(--bottom) + 49px)}
