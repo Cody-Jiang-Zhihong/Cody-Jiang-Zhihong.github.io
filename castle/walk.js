@@ -1,10 +1,11 @@
-import {flightAt,flights,west,east,local,top,gateX,gateZ,marines,chamberClear,suite} from './levels.js?v=home3';
-import {cellar,cellarClear} from './cellar.js?v=home3';
+import {dock,gangway,keelZ} from './airship.js?v=harbor1';
+import {flightAt,flights,west,east,local,top,atPost,chamberClear,suite} from './levels.js?v=harbor1';
+import {cellar,cellarClear} from './cellar.js?v=harbor1';
 import {pieces,inRoom,occupied} from './furniture.js?v=home3';
 import {coastTime} from './daylight.js';
-import {createVault,lens,project,pawHeight} from './vault.js?v=home3';
+import {createVault,lens,project,pawHeight} from './vault.js?v=harbor1';
 import {createJiJi} from './jiji.js?v=home3';
-import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=home3';
+import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=harbor1';
 
 const {sin,cos,PI,min,max,abs,hypot,atan2}=Math;
 const clamp=(n,a,b)=>min(b,max(a,n));
@@ -25,6 +26,7 @@ export function zoneAt(x,z){
 // A clearance radius is included in each boundary. Both direct movement and
 // click-to-walk use these constraints, including the level change at the rail.
 export function clear(x,z){
+  if(atPost(x,z))return false;
   const area=zoneAt(x,z);
   if(area==='cellar')return cellarClear(...local(west,x,z));
   if(area==='bedroom')return chamberClear(...local(east,x,z));
@@ -34,7 +36,6 @@ export function clear(x,z){
     const a=abs(x);
     if(z< -3.35&&a>1.88||z>31.18&&min(a,abs(a-9.5))>1.05)return false;
     if(a>13.18&&abs(z-12)>1.36&&abs(z-(x<0?west.z:east.z))>(x<0?1.32:1.65))return false;
-    if(hypot(a-marines[1][0],z-marines[1][1])<1.05||hypot(a-gateX,z-gateZ)<.53)return false;
     if(hypot(a-6.17,z-3.29)<.81||hypot(a-12.62,z-6.66)<.99||hypot(a-5.94,z-30.45)<.85)return false;
     if(x>9.36&&x<12.61&&z>17.37&&z<22.43)return false;
     if(z>14.77&&z<24.48&&a>3.76&&a<4.75)return false;
@@ -49,6 +50,7 @@ export function clear(x,z){
   const [u,v]=localPoint(area,x,z);
   if(occupied(area,u,v))return false;
   const [,y,,,w,d]=wings[area];
+  if(area==='sea'&&gangway(v-dock.axis,u))return true;
   if(abs(u)>w-.93||v>d-.92||area!=='sea'&&v<1.09&&abs(u)>(y?1.05:1.36))return false;
   if(area==='sea'){
     const a=abs(u);
@@ -162,6 +164,34 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     $('scene-announcement').textContent='JiJi leans into your hand and purrs.';
   });
   const cam={x:0,y:1.8,z:-1,yaw:0,pitch:.235};
+  const embark=doc.createElement('button');
+  embark.type='button';embark.className='berth';embark.hidden=true;
+  $('scene-location').after(embark);
+  let dockMode='';
+  function mooring(){
+    const mode=zone!=='sea'?'':-cam.x>dock.hatch?'cabin':-cam.x>dock.start?'pier':'court';
+    if(dockMode===mode)return;
+    dockMode=mode;
+    embark.hidden=!mode;
+    if(!mode)return;
+    const caption=mode==='cabin'?'The Starwing':mode==='pier'?'Starwing Pier':'The Sea Court';
+    $('scene-location').textContent=caption;
+    const label=mode==='cabin'?'Return to the pier':mode==='pier'?'Walk to the flight deck':'Board the Starwing  ↗';
+    embark.textContent=label;
+    $('scene-announcement').textContent=caption+'. '+(mode==='cabin'?'Walk ahead to the windows or back down the ramp.':'The transport is moored to the right of the sea gates.');
+  }
+  function board(){
+    if(zone!=='sea'||blocked())return;
+    keys.clear();
+    if(dockMode==='cabin'){
+      walkTo(-3.63,keelZ);
+      seeking=[0,2.25,-4];
+    }else{
+      walkTo(-27.47,keelZ);
+      seeking=[-40,3.49,keelZ];
+    }
+  }
+  embark.addEventListener('click',board);
   let zone='hall',room,world,nodes=[],targets=[],objects=[],keys=new Set(),seeking,auto=[],yawGoal,pitchGoal;
   let crossing=false,walking=false,drag,stick,selected=-1,hover=-1,hot=-1,locked=false;
   let handle=0,then=0,t=0,travel=0,beat=0,width=0,height=0,abort,lastInput=0,lastPaint=0;
@@ -188,7 +218,6 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     $('map-dialog').classList.remove('mapped');
     $('turn-left').disabled=$('turn-right').disabled=false;
     world?.classList.remove('volume');
-    stairs.forEach(n=>{n.hidden=false;n.removeAttribute('style')});
     for(const [n,css,marker] of originals){
       n.inert=false;
       n.classList.remove('keep-marker','outside','is-aimed');
@@ -237,7 +266,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       pet.style.height=Math.round(clamp((1.22-.16*side)*unit,44,height*.44))+'px';
     }
   }
-  let stairs=[],shelfZone,showpieces=[];
+  let shelfZone,showpieces=[];
   function clearPieces(){
     showpieces.forEach(o=>o.node.remove());showpieces=[];shelfZone=null;
   }
@@ -279,16 +308,6 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
   function mark(){
     markPieces();
     if(room==='hall'){
-      for(const n of stairs){
-        const f=flights[n.dataset.stairs],arch=f.side*cam.x>5.48&&cam.z>14;
-        const p=arch?[f.side*13.87,f.start+2.12,f.z]:[f.side*gateX,1.5,gateZ];
-        const [x,y,d]=project(p,cam,width,height);
-        n.hidden=zone!=='hall'||d<.46||d>21||x<20||x>width-20||y<58||y>height-48||
-          arch&&Math.abs(cam.z-f.z)>7.5||!arch&&cam.z>19.4;
-        if(n.hidden)continue;
-        n.style.left=Math.round(x)+'px';n.style.top=Math.round(y)+'px';
-        n.style.setProperty('--diameter',clamp(230/d,16,27)+'px');
-      }
       const [u,v,depth]=project([ledger.x,1.38,ledger.z],cam,width,height);
       book.hidden=zone!=='hall'||u<0||u>width||v<0||v>height||depth<.34||depth>12;
       if(!book.hidden){
@@ -313,7 +332,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       const d=hypot(x-width*.5,y-height*.5);
       const button=nodes[i];
       if(room==='cellar')button.style.setProperty('--orb',clamp(height*.78*lens(width/height)[1]/max(.2,depth),52,width*.52)+'px');
-      const visible=(!flights[room]||room==='cellar'&&cam.x< -29||room==='bedroom'&&cam.x>30.51)&&(zone!=='sea'||i===5)&&depth>.24&&x>21&&x<width-21&&y>42&&y<height-63;
+      const visible=!(zone==='sea'&&cam.x< -dock.start)&&(!flights[room]||room==='cellar'&&cam.x< -14-top(west)+.55||room==='bedroom'&&cam.x>30.51)&&(zone!=='sea'||i===5)&&depth>.24&&x>21&&x<width-21&&y>42&&y<height-63;
       button.inert=!visible;
       if(visible){
         button.style.left=Math.round(x)+'px';button.style.top=Math.round(y)+'px';
@@ -345,23 +364,12 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     cancel();hover=-1;setGaze(i);
     auto=pathTo([cam.x,cam.z],[x,z]);lastInput=t;
   }
-  function travelTo(name){
-    if(!walking||!(flights[name]||name==='hall'&&flights[zone]))return false;
-    cancel();keys.clear();hover=-1;setGaze(-1);
-    const from=[cam.x,cam.z];
-    auto=routeToLevel(from,name);lastInput=t;
-    if(name==='hall'){
-      const f=flights[zone];
-      const first=[f.side*12.22,f.z];
-      auto=[...pathTo(from,first),...pathTo(first,[0,11.98])];
-      seeking=[0,5.4,31.96];
-    }else{
-      const f=flights[name];
-      seeking=[f.side*46,name==='cellar'?-4.75:11.74,f.z];
-    }
+  // Only a direct #cellar or #bedroom link starts at the threshold.
+  // Elsewhere the player controls every step along the stairs.
+  function enterFlight(name){
+    auto=routeToLevel([cam.x,cam.z],name);
+    seeking=name==='cellar'?globalPoint(name,cellar.axis,2.42,cellar.well):[46,11.74,east.z];
     app.classList.add('has-turned');
-    chime('step');resume();
-    return true;
   }
   function approach(i){
     if(room!=='hall'||!nodes[i])return;
@@ -383,10 +391,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       if(Math.hypot(parseFloat(node.style.left)-width/2,parseFloat(node.style.top)-height/2)<Math.min(width,height)*.092){node.click();return}
     }
     if(flights[zone]){if(nodes[0]&&!nodes[0].classList.contains('outside'))nodes[0].click();return}
-    if(zone==='hall')for(const n of stairs){
-      if(!n.hidden&&hypot(parseFloat(n.style.left)-width/2,parseFloat(n.style.top)-height/2)<min(width,height)*.06){n.click();return}
-    }
-    if(zone==='sea'){returnToHall();return}
+    if(zone==='sea'){if(cam.x< -5||sin(cam.yaw)<-.62)board();else returnToHall();return}
     if(room==='hall'&&abs(angle(cam.yaw,PI))<.68&&cam.z<6){walkOutside();return}
     if(selected>=0){nodes[selected].click();return}
     const options=targets.map(([x,y,z],i)=>[abs(angle(atan2(x-cam.x,z-cam.z),cam.yaw)),i]);
@@ -438,12 +443,6 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     if(slid||e.type==='pointercancel'||e.target!==canvas)return;
     const ray=viewRay(cam,e.clientX/width*2-1,1-e.clientY/height*2,width/height);
     const [vx,dy,vz]=ray;
-    if(zone==='hall'&&abs(vx)>.001){
-      const f=vx<0?west:east,d=(f.side*14-cam.x)/vx;
-      if(d>0&&d<18&&abs(cam.z+d*vz-f.z)<f.radius&&cam.y+dy*d>f.start-.01&&cam.y+dy*d<f.start+4.02){
-        travelTo(vx<0?'cellar':'bedroom');return;
-      }
-    }
     if(room==='hall'&&abs(vz)>.001){
       const d=(-4-cam.z)/vz,y=cam.y+dy*d;
       if(d>0&&d<14&&y>0&&y<6.72&&abs(cam.x+d*vx)<2.75){
@@ -451,7 +450,12 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       }
     }
     const hit=aimFloor(cam,ray);
-    if(zone==='sea'&&(!hit||hit[1]< -22.5||Math.abs(hit[0])>10.7)){
+    if(zone==='sea'&&vx<-.01&&-cam.x<dock.hatch){
+      const d=(-dock.hatch-cam.x)/vx,h=cam.y+d*dy;
+      if(abs(cam.z+d*vz-keelZ)<3.42&&h>1.42&&h<5.92){board();return}
+    }
+    if(zone==='sea'&&(!hit||hit[1]< -22.5||Math.abs(hit[0])>10.7)&&!(hit&&gangway(hit[1]-keelZ,-hit[0]))){
+      if(cam.x< -dock.start)return;
       const [fx]=lens(width/height);
       if(dy>.026){
         const yaw=atan2(vx,vz);
@@ -498,6 +502,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
   });
   function coast(inside){
     app.classList.toggle('by-sea',inside);
+    if(!inside){dockMode='';embark.hidden=true}
     $('sea-clock').hidden=!inside;
     $('return-hall').hidden=!inside;
     $('go-sea').hidden=inside;
@@ -511,17 +516,18 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     }
     if(!inside){splash=null;light.reset()}
     doc.dispatchEvent(new win.CustomEvent('castle:shore',{detail:inside}));
+    if(inside)mooring();
   }
   function walkOutside(){
     if(!walking||zone==='sea')return;
-    if(cam.z<=-.88&&abs(cam.x)<1.7){walkTo(0,-16.84);return}
+    if(cam.z<=-.88&&abs(cam.x)<1.7){walkTo(0,keelZ);return}
     walkTo(0,-1.14);
-    auto.push([0,-16.84]);
+    auto.push([0,keelZ]);
   }
   function seaside(){
     if(!walking||zone==='sea'||room!=='hall')return;
     cancel();keys.clear();zone='sea';opening=false;gate=0;
-    Object.assign(cam,{x:0,z:-16.84,y:1.83,yaw:PI,pitch:.082});
+    Object.assign(cam,{x:0,z:keelZ,y:1.83,yaw:PI,pitch:.082});
     app.classList.add('has-turned');app.classList.remove('on-terrace');
     coast(true);jiji.place(cam,width/height);setGaze(-1);mark();markCat();
     vault.render(cam,t,zone,-1,jiji.cat,gate,light.update());
@@ -545,7 +551,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     if(active!==opening){
       opening=active;
       if(active&&gate<.18)chime('door');
-      else if(!active&&gate>.76)chime('step');
+
     }
     gate=clamp(gate+(opening?.64:-.51)*dt,0,1);
     const waitForGate=abs(cam.x)<3.9&&gate<.82&&near<(inside?1.64:3.47);
@@ -556,11 +562,11 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       const rising=z>cam.z&&cam.z>12&&cam.z<24.1&&abs(cam.x)<5;
       const flight=flights[zone]||(abs(cam.x)>10&&abs(x)>=14?flights[zoneAt(x,z)]:null);
       const stair=flight&&abs(cam.x)<14+top(flight)+.13;
-      const pitch=stair?(x>cam.x?.392:-.459):flight?.08:crossingGate&&near<7?.119:rising?.29:cam.z>15&&cam.z<27&&z<cam.z?-.23:.057;
+      const pitch=zone==='sea'&&cam.x< -4?(x<cam.x&&cam.x> -18?.19:x>cam.x?-.14:.02):stair?(x>cam.x?.392:-.459):flight?.08:crossingGate&&near<7?.119:rising?.29:cam.z>15&&cam.z<27&&z<cam.z?-.23:.057;
       cam.pitch+=(pitch-cam.pitch)*(1-Math.exp(-dt*3));
       // Slow down at the third-floor landing so both sentries are in
       // frame before walking between them. Manual movement is unrestricted.
-      const pace=stair?4.66:zone==='bedroom'&&cam.x<32?(cam.x<27&&x>cam.x?1.61:2.85):
+      const pace=zone==='sea'&&cam.x< -4?4.57:stair?4.66:zone==='bedroom'&&cam.x<32?(cam.x<27&&x>cam.x?1.61:2.85):
         zone==='cellar'?3.97:crossingGate&&near<6?4.3:10.8;
       const amt=waitForGate&&crossingGate?0:min(1,dt*min(pace,auto.length===1?2.8+len*2.35:10.8)*max(.22,cos(diff))/max(len,.001));
       dx=(x-cam.x)*amt;dz=(z-cam.z)*amt;
@@ -601,7 +607,11 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     if(dist>.00001){
       travel+=dist;lastInput=t;
       app.classList.add('has-turned');
-      if(travel-beat>1.63){beat=travel;chime('step')}
+      if(travel-beat>1.87){
+        beat=travel;
+        const soft=(abs(cam.x)<2.23&&zone==='hall')||!!flights[zone];
+        chime(soft?'carpet':zone==='sea'&&cam.x< -dock.ramp?'deck':'step');
+      }
     }else if(auto.length&&(dx||dz)&&!waitForGate)cancel();
     app.classList.toggle('walking-now',t-lastInput<1.8&&lastInput>0);
     cam.y=heightAt(cam.x,cam.z)+1.83+(!reduced()&&dist>.001?.026*sin(travel*3.9):0);
@@ -620,6 +630,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       if(dest==='hall'&&zone!=='sea')$('scene-location').textContent=zone==='terrace'?'The Moon Terrace':'The Hall';
       if(dest!==room&&!crossing){crossing=true;visit(dest)}
     }
+    if(zone==='sea')mooring();
   }
   function tick(now){
     handle=0;
@@ -667,13 +678,14 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     if(!keep){
       if(zone==='sea'&&name!=='hall'){
         $('plan-sea').removeAttribute('aria-current');
-        $('sea-clock').hidden=true;app.classList.remove('by-sea');light.reset();
+        $('sea-clock').hidden=true;app.classList.remove('by-sea');light.reset();dockMode='';embark.hidden=true;
         doc.dispatchEvent(new win.CustomEvent('castle:shore',{detail:false}));
       }
       t=0;starStart=-50;gate=0;opening=false;splash=null;
       cancel();keys.clear();zone=name;lastInput=0;
       const [x,,z]=globalPoint(zone,0,0,flight ? (reduced()?(flight===west?cellar.entry:suite.stop):.16) : zone==='hall'?-1:1.52);
       Object.assign(cam,{x,y:heightAt(x,z)+1.83,z,yaw:flight?flight.side*PI/2:wings[zone]?.[3]??0,pitch:flight?(reduced()?.08:flight===west?-.45:.39):zone==='hall'?.166:.126});
+      if(flight===west&&reduced())cam.yaw+=Math.atan2(cellar.axis,cellar.well-cellar.entry);
       if(!walking)app.classList.remove('learned');
     }
     if(!walking)app.classList.remove('has-turned');
@@ -685,7 +697,6 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     nodes=[...world.querySelectorAll('.spatial-region')];
     originals=nodes.map(n=>[n,n.style.cssText,n.querySelector('.region-marker').style.cssText]);
     clearPieces();rose.remove();book.remove();
-    stairs=[...world.querySelectorAll('[data-stairs]')];
     if(room==='hall'){
       world.append(rose,book);
       const terrace=nodes[0].cloneNode(true);
@@ -732,7 +743,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       jiji.place(cam,width/height);
       vault.render(cam,t,zone,-1,jiji.cat,gate,light.update());
     }
-    if(!keep&&flight&&!reduced())travelTo(name);
+    if(!keep&&flight&&!reduced())enterFlight(name);
     markCat();resume();
   }
   $('sea-clock').addEventListener('click',light.cycle);
@@ -758,5 +769,5 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       else walkTo(0,12);
     }
   }
-  return {enter,dispose,travelTo,resize,cycle,resume,inspect,look,returnToHall,seaside};
+  return {enter,dispose,resize,cycle,resume,inspect,look,returnToHall,seaside};
 }

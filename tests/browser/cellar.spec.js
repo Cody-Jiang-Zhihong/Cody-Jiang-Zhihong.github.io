@@ -1,49 +1,31 @@
 import {test,expect} from '@playwright/test';
 
-test('walk the west stair both ways and climb to the guarded bedroom',async({page,isMobile},info)=>{
-  test.setTimeout(190000);
+test('connected floors have no stair shortcuts, even on the map',async({page,isMobile})=>{
+  test.setTimeout(98000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  const tap=async el=>isMobile?el.tap({timeout:9500}):el.click({timeout:9500});
-  const shot=async n=>{if(process.env.HOME_VIEW)await page.screenshot({path:'.preview/test-'+info.project.name+'-'+n+'.jpg',quality:87,scale:'css'})};
   await page.addInitScript(()=>localStorage.setItem('castle.motion','off'));
   await page.goto('/#hall');
-  const west=page.locator('.is-visible [data-stairs="cellar"]'),east=page.locator('.is-visible [data-stairs="bedroom"]');
-  const view=page.locator('#view-mode');
-  await expect(view).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#view-mode')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator(isMobile?'.room-name .gesture':'#room-subtitle')).toBeVisible();
   await expect(page.locator('#effects')).toHaveAttribute('aria-pressed',isMobile?'false':'true');
-  if(isMobile)await tap(page.locator('#effects'));
+  await expect(page.locator('[data-stairs],#plan-bedroom')).toHaveCount(0);
+  await page.locator('#map-control').click();
+  await expect(page.locator('.stair-directions')).toContainText('turn right');
   await expect(page.locator('#map-dialog')).not.toContainText('Cellar');
-  const canvas=await page.locator('canvas.keep').elementHandle();
-  await shot('hall');
-  await tap(west);
-  await expect(page).toHaveURL(/#hall$/);
-  await expect(page).toHaveURL(/#cellar$/,{timeout:41000});
-  await shot('stair');
-  const orb=page.locator('[data-target=moonwell]');
-  await expect.poll(async()=> (await orb.boundingBox())?.width,{timeout:42000}).toBeGreaterThan(isMobile?49:69);
-  await tap(orb);
-  await expect(orb).toHaveAttribute('aria-pressed','true');
-  await expect(page.locator('#scene-announcement')).toContainText('Manta rays');
-  await shot('rays');
-  await tap(page.locator('#return-hall'));
-  await expect(page).toHaveURL(/#cellar$/);
-  await expect(page).toHaveURL(/#hall$/,{timeout:41000});
-  await expect(east).toBeInViewport({timeout:31000});
-  await tap(page.locator('#map-control'));
-  await shot('map');
-  await tap(page.locator('#plan-bedroom'));
-  await expect(page).toHaveURL(/#bedroom$/,{timeout:46000});
-  const lamp=page.locator('[data-target=lamp]');
-  await expect(lamp).not.toHaveClass(/outside/,{timeout:41000});
-  await tap(lamp);
-  await expect(lamp).toHaveAttribute('aria-pressed','true');
-  await shot('bed');
-  await expect(page.locator('#scene-announcement')).toContainText('Starlight');
-  await tap(page.locator('#return-hall'));
-  await expect(page).toHaveURL(/#hall$/,{timeout:45000});
-  expect(await canvas.evaluate(c=>c.isConnected)).toBeTruthy();
+  await page.locator('#close-map').click();
+  await page.locator('#menu-control').click();
+  await expect(page.locator('.illustration-link:visible')).toHaveCount(0);
+  for(const [zone,target] of [['cellar','moonwell'],['bedroom','lamp']]){
+    await page.goto('/?walk='+zone+'#'+zone);
+    await expect(page.locator('#return-hall')).toBeHidden();
+    const button=page.locator('[data-target='+target+']');
+    await expect(button).not.toHaveClass(/outside/,{timeout:37000});
+    await button.click({timeout:17000});
+    await expect(button).toHaveAttribute('aria-pressed','true');
+    await page.locator('#map-control').click();
+    await expect(page.locator('.floor-plan button:visible')).toHaveCount(0);
+  }
   expect(errors).toEqual([]);
 });
 
@@ -65,9 +47,34 @@ test('a browser without WebGL identifies the fallback and offers both rooms',asy
   await page.addInitScript(()=>Object.defineProperty(window,'WebGLRenderingContext',{value:null}));
   await page.goto('/#hall');
   await expect(page.locator('#mode-notice')).toBeVisible();
-  await page.locator('.is-visible [data-stairs=cellar]').click();
+  await page.locator('#menu-control').click();
+  await page.locator('.illustration-link[href="#cellar"]').click();
   await expect(page.locator('#scene-location')).toHaveText('The Tide Cellar');
   await page.locator('#return-hall').click();
-  await page.locator('.is-visible [data-stairs=bedroom]').click();
+  await page.locator('#menu-control').click();
+  await page.locator('.illustration-link[href="#bedroom"]').click();
   await expect(page.locator('#scene-location')).toHaveText('Cody’s Bedroom');
+});
+
+test('board and return by the gangway without unloading the sea or interrupting audio',async({page,isMobile})=>{
+  test.setTimeout(103000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/#sea');
+  const button=page.locator('.berth');
+  const tap=async el=>isMobile?el.tap({timeout:10000}):el.click({timeout:10000});
+  const frame=await page.locator('canvas.keep').elementHandle();
+  await expect(button).toHaveText(/Board the Starwing/);
+  await tap(page.locator('#sound'));
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed','true');
+  await tap(button);
+  await expect(page.locator('#scene-location')).toHaveText('Starwing Pier',{timeout:25000});
+  await expect(button).toHaveText('Return to the pier',{timeout:37000});
+  await expect(page).toHaveURL(/#sea$/);
+  await tap(button);
+  await expect(page.locator('#scene-location')).toHaveText('The Sea Court',{timeout:42000});
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed','true');
+  await tap(page.locator('#sound'));
+  expect(await frame.evaluate(n=>n.isConnected)).toBeTruthy();
+  expect(errors).toEqual([]);
 });

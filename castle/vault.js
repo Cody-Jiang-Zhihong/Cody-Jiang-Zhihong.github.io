@@ -1,8 +1,10 @@
-import {flightAt,floorLevel,flights,run} from './levels.js?v=home3';
+import {sentryParts,posture} from './watch.js?v=harbor1';
+import {cellar} from './cellar.js?v=harbor1';
+import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=harbor1';
 import {createOcean} from './tide.js?v=surf2';
-import {seaLife,gateLeaves} from './shore.js?v=gate3';
+import {seaLife,gateLeaves} from './shore.js?v=harbor1';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=home3';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=harbor1';
 import {companionShader} from './coat.js?v=onyx2';
 import {drawJiJi} from './jiji.js?v=home3';
 
@@ -12,6 +14,7 @@ attribute vec3 position;
 attribute vec2 tex;
 attribute vec4 tint;
 attribute float kind;
+uniform vec4 post;
 uniform vec3 eye;
 uniform vec4 look;
 uniform vec2 lens;
@@ -23,6 +26,11 @@ varying float mode;
 varying float depth;
 void main(){
   vec3 p=position;
+  if(post.x!=0.){
+    float c=cos(post.w),s=sin(post.w);
+    p.xz=mat2(c,-s,s,c)*p.xz;
+    p+=post.xyz;
+  }
   float t=clock;
   float phase=dot(p,vec3(13.57,2.7,21.32));
   float gain=1.;
@@ -96,12 +104,12 @@ void main(){
   float x=abs(p.x);
   float z=p.z;
   vec3 colourOut;
-  if(p.x< -14.001&&(p.z>19.7||p.x< -31.15)){
-    vec3 q=vec3(abs(z-21.8),p.y+8.25,-p.x-24.5);
+  if(p.x< -14.001&&p.z>19.7){
+    vec3 q=vec3(abs(z-${(west.z+cellar.axis).toFixed(2)}),p.y+${(-west.end).toFixed(2)},-p.x-${(14+cellar.offset).toFixed(2)});
     float lamp=pool((vec3(q.xy,abs(q.z-13.3))-vec3(3.38,3.25,2.475))*.86);
     lamp+=pool((vec3(q.xy,mod(q.z-5.185,4.95)-2.475)-vec3(4.56,1.95,0.))*1.26);
     lamp+=pool((q-vec3(1.25,4.7,.2))*.74);
-    if(q.z<7.)lamp+=pool(vec3(q.x-1.61,p.y+clamp((-p.x-15.)*.5,0.,8.25)-2.18,mod(q.z,2.92)-1.46)*.87);
+    if(q.z<7.)lamp+=pool(vec3(abs(z-21.8)-1.61,p.y+clamp((-p.x-15.)*.5,0.,3.)-2.18,mod(q.z,2.333)-1.166)*.87);
     float water=pool((q-vec3(0.,1.65,14.6))*.39);
     float blue=pool((q-vec3(0.,5.6,20.))*.39);
     float wave=sin(q.z*4.+q.x*1.43+t+sin(q.x*2.27-t*.52))*cos(q.x*3.4-t*.72+q.z*.67);
@@ -159,8 +167,7 @@ void main(){
     }else if(z>32.){
       fire+=pool((p-vec3(-11.17,6.1,36.91))*.99)+pool((p-vec3(1.73,6.36,36.97))*.99)+pool((p-vec3(7.64,5.73,38.1))*.98);
     }else if(x>14.)fire+=pool((vec3(x,h,abs(z-12.))-vec3(19.75,1.72,1.9))*.97);
-    fire+=pool((lp-vec3(2.16,2.46,10.99))*.74)*.65+pool((p-vec3(10.9,1.42,19.57))*.5);
-    ambient+=vec3(.17,.32,.53)*pool((lp-vec3(2.16,1.71,11.28))*.51);
+    fire+=pool((p-vec3(10.9,1.42,19.57))*.5);
     float amber=max(fire-.255,0.)*flicker*.57;
     vec3 illum=ambient+vec3(2.67,1.23,.44)*amber;
     float moon=pool((lp-vec3(0.,15.,30.))*.21);
@@ -182,8 +189,6 @@ void main(){
     colourOut=c*illum+vec3(.065,.023,.002)*amber;
     if(c.r>1.12*c.b)colourOut+=c*vec3(.19,.099,.045);
   }
-  if(x>1.06&&x<3.26&&p.z>10.5&&p.z<12.03&&p.y<3.03&&mode==0.)
-    colourOut=colourOut/(.97+colourOut*.6);
   if(z< -3.92&&mode!=1.){
     float day=solar.x;
     float fire=solar.y;
@@ -196,6 +201,17 @@ void main(){
     float spread=exp(-.35*abs(p.x+solar.z*(z+4.)*.42));
     vec3 skyLight=vec3(.17,.39,.64)*night+vec3(.4,.23,.12)*fire;
     vec3 court=c*(salt+vec3(2.95,1.39,.46)*poolLight*(.38+.63*night));
+    if(p.x< -12.){
+      // Cool overhead strips and warm light spilling from the boarding hatch.
+      float keel=-p.x;
+      float u=abs(p.z+15.32);
+      float interior=smoothstep(17.6,18.6,keel)*(1.-smoothstep(2.22,2.54,u));
+      float ribs=pool(vec3(u,p.y-4.14,mod(keel-18.,1.73)-.82)*.71);
+      float flood=pool(vec3(u-1.78,p.y-3.83,keel-17.94)*.71);
+      vec3 deck=mix(vec3(.56,.76,1.13)+salt*.51,vec3(.39,.63,.97)+ribs*vec3(.65,1.,1.22),interior);
+      court=c*(deck+flood*vec3(1.84,.75,.24));
+      if(c.r>c.b*1.3)court+=c*vec3(.39,.21,.09);
+    }
     if(mode>3.5){
       float runoff=.7+.3*sin(p.z*12.+t*.44+sin(4.*x));
       court+=skyLight*runoff*spread*.51;
@@ -250,7 +266,7 @@ export function createVault(canvas){
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const uni=Object.fromEntries(['lens','eye','look','clock','solar'].map(n=>[n,gl.getUniformLocation(program,n)]));
+  const uni=Object.fromEntries(['lens','eye','look','clock','solar','post'].map(n=>[n,gl.getUniformLocation(program,n)]));
   const attrs=['position','tex','tint','kind'].map((name,i)=>{
     const id=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(id);
     return [id,[3,2,4,1][i],[0,12,20,36][i]];
@@ -314,6 +330,15 @@ export function createVault(canvas){
     gl.bindFramebuffer(gl.FRAMEBUFFER,to?.fb||null);
   }
 
+  const guards=[-1,1].map(side=>Object.entries(sentryParts(builders(),side)).map(([part,m])=>[part,batch(m)]));
+  function drawGuards(list,pass){
+    for(const [i,pose] of list)for(const [part,mesh] of guards[i%2]){
+      if(!mesh[pass].count)continue;
+      gl.uniform4fv(uni.post,pose[part]);
+      draw(mesh[pass]);
+    }
+    gl.uniform4f(uni.post,0,0,0,0);
+  }
   const scratch=builders({stream:true}),motion={};
   function draw({buf,count}){
     if(!count)return;
@@ -391,7 +416,15 @@ export function createVault(canvas){
       motion.cat=batch(drawJiJi(scratch,cat,cam,time,pawHeight,outdoors?sun[0]:0),motion.cat);
       visible.push(motion.cat);
     }
+    const sentinels=[];
+    for(const [i,post] of posts.entries()){
+      const [,x,z]=post;
+      if(z< -4?!seascape:!towardHall)continue;
+      if((x-cam.x)*Math.sin(cam.yaw)+(z-cam.z)*Math.cos(cam.yaw)<-2)continue;
+      sentinels.push([i,posture(post,time,cam,i)]);
+    }
     for(const mesh of visible)draw(mesh.opaque);
+    drawGuards(sentinels,'opaque');
     gl.depthMask(false);
     if(seascape){
       ocean(cam,time,sun,lens(canvas.width/canvas.height));
@@ -428,6 +461,7 @@ export function createVault(canvas){
     }
     gl.blendFunc(gl.ONE,gl.ONE);
     for(const mesh of visible)draw(mesh.light);
+    drawGuards(sentinels,'light');
     gl.disable(gl.BLEND);gl.depthMask(true);
     if(ready)blit(output,null,gl.COLOR_BUFFER_BIT);
   }

@@ -1,5 +1,5 @@
 import {coastTime} from './daylight.js';
-import { createWalk } from './walk.js?v=home3';
+import { createWalk } from './walk.js?v=harbor1';
 import { illuminate } from './light.js?v=home3';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
@@ -364,6 +364,6 @@ export function createExplorer(win, motion, portrait, visit) {
       win.location.replace('#hall');
     }
   });
-  return {enter,resize,reduced,travelTo:key=>walk?.travelTo(key),chime,tour,seaside,returnToHall:()=>walk?.returnToHall(),freeze(value){frozen=value;resume()}};
+  return {enter,resize,reduced,chime,tour,seaside,returnToHall:()=>walk?.returnToHall(),freeze(value){frozen=value;resume()}};
 
 }

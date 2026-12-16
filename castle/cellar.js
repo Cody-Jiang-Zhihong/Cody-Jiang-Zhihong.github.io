@@ -1,13 +1,16 @@
-import {west,stairwell,top} from './levels.js?v=home3';
+import {west,stairwell,top} from './levels.js?v=harbor1';
 const {sin,cos,PI,hypot,abs}=Math, tau=2*PI;
 const ink=0x132238, stone=0x577a92, blue=0x275271, gold=0xd4944c, gilt=0xffdf94, pearl=0xc5ffff, cyan=0x52e8fc;
-export const cellar={well:top(west)+7.6,entry:top(west)+.78,offset:top(west)-7};
+// The shallow stair opens into the south corner. Shift the vault north
+// to keep its gallery-side wall clear of the neighbouring project room.
+export const cellar={axis:5.52,well:top(west)+7.6,entry:top(west)+.78,offset:top(west)-7};
 export function cellarClear(u,d){
-  const v=d-cellar.offset,x=abs(u);
+  const v=d-cellar.offset,x=abs(u-cellar.axis);
+  if(v<7.46)return abs(u)<1.32;
   if(v>20.05||x>6.46)return false;
-  if(v<7.46&&x>1.32)return false;
   if(hypot(x,d-cellar.well)<2.58)return false;
   for(const bay of [8.35,13.3,18.25]){
+    if(bay===8.35&&u<cellar.axis)continue;
     if(hypot(x-4.56,v-bay)<1.14)return false;
   }
   return true;
@@ -16,13 +19,13 @@ export function buildCellar(b,{wall,arch,column,vault,paving,candle,motes}){
   const {at,face,box,line,floor,disc,ring,pillar,glimmer,beam}=b;
   const well=cellar.well-cellar.offset;
   at(-14,west.end,west.z,-PI/2,()=>stairwell(b,west,{wall,arch,candle}));
-  at(-14-cellar.offset,west.end,west.z,-PI/2,()=>{
+  at(-14-cellar.offset,west.end,west.z+cellar.axis,-PI/2,()=>{
     paving(15,14,7);
     vault(7.5,7,21,5.95,3.34,3);
     wall(0,0,21,15,9.4,blue);
+    wall(0,6.77,7,15,2.63,ink);
+    wall(west.radius,0,7,15-2*west.radius,6.77,blue);
     for(const s of [-1,1]){
-      wall(s*(7.5+west.radius)/2,0,7,7.5-west.radius,9.4,blue);
-      wall(0,6.77,7,4,2.63,ink);
       at(s*7.5,0,14,s*PI/2,()=>{
         wall(0,0,0,14,7.05,stone);
         for(const x of [-4.55,0,4.55]){
@@ -32,6 +35,7 @@ export function buildCellar(b,{wall,arch,column,vault,paving,candle,motes}){
         }
       });
       for(const z of [8.35,13.3,18.25]){
+        if(s<0&&z===8.35)continue;
         const x=s*4.56;
         column(x,z,6.69,0,.65);
         box(x,1.08,z-.52,.83,.19,.77,gold);
@@ -111,7 +115,7 @@ function ray(b,t,k){
 
 export function moonwell(b,t,awake){
   const {at,quad,ring,line,glimmer}=b;
-  at(-14-cellar.well,west.end,west.z,-PI/2,()=>{
+  at(-14-cellar.well,west.end,west.z+cellar.axis,-PI/2,()=>{
     const y=2.42+.085*sin(t*1.5),r=.72;
     // The central opal stays round from every side of the pool.
     const orb=(i,j)=>{

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cellar} from '../castle/cellar.js';
 import {buildCastle,builders,liveObjects,globalPoint,heightAt} from '../castle/masonry.js';
-import {west,east,top,run,rise,gateX,gateZ,marines,sentries,suite} from '../castle/levels.js';
+import {west,east,top,run,rise,posts,sentries,suite} from '../castle/levels.js';
 import {zoneAt,clear,pathTo,segment,routeToLevel} from '../castle/walk.js';
 import {pawHeight} from '../castle/vault.js';
 import {parseRoute} from '../castle/routes.js';
@@ -61,20 +61,24 @@ for(const [key,f] of [['cellar',west],['bedroom',east]]){
 test('both sides of the moonwell lead back up to the gallery passage',()=>{
   const pt=(u,v)=>{const [x,,z]=globalPoint('cellar',u,0,v);return [x,z]};
   const door=pt(0,.72),back=pt(0,cellar.offset+19);
-  assert.ok(!clear(...pt(0,cellar.well)));
+  assert.ok(!clear(...pt(cellar.axis,cellar.well)));
   for(const sign of [-1,1]){
-    assert.ok(!clear(...pt(sign*4.56,cellar.offset+13.3)));
-    const side=pt(sign*3.2,cellar.well);
+    assert.ok(!clear(...pt(cellar.axis+sign*4.56,cellar.offset+13.3)));
+    const side=pt(cellar.axis+sign*3.2,cellar.well);
     for(const [start,goal] of [[door,side],[side,back],[back,door]])walk(start,pathTo(start,goal),goal);
   }
 });
 
-test('four guards and two lanterns leave an open aisle to the stairs and canopy',()=>{
+test('door guards leave an open aisle to the stairs and canopy',()=>{
   assert.equal(sentries.length,2);
-  assert.equal(marines.length,2);
-  for(const p of marines)assert.ok(!clear(...p));
+  assert.equal(west.steps,16);
+  assert.equal(west.end,-3);
+  assert.equal(posts.length,8);
+  assert.equal(posts.filter(([id])=>id==='sea').length,2);
+  assert.equal(new Set(posts.map(([name])=>name)).size,7);
+  for(const [,x,z] of posts)assert.ok(!clear(x,z));
   for(const [u,v] of sentries)assert.ok(!clear(14+v,east.z-u));
-  for(const s of [-1,1])assert.ok(!clear(s*gateX,gateZ));
+  for(const s of [-1,1])assert.ok(clear(s*2.16,11.28));
   assert.ok(segment([0,-1],[0,27]));
   assert.ok(segment([14,east.z],[37,east.z]));
   assert.ok(!clear(14+suite.bed,east.z));
@@ -90,5 +94,35 @@ test('both wings and their moving light sources produce finite geometry',()=>{
     for(const mesh of [room,asleep,awake]){
       for(const a of [mesh.opaque,mesh.light])assert.ok(a.every(Number.isFinite));
     }
+  }
+});
+
+import {posture,sentryParts} from '../castle/watch.js';
+import {dock,keelZ} from '../castle/airship.js';
+test('the guard stances keep both feet planted and rotate the head and shoulders',()=>{
+  const cam={x:0,z:11};
+  for(const [i,p] of posts.entries()){
+    const a=posture(p,0,cam,i),b=posture(p,2,cam,i);
+    assert.deepEqual(a.legs,b.legs);
+    assert.notDeepEqual(a.helm,b.helm);
+    assert.deepEqual(a.coat,a.arms);
+  }
+  for(const s of [-1,1])for(const mesh of Object.values(sentryParts(builders(),s))){
+    assert.ok(mesh.opaque.length&&mesh.opaque.every(Number.isFinite));
+  }
+});
+test('clear two-way route from the gate through the pier to the flight deck',()=>{
+  const end=[-27.47,keelZ];
+  for(const start of [[0,-16.84],[0,-1],[5.5,-21],[-5.5,-11]]){
+    walk(start,pathTo(start,end),end);
+    walk(end,pathTo(end,start),start);
+  }
+  assert.equal(heightAt(-dock.ramp,keelZ),0);
+  assert.equal(heightAt(-dock.hatch,keelZ),dock.deck);
+  assert.equal(pawHeight(-21,keelZ),dock.deck+.05);
+  for(const d of [8,14,18,21,26,27]){
+    assert.equal(zoneAt(-d,keelZ),'sea');
+    assert.ok(clear(-d,keelZ));
+    for(const s of [-1,1])assert.ok(!clear(-d,keelZ+s*1.8));
   }
 });

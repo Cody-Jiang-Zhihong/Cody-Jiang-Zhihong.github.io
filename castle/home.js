@@ -1,5 +1,5 @@
-import {east,stairwell,suite,marines,sentries,gateX,gateZ,top} from './levels.js?v=home3';
-import {sentinel} from './watch.js?v=home3';
+import {east,stairwell,suite,sentries,top} from './levels.js?v=harbor1';
+import {sentinel} from './watch.js?v=harbor1';
 
 const {PI,sin,cos,abs}=Math;
 const walnut=0x552331,oak=0xa04b27,red=0xb02438,ink=0x182335,velvet=0x204973,
@@ -38,18 +38,7 @@ function cup(b,x,y,z){
 
 export function hearthside(b,{candle}){
   const {box,at,glimmer,pillar,disc,line}=b;
-  for(const [x,z] of marines)sentinel(b,x,z,Math.sign(x));
   for(const s of [-1,1]){
-    const c=s<0?sky:gilt;
-    at(s*gateX,0,gateZ,0,()=>{
-      pillar(0,.07,0,.29,.13,ink,8,.24);
-      pillar(0,.2,0,.18,.91,oak,8,.13);
-      pillar(0,1.11,0,.19,.12,gold,8,.275);
-      pillar(0,1.23,0,.208,.465,c,6,.208,0,1);
-      pillar(0,1.696,0,.306,.24,ink,6,.049);
-      for(let i=0;i<6;i++)at(0,0,0,i*PI/3,()=>box(0,1.224,.188,.024,.49,.024,gold));
-      glimmer(0,1.48,-.2,1.02,c,.86);
-    });
     plant(b,s*6.17,0,3.29,1.23);
     plant(b,s*12.62,0,6.66,1.63);
     plant(b,s*5.94,4.5,30.45,1.14);

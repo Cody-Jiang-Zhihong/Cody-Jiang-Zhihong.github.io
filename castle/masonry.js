@@ -1,8 +1,9 @@
-import {flights,flightAt,point,local,west,east,floorLevel,suite} from './levels.js?v=home3';
-import {buildSuite,hearthside,lampLight} from './home.js?v=home3';
-import {buildCellar,cellar,moonwell} from './cellar.js?v=home3';
+import {shipHeight} from './airship.js?v=harbor1';
+import {flights,flightAt,point,local,west,east,floorLevel,suite} from './levels.js?v=harbor1';
+import {buildSuite,hearthside,lampLight} from './home.js?v=harbor1';
+import {buildCellar,cellar,moonwell} from './cellar.js?v=harbor1';
 import {furnish,mechanisms} from './curios.js?v=home3';
-import {seaCourt} from './shore.js?v=gate3';
+import {seaCourt} from './shore.js?v=harbor1';
 // World space is measured in metres. X runs east, Y is height, +Z is north.
 const {sin,cos,PI,hypot,abs,min,max}=Math,TAU=2*PI;
 const white=0xffffff,blue=0x6c91b0,stone=0x6286a4,edge=0x9bafbd,deep=0x284861,ink=0x14283d,
@@ -30,12 +31,13 @@ export function localPoint(key,x,z){
 }
 // Value 0 is the floor. The top landing and the terrace share a level.
 export function heightAt(x,z){
+  if(z< -4&&x< -13)return shipHeight(-x);
   const f=flightAt(x,z);
   return f?floorLevel(f,abs(x)-14):z>=24?4.5:z>15&&abs(x)<4.25?(z-15)*.5:0;
 }
 export const fixtures={
   bedroom:[suite.lamp],
-  cellar:[[0,2.42,cellar.well]],
+  cellar:[[cellar.axis,2.42,cellar.well]],
   hall:[[-11.88,2.7,13.12],[-9.5,7.1,31.65],[0,7.6,31.65],[11.88,2.7,13.12],[9.5,7.15,31.65]],
   'great-hall':[[-4,1.65,9],[0,3.45,12],[4,2.35,9]],
   workshop:[[-4,2.5,9],[0,2.25,12],[4,1.55,9]],

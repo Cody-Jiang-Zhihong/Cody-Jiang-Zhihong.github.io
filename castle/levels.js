@@ -1,7 +1,7 @@
 // Both side stairs are extensions of the hall. Distance along a stair is
 // measured outwards from its arch. The chamber and the landing share a frame.
 export const run=.375, rise=.1875;
-export const west={side:-1,z:21.8,start:0,steps:44,end:-8.25,radius:1.98};
+export const west={side:-1,z:21.8,start:0,steps:16,end:-3,radius:1.98};
 export const east={side:1,z:27.97,start:4.5,steps:24,end:9,radius:2.18};
 export const flights={cellar:west,bedroom:east};
 export const top=f=>1+f.steps*run;
@@ -9,7 +9,7 @@ export const point=(f,u,y,v)=>[f.side*(14+v),f.end+y,f.z-f.side*u];
 export const local=(f,x,z)=>[(f.z-z)*f.side,x*f.side-14];
 export function flightAt(x,z){
   if(Math.abs(x)<=14)return;
-  if(x<0&&(z>19.7||x< -31.15))return west;
+  if(x<0&&z>19.7)return west;
   if(x>0&&z>19.7)return east;
 }
 export function floorLevel(f,v,stone=false){
@@ -17,8 +17,22 @@ export function floorLevel(f,v,stone=false){
   const stair=stone?(f.side>0?Math.floor(i)+1:Math.floor(i)):i;
   return f.start+f.side*rise*Math.min(f.steps,Math.max(0,stair));
 }
-export const gateX=1.42,gateZ=14.46;
-export const marines=[[-2.16,11.28],[2.16,11.28]];
+// Coordinates are shared by the collision tests and the renderer. The
+// outside posts leave the moving gates and both beds of flowers clear.
+export const posts=[
+  ['great-hall', -11.92, 14.96, -1.19],
+  ['workshop',    11.92, 14.96,  1.19],
+  ['cellar',     -12.83, 18.97, -1.73],
+  ['study',      -11.83, 29.95, -.34],
+  ['observatory', -2.48, 29.80, -.24],
+  ['terrace',      7.47, 29.75, -.26],
+  ['sea',         -4.78, -6.27, -.43],
+  ['sea',          4.78, -6.27, .43]
+];
+export function atPost(x,z){
+  for(const [,u,v] of posts)if((x-u)**2+(z-v)**2<1.04**2)return true;
+  return false;
+}
 export const sentries=[[-1.96,15.8],[1.96,15.8]];
 export const suite={door:16.7,stop:18.28,back:29,bed:25.93,lamp:[-3.14,1.65,26.04]};
 export function chamberClear(u,v){

@@ -570,22 +570,13 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
   .app:is([data-room=cellar],[data-room=bedroom]) .room-name h2{font-size:1.55rem}
 }
 
-#plan-bedroom{min-height:44px;width:100%;margin:.75rem auto;flex-direction:row;gap:.84rem}
-#plan-bedroom strong{font-size:1.22rem}
 #view-mode{font-size:.83rem;line-height:1;letter-spacing:.05em;color:var(--ivory);min-width:44px;min-height:44px;text-shadow:0 1px 5px #07111d}
 #view-mode[aria-pressed=true]{color:var(--gold);text-decoration:underline;text-underline-offset:5px}
 #mode-notice{position:absolute;inset:15% auto auto 50%;translate:-50% 0;background:#071a29e8;color:var(--ivory);font-size:.86rem;padding:.6rem 1rem;border-radius:.4rem;text-align:center;width:min(90vw,36rem)}
-[data-stairs]{position:absolute;translate:-50% -50%;width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--gold);touch-action:none;z-index:2}
-[data-stairs=cellar]{color:#8ee7ff;left:44%;top:65%}
-[data-stairs=bedroom]{left:56%;top:65%}
-[data-stairs] svg{width:calc(var(--diameter,22px) + 9px);height:auto;background:#071427db;border:1px solid currentColor;border-radius:23%;padding:4px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;box-shadow:0 0 11px #061529a3;pointer-events:none}
-[data-stairs=cellar] svg{transform:scale(-1,-1)}
-[data-stairs]:is(:hover,:focus-visible) svg{color:ivory;scale:1.18}
-.touring [data-stairs]{display:none}
 [data-target=lamp] :is(.region-marker,.region-light){opacity:0!important}
 [data-target=lamp]:is(:focus-visible,:hover){border-radius:50%;box-shadow:0 0 19px #ffdb91,inset 0 0 19px #ffdb9166}
 .world:not(.volume):has([data-target=lamp][aria-pressed=true]) .scene-art{content:url('/castle/assets/press/night.webp')}
-.still-rooms[data-room=hall] .scene-art{content:url('/castle/assets/press/newhall.webp')}
+.still-rooms[data-room=hall] .scene-art{content:url('/castle/assets/press/newhall.webp?v=harbor1')}
 .app.walking[data-room=hall] .room-name p{transition:opacity .53s ease}
 .app.walking[data-room=hall].touch-first:not(.on-terrace) .room-name #room-subtitle,
 .app.walking[data-room=hall]:not(.touch-first) .room-name .gesture{display:none}
@@ -601,3 +592,11 @@ dialog h2{font-size:clamp(2.5rem,3.6vw,4.1rem);line-height:1.04;letter-spacing:-
   .settings{gap:0}
   .room-footer{gap:0}
 }
+
+.stair-directions{max-width:42ch;margin:.7rem auto 1rem;color:var(--ivory);font-size:.95rem;text-align:center;line-height:1.5}
+html:has(.app.walking) .illustration-link,.side-floor.mapped .floor-plan button,.map-dialog:not(.mapped) .stair-directions{display:none!important}
+.app.walking:is([data-room=bedroom],[data-room=cellar]) #return-hall{display:none!important}
+
+.room-name .berth{display:block;pointer-events:auto;margin:.12rem auto 0;min-height:38px;padding:.3rem 1.25rem;color:#ffe0a4;font-size:clamp(.81rem,1.32vw,1rem);font-weight:500;letter-spacing:.02em;text-shadow:0 2px 4px #020918,0 0 6px #021222}
+.room-name .berth:is(:hover,:focus-visible){color:#fff5dd;text-decoration:underline;text-underline-offset:4px}
+.by-sea .room-name:has(.berth:not([hidden])){opacity:1}
