@@ -1,7 +1,7 @@
 import {coastTime} from './daylight.js';
-import {createVault,lens,project,pawHeight} from './vault.js?v=onyx2';
+import {createVault,lens,project,pawHeight} from './vault.js?v=folio1';
 import {createJiJi} from './jiji.js?v=onyx2';
-import {globalPoint,localPoint,wings,heightAt,fixtures} from './masonry.js?v=onyx1';
+import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=folio1';
 
 const {sin,cos,PI,min,max,abs,hypot,atan2}=Math;
 const clamp=(n,a,b)=>min(b,max(a,n));
@@ -18,6 +18,7 @@ export function zoneAt(x,z){
 export function clear(x,z){
   const area=zoneAt(x,z);
   if(area==='hall'){
+    if(abs(x-ledger.x)<.86&&abs(z-ledger.z)<.67)return false;
     const a=abs(x);
     if(z< -3.35&&a>1.88||z>31.18&&min(a,abs(a-9.5))>1.05)return false;
     if(a>13.18&&abs(z-12)>1.36)return false;
@@ -49,7 +50,7 @@ export function clear(x,z){
   return true;
 }
 export const segment=([a,b],[x,z])=>{
-  const n=Math.ceil(hypot(a-x,b-z)*6);
+  const n=Math.ceil(hypot(a-x,b-z)*16);
   for(let j=1;j<=n;j++)if(!clear(a+(x-a)*j/n,b+(z-b)*j/n))return false;
   return true;
 };
@@ -111,6 +112,13 @@ export function createWalk(win,chime,visit,onError){
   const light=coastTime(win,$('sea-clock'));
   let gate=0,splash=null,opening=false;
   const jiji=createJiJi({pathTo,segment});
+  const event=detail=>doc.dispatchEvent(new win.CustomEvent('castle:action',{detail}));
+  const book=doc.createElement('button');
+  book.className='ledger-mark';
+  book.type='button';book.hidden=true;
+  book.setAttribute('aria-label','Open the guestbook');
+  book.innerHTML='<span>Guestbook</span>';
+  book.addEventListener('click',()=>{if(walking&&!blocked())$('open-book').click()});
   const pet=doc.createElement('button');
   pet.className='pet-jiji';
   pet.setAttribute('aria-label','Pet JiJi');
@@ -118,7 +126,7 @@ export function createWalk(win,chime,visit,onError){
   pet.addEventListener('click',()=>{
     if(!walking||blocked())return;
     if(jiji.cat.petTime>.8)chime('purr');
-    jiji.pet();
+    jiji.pet();event('pet');
     $('scene-announcement').textContent='JiJi leans into your hand and purrs.';
   });
   const cam={x:0,y:1.8,z:-1,yaw:0,pitch:.235};
@@ -142,7 +150,7 @@ export function createWalk(win,chime,visit,onError){
       $('scene-location').textContent='The Hall';
       $('return-hall').hidden=true;
     }
-    canvas.remove();rose.remove();pet.remove();app.classList.remove('on-terrace','walking-now');
+    canvas.remove();rose.remove();book.remove();pet.remove();app.classList.remove('on-terrace','walking-now');
     $('stride').hidden=true;
     $('plan-terrace').hidden=$('plan-sea').hidden=$('go-sea').hidden=true;
     $('map-dialog').classList.remove('mapped');
@@ -178,7 +186,7 @@ export function createWalk(win,chime,visit,onError){
   rose.className='rose';rose.title='Ring the stars';
   rose.setAttribute('aria-label','Ring the stars');
   rose.addEventListener('click',()=>{
-    starStart=t;chime('eclipse');
+    starStart=t;chime('eclipse');event('eclipse');
     $('scene-announcement').textContent='Streams of stars are falling from the rose window.';
   });
   function markCat(){
@@ -197,6 +205,15 @@ export function createWalk(win,chime,visit,onError){
   }
   function mark(){
     if(room==='hall'){
+      const [u,v,depth]=project([ledger.x,1.38,ledger.z],cam,width,height);
+      book.hidden=zone!=='hall'||u<0||u>width||v<0||v>height||depth<.34||depth>12;
+      if(!book.hidden){
+        const unit=height*.5*lens(width/height)[1]/depth;
+        book.style.left=Math.round(u)+'px';book.style.top=Math.round(v)+'px';
+        book.style.width=Math.round(clamp(1.35*unit,58,width*.66))+'px';
+        book.style.height=Math.round(clamp(.78*unit,46,height*.48))+'px';
+        book.classList.toggle('distant',depth>8||u<52||u>width-52);
+      }
       const [x,y,d]=project([0,15.48,31.67],cam,width,height);
       const r=height*lens(width/height)[1]*3.95/d;
       rose.hidden=d<=1||x<0||x>width||y<0||y>height||zone!=='hall';
@@ -265,7 +282,7 @@ export function createWalk(win,chime,visit,onError){
   }
   function callCat(){
     cancel();keys.clear();hover=-1;
-    jiji.call(cam,width/height,t);
+    jiji.call(cam,width/height,t);event('call');
     pitchGoal=-.596;yawGoal=cam.yaw;
     $('scene-title').focus({preventScroll:true});
     $('scene-announcement').textContent='JiJi comes when you call.';
@@ -320,6 +337,7 @@ export function createWalk(win,chime,visit,onError){
       const [fx]=lens(width/height);
       if(dy>.026){
         const yaw=atan2(vx,vz);
+        event('constellation');
         splash={sky:true,start:t,x:-cam.x-34*sin(yaw),z:-cam.z-4-34*cos(yaw),y:1.83+34*max(.27,dy),yaw:yaw-PI,size:min(2.34,5/fx)};
         chime('eclipse');
         $('scene-announcement').textContent='A constellation traces JiJi in the sky.';
@@ -524,9 +542,9 @@ export function createWalk(win,chime,visit,onError){
     objects=[...points];
     nodes=[...world.querySelectorAll('.spatial-region')];
     originals=nodes.map(n=>[n,n.style.cssText,n.querySelector('.region-marker').style.cssText]);
-    rose.remove();
+    rose.remove();book.remove();
     if(room==='hall'){
-      world.append(rose);
+      world.append(rose,book);
       const terrace=nodes[0].cloneNode(true);
       terrace.dataset.target='terrace';terrace.setAttribute('aria-label','Visit the Moon Terrace');
       terrace.addEventListener('click',()=>approach(4),opt);

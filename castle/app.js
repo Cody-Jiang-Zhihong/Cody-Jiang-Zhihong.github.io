@@ -1,6 +1,7 @@
+import { mountBook } from './folio.js?v=folio1';
 import { crossing, createTour } from './journey.js?v=onyx1';
 import { lookThrough } from './telescope.js?v=night1';
-import { createExplorer } from './explore.js?v=onyx2';
+import { createExplorer } from './explore.js?v=folio1';
 import { content } from './content.js';
 import { hallway, exhibits } from './scene-map.js?v=night1';
 import { parseRoute, pathFor } from './routes.js?v=surf1';
@@ -11,7 +12,23 @@ const app = $('app'), stage = $('stage');
 const detailDialog = $('detail-dialog'), mapDialog = $('map-dialog'), guideDialog = $('guide-dialog');
 const layers = [$('scene-a'), $('scene-b')];
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const navDialog = $('nav-dialog');
+const navDialog = $('nav-dialog'), guestbook = $('guestbook');
+let loadEntries, openOnArrival=location.search==='?guestbook';
+function openBook(){
+  if(guestbook.open)return;
+  if(navDialog.open)navDialog.close();
+  tour.end();
+  loadEntries ||= mountBook($('book-pages'));
+  guestbook.showModal();guestbook.scrollTop=0;
+  explorer.chime('page');
+  document.dispatchEvent(new window.CustomEvent('castle:action',{detail:'book'}));
+  loadEntries();
+}
+$('open-book').addEventListener('click',openBook);
+$('close-book').addEventListener('click',()=>guestbook.close());
+guestbook.addEventListener('close',()=>{
+  if(location.search==='?guestbook')history.replaceState(history.state,'',location.pathname+location.hash);
+});
 const portrait = matchMedia('(max-aspect-ratio: 1/1) and (orientation: portrait)');
 const explorer = createExplorer(window, motion, portrait, room=>go(room));
 const sky = $('sky');
@@ -401,6 +418,7 @@ function renderDetail(id) {
   $('detail-eyebrow').textContent = d.eyebrow; $('detail-title').textContent = d.title; $('detail-summary').textContent = d.summary;
   renderMedia($('detail-media'),d.media);
   detailDialog.dataset.exhibit = id;
+  document.dispatchEvent(new window.CustomEvent('castle:exhibit',{detail:id}));
   const sections = $('detail-sections'); sections.replaceChildren();
   function add(parent, tag, text, cls) {
     const el = document.createElement(tag);
@@ -470,6 +488,7 @@ async function route() {
   routedHash = location.hash;
   if(sky.open) sky.close();
   if(navDialog.open) navDialog.close();
+  if(guestbook.open) guestbook.close();
   document.querySelectorAll('#mobile-nav a').forEach(a=>{
     const match = a.getAttribute('href') === (room === 'study' ? pathFor('study',['contact','experience'].includes(detail) ? detail : 'about') : pathFor(room));
     if(match) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
@@ -484,6 +503,7 @@ async function route() {
   if(hash!=='#sea'&&$('sea-still').open)$('sea-still').close();
   if(hash==='#sea')explorer.seaside();
   else if(hash==='#hall'&&app.classList.contains('by-sea'))explorer.returnToHall();
+  if(openOnArrival&&room==='hall'&&!detail){openOnArrival=false;openBook()}
   if(detail) renderDetail(detail);
   else if(closed) {
     document.title = room === 'gate' ? 'Cody Jiang — A Castle of Small Worlds' : title(room)+' — Cody Jiang';
@@ -534,7 +554,7 @@ $('revisit-gate').addEventListener('click',()=>go('gate'));
 document.querySelectorAll('.plan-room').forEach(button=>button.addEventListener('click',()=>go(button.dataset.room)));
 detailDialog.addEventListener('close',()=>{ if(!detailDialog.open) stopMedia($('detail-media')); });
 detailDialog.addEventListener('cancel',e=>{ e.preventDefault(); closeDetail(); });
-[detailDialog,mapDialog,guideDialog,navDialog].forEach(dialog=>dialog.addEventListener('click',e=>{
+[detailDialog,mapDialog,guideDialog,navDialog,guestbook].forEach(dialog=>dialog.addEventListener('click',e=>{
   if(e.target !== dialog) return;
   const r = dialog.getBoundingClientRect();
   if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
@@ -547,6 +567,10 @@ $('share-exhibit').addEventListener('click',async()=>{
 });
 document.addEventListener('keydown',e=>{
   usingKeyboard = true;
+  if(guestbook.open)return;
+  if(e.key?.toLowerCase()==='b'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&currentRoom==='hall'&&!document.querySelector('dialog[open]')){
+    e.preventDefault();openBook();return;
+  }
   if(e.key === 'Escape' && !sky.open && !detailDialog.open && !mapDialog.open && !guideDialog.open && !navDialog.open && content.rooms[currentRoom]) { e.preventDefault(); go('hall'); }
 });
 document.addEventListener('pointerdown',()=>{ usingKeyboard = false; },{passive:true});

@@ -27,9 +27,11 @@
     }
   </script>
   <link rel="modulepreload" href="/castle/content.js">
-  <link rel="stylesheet" href="/castle/base.css?v=night1">
+  <link rel="stylesheet" href="/castle/base.css?v=folio1">
   <link rel="stylesheet" href="/castle/styles.css?v=surf1">
-  <script type="module" src="/castle/app.js?v=onyx2"></script>
+  <link rel="stylesheet" href="/castle/folio.css?v=folio1">
+  <script type="module" src="/castle/visits.js?v=folio1"></script>
+  <script type="module" src="/castle/app.js?v=folio1"></script>
   <script type="module" src="/castle/ambience.js?v=surf1"></script>
 </head>
 <body>
@@ -137,6 +139,10 @@
     <p>Drag to look around · Tap to return</p>
     <button id="lower-scope" aria-label="Return to the observatory"><svg class="icon"><use href="#close"/></svg></button>
   </dialog>
+  <dialog id="guestbook" aria-label="The castle guestbook">
+    <button id="close-book" autofocus class="close-dialog" aria-label="Close guestbook"><svg class="icon"><use href="#close"/></svg></button>
+    <div id="book-pages"></div>
+  </dialog>
   <dialog id="nav-dialog" aria-label="Navigation">
     <button id="close-nav" class="close-dialog" aria-label="Close navigation"><svg class="icon"><use href="#close"/></svg></button>
     <p class="detail-eyebrow">Cody Jiang</p><nav id="mobile-nav" aria-label="Main">
@@ -146,10 +152,15 @@
           <a href="#study/experience">Experience</a>
           <a href="#study/about">About</a>
           <a href="#study/contact">Contact</a>
+          <button type="button" id="open-book" aria-haspopup="dialog">Guestbook <svg class="icon"><use href="#book"/></svg></button>
         </nav>
     <div id="destinations" class="destinations" hidden></div>
+    <details class="visit-preferences"><summary>Visit privacy</summary>
+       <p>Anonymous statistics cover rooms, interactions, time on the page, country, device and referral category for up to 90 days. Guestbook entries are stored separately.</p>
+       <label><input type="checkbox" id="visit-off"> Turn off visit statistics on this browser</label>
+    </details>
     <div class="controls-note"><p class="detail-eyebrow">Exploration</p>
-      <p class="keys">Walk with WASD. Drag to look around or use the arrow keys. Click the floor to walk there, or choose a glimmer to visit an exhibit. E interacts, M opens the map. Press J to call JiJi, then click to pet him. The gates behind you open to the sea. Click the water for a surprise or press T to preview the sky.</p>
+      <p class="keys">Walk with WASD. Drag to look around or use the arrow keys. Click the floor to walk there, or choose a glimmer to visit an exhibit. E interacts, M opens the map. Press B in the hall to sign the guestbook. Press J to call JiJi, then click to pet him. The gates behind you open to the sea. Click the water for a surprise or press T to preview the sky.</p>
       <p class="touch">Drag to look around. Use the left stick or tap the floor to walk. Tap a glimmer to visit a room or exhibit. Hold the floor to call JiJi. Tap him to pet him. Tap the waves icon to walk outside, then tap the time to preview the sky.</p>
     </div>
   </dialog>

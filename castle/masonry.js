@@ -4,6 +4,7 @@ const {sin,cos,PI,hypot,abs,min,max}=Math,TAU=2*PI;
 const white=0xffffff,blue=0x6c91b0,stone=0x6286a4,edge=0x9bafbd,deep=0x284861,ink=0x14283d,
   navy=0x294259,gold=0xdd9550,brass=0xa86631,shine=0xffdb82,hot=0xffeda2,red=0x96272e;
 const tone=(color,s)=>[s*((color>>16)&255)/255,s*((color>>8)&255)/255,s*(color&255)/255];
+export const ledger={x:1.14,z:4.75};
 export const wings={
   hall:[0,0,0,0,14,32],
   sea:[0,0,-4,PI,10.7,18.5],
@@ -409,7 +410,75 @@ export function buildCastle(){
     for(const s of [-1,1])chandelier(s*5.25,8.7,20,1.06,9);
     motes(25,35,-3,15,520);
   }
-  shell();rooms.hall=b.finish();
+  // The book opens toward the entrance. All sheets, ink, clasps and the
+  // hanging silk share the same rolled page profile in local lectern space.
+  function lectern(){
+    const oak=0x6a311b,walnut=0x472419,leaf=0xffd891,metal=0xb67438;
+    at(ledger.x,0,ledger.z,.19,()=>{
+      for(const [y,w,h,d,c] of [[.03,.92,.085,.72,walnut],[.115,.86,.027,.67,metal],[.142,.75,.085,.57,oak],[.227,.68,.028,.48,brass],[.86,.63,.045,.48,metal],[.905,.85,.08,.62,oak],[.985,1.36,.09,.78,walnut],[1.075,1.4,.023,.8,metal],[1.098,1.36,.044,.78,oak]])box(0,y,0,w,h,d,c);
+      pillar(0,.23,0,.36,.18,oak,8,.22);
+      pillar(0,.41,0,.23,.36,walnut,8,.22);
+      pillar(0,.75,0,.22,.12,oak,8,.35);
+      for(const y of [.39,.44,.735])pillar(0,y,0,.247,.02,metal,8);
+      for(const s of [-1,1]){
+        line([s*.19,.45,-.11],[s*.19,.74,-.11],.013,brass);
+        line([s*.16,.51,0],[s*.56,1,0],.043,oak);
+        line([s*.15,.54,-.045],[s*.55,1,-.045],.007,gold);
+        for(const i of [0,1])box(s*(.58-.095*i),.998,-.393,.036,.05,.01,metal,0,1);
+      }
+      const sheet=(u,v,h=0)=>{const x=abs(u);return [u*.49,1.254+v*.31+h+.064*sin(x*PI*.94)+.028*Math.sqrt(x),v*.615-.32]};
+      const strip=(a,b,c,d,h,col,k=1)=>quad(sheet(a,b,h),sheet(c,b,h),sheet(c,d,h),sheet(a,d,h),col,0,1,k);
+      for(const s of [-1,1]){
+        // Two oak wedges beneath the leather binding.
+        for(const x of [.09,.385])tri([s*x,1.142,-.32],[s*x,1.142,.31],[s*x,1.515,.31],oak);
+        for(let j=0;j<10;j++){
+          const a=s*j/10,c=s*(j+1)/10;
+          strip(a*1.06,-.04,c*1.06,1.04,-.105,0x61191b);
+          for(const z of [0,1]){
+            quad(sheet(a*1.06,z?1.04:-.04,-.105),sheet(c*1.06,z?1.04:-.04,-.105),sheet(c*1.06,z?1.04:-.04,-.072),sheet(a*1.06,z?1.04:-.04,-.072),red,0,1);
+            quad(sheet(a,z,-.072),sheet(c,z,-.072),sheet(c,z),sheet(a,z),0xd7a062,0,1,.82);
+            for(const y of [-.069,-.044,-.021])quad(sheet(a,z,y),sheet(c,z,y),sheet(c,z,y+.005),sheet(a,z,y+.005),leaf,0,1);
+          }
+          strip(a,0,c,1,0,0xffe2ab,.64+.28*Math.min(1,j/3)-j*.008);
+          for(const v of [.069,.925])strip(a,v,c,v+.01,.003,0xb2763e);
+        }
+        quad(sheet(s,0),sheet(s,1),sheet(s,1,-.074),sheet(s,0,-.074),0xca8d4d,0,1);
+        quad(sheet(s*1.06,-.04,-.105),sheet(s*1.06,1.04,-.105),sheet(s*1.06,1.04,-.071),sheet(s*1.06,-.04,-.071),0x821c20,0,1);
+        for(const u of [.083,.93])strip(s*u,.069,s*(u+.011),.936,.004,0xb2763e);
+        for(const v of [.11,.89])for(const u of [.13,.88]){
+          quad(sheet(s*u,v+.034,.006),sheet(s*(u+.04),v,.006),sheet(s*u,v-.034,.006),sheet(s*(u-.04),v,.006),red,0,1);
+        }
+        for(let j=0;j<(s<0?8:4);j++){
+          const v=.72-j*.069;
+          for(let l=0;l<6;l++){
+            const a=s*(.18+l*.106);
+            if((j*3+l)%11===0)continue;
+            strip(a,v,a+s*(.098-.012*((j+l)%3)),v+.012,.005,0x5e3720);
+          }
+        }
+        strip(s*.34,.805,s*.67,.827,.01,0x863528);
+      }
+      strip(.035,0,.119,1.01,.008,red);
+      quad(sheet(.035,0,.008),sheet(.119,0,.008),[.063,1.01,-.42],[.018,1.01,-.42],red,0,1);
+      quad([.018,1.01,-.42],[.063,1.01,-.42],[.076,.77,-.432],[.031,.79,-.432],red,0,1);
+      // Gilded inkwell with a split ivory vane.
+      pillar(.599,1.14,-.21,.08,.105,ink,8,.067);
+      pillar(.599,1.245,-.21,.067,.018,metal,8,.058,0,1);
+      pillar(.599,1.263,-.21,.04,.004,ink);
+      const feather=(t,r=0)=>[.599+t*.265+t*t*.076+r,1.25+t*.66-r*.53,-.21+t*.076];
+      line(feather(0),feather(1),.007,leaf,1);
+      for(const s of [-1,1])for(let i=0;i<11;i++){
+        const t=.26+.066*i,u=t+.063;
+        const vane=v=>s*.076*sin((v-.26)/.726*PI);
+        quad(feather(t),feather(u),feather(u+.057,vane(u)),feather(t+.06,vane(t)*(i%4===2?.52:1)),s<0?0xffeac0:0xc6d4d6,0,1,.92);
+      }
+      pillar(-.597,1.14,.2,.09,.034,metal,8,.072);
+      candle(-.597,1.174,.2,.68);
+      glimmer(-.29,1.63,.14,.03,hot,1.3,30);
+      glimmer(.41,1.44,-.09,.018,hot,1.1,30);
+    });
+  }
+  shell();lectern();rooms.hall=b.finish();
 
   function stand(x,z,w,d,h){
     box(x,0,z,w*.85,.18,d*.85,ink);

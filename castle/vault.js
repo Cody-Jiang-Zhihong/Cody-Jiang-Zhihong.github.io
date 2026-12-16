@@ -1,7 +1,7 @@
 import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=gate3';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=onyx1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=folio1';
 import {companionShader} from './coat.js?v=onyx2';
 import {drawJiJi} from './jiji.js?v=onyx2';
 
@@ -117,6 +117,7 @@ void main(){
       if(p.x< -4.95&&z>32.)ambient+=vec3(.14,.052,.013);
       if(x>14.&&p.x>0.)ambient+=vec3(.15,.053,.025);
     }
+    fire+=pool((p-vec3(.59,1.54,5.06))*1.02);
     float amber=max(fire-.255,0.)*flicker*.57;
     vec3 illum=ambient+vec3(2.67,1.23,.44)*amber;
     float moon=pool((lp-vec3(0.,15.,30.))*.21);

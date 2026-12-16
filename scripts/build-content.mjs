@@ -38,8 +38,8 @@ export const html = `<!doctype html>
 <meta name="description" content="A directly readable portfolio of Zhihong (Cody) Jiang: ML systems, gameplay AI, research, engineering, games, CV, and contact.">
 <link rel="canonical" href="https://codyjiang.com/read.html"><meta name="theme-color" content="#080f1c">
 <meta property="og:type" content="website"><meta property="og:title" content="Cody Jiang — Portfolio index"><meta property="og:description" content="Projects, research, games, CV, and contact — a concise guide to Cody’s work."><meta property="og:url" content="https://codyjiang.com/read.html"><meta property="og:image" content="https://codyjiang.com/castle/assets/press/social-castle.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/castle/assets/crest.svg?v=night1"><link rel="stylesheet" href="/castle/base.css?v=night1">
-<link rel="stylesheet" href="/castle/read.css?v=night1"><script src="/castle/reader.js" defer></script></head>
+<link rel="icon" href="/castle/assets/crest.svg?v=night1"><link rel="stylesheet" href="/castle/base.css?v=folio1">
+<link rel="stylesheet" href="/castle/read.css?v=night1"><script type="module" src="/castle/visits.js?v=folio1"></script><script src="/castle/reader.js" defer></script></head>
 <body id="top">
 <a class="skip-link" href="#about">Skip to content</a>
 <header>
@@ -51,7 +51,10 @@ export const html = `<!doctype html>
 <nav aria-label="Portfolio sections">${Object.entries(names).map(([id,label])=>`<a href="#${id}">${label}</a>`).join('')}</nav>
 <main>${Object.entries(groups).map(([id,ids])=>`<section id="${id}" aria-labelledby="heading-${id}"><h2 id="heading-${id}">${names[id]}</h2>${ids.map(article).join('\n')}</section>`).join('\n')}</main>
 </div>
-<footer><a href="/#gate">Castle entrance</a><a href="/legacy/index.html">Archived portfolio</a><a href="#top">Back to top</a></footer>
+<footer><a href="/?guestbook#hall">Guestbook</a><a href="/#gate">Castle entrance</a><a href="/legacy/index.html">Archived portfolio</a><a href="#top">Back to top</a></footer><details class="visit-preferences"><summary>Visit privacy</summary>
+       <p>Anonymous statistics cover rooms, interactions, time on the page, country, device and referral category for up to 90 days. Guestbook entries are stored separately.</p>
+       <label><input type="checkbox" id="visit-off"> Turn off visit statistics on this browser</label>
+    </details>
 </body></html>\n`;
 if(resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
   await writeFile(new URL('../read.html',import.meta.url),html);
