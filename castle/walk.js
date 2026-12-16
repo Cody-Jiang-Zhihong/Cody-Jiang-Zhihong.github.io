@@ -1,7 +1,7 @@
 import {coastTime} from './daylight.js';
-import {createVault,lens,project,pawHeight} from './vault.js?v=gate3';
-import {createJiJi} from './jiji.js?v=surf1';
-import {globalPoint,localPoint,wings,heightAt,fixtures} from './masonry.js?v=gate3';
+import {createVault,lens,project,pawHeight} from './vault.js?v=onyx1';
+import {createJiJi} from './jiji.js?v=onyx1';
+import {globalPoint,localPoint,wings,heightAt,fixtures} from './masonry.js?v=onyx1';
 
 const {sin,cos,PI,min,max,abs,hypot,atan2}=Math;
 const clamp=(n,a,b)=>min(b,max(a,n));
@@ -266,7 +266,7 @@ export function createWalk(win,chime,visit,onError){
   function callCat(){
     cancel();keys.clear();hover=-1;
     jiji.call(cam,width/height,t);
-    pitchGoal=-.39;yawGoal=cam.yaw;
+    pitchGoal=-.596;yawGoal=cam.yaw;
     $('scene-title').focus({preventScroll:true});
     $('scene-announcement').textContent='JiJi comes when you call.';
   }

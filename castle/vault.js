@@ -1,8 +1,9 @@
 import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=gate3';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=gate3';
-import {drawJiJi} from './jiji.js?v=surf1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=onyx1';
+import {companionShader} from './coat.js?v=onyx1';
+import {drawJiJi} from './jiji.js?v=onyx1';
 
 const vertex=`
 precision highp float;
@@ -63,6 +64,7 @@ void main(){
   colour=tint.rgb*gain*(kind>4.5?.81:1.);
   uv=(vec2(mod(tint.w,4.),floor(tint.w*.25))+.006+.988*tex)*.25;
   wp=p; mode=kind; depth=v.z;
+  if(kind<-.5){uv=tex;colour=tint.rgb;depth=tint.w;}
 }`;
 const fragment=`
 precision highp float;
@@ -75,8 +77,13 @@ uniform float clock;
 uniform vec3 eye;
 uniform sampler2D sheet;
 uniform vec4 solar;
+${companionShader}
 float pool(vec3 p){return 1./(1.+dot(p,p));}
 void main(){
+  if(mode<-.5){
+    gl_FragColor=vec4(companion(),1.);
+    return;
+  }
   vec3 c=colour*texture2D(sheet,uv).rgb;
   if(mode>4.5){
     gl_FragColor=vec4(c*smoothstep(.16,.88,depth),1.);return;
@@ -207,6 +214,7 @@ export function createVault(canvas){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   const ocean=createOcean(gl);
+  gl.uniform1i(gl.getUniformLocation(program,'coatGrain'),1);
   const model=buildCastle();
   function upload(data,prev){
     const buf=prev?.buf||gl.createBuffer();
@@ -323,7 +331,7 @@ export function createVault(canvas){
       visible.push(motion.surf);
     }
     if(cat){
-      motion.cat=batch(drawJiJi(scratch,cat,cam,time,pawHeight),motion.cat);
+      motion.cat=batch(drawJiJi(scratch,cat,cam,time,pawHeight,outdoors?sun[0]:0),motion.cat);
       visible.push(motion.cat);
     }
     for(const mesh of visible)draw(mesh.opaque);

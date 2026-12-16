@@ -100,3 +100,43 @@ test('streamed meshes keep exactly the vertices of the current pose',()=>{
     assert.deepEqual(streamed,copy);
   }
 });
+
+test('curved surfaces stay lit through a stride, a stair and a chin rub',()=>{
+  const {cat,cam}=trip(.46,1/60);
+  const mesh=builders({stream:true});
+  for(const [speed,sit,petTime,z] of [[0,1,9,3],[2,.5,9,17.1],[7,0,9,16.3],[0,1,.8,1]]){
+    for(let i=0;i<8;i++){
+      Object.assign(cat,{speed,sit,petTime,z,phase:i*Math.PI/4});
+      const {opaque,light}=drawJiJi(mesh,cat,cam,1.02,pawHeight);
+      assert.ok(opaque.every(Number.isFinite));
+      assert.ok(opaque.length<30*8000,'pose exceeded mesh budget');
+      const materials=new Set();
+      for(let k=0;k<opaque.length;k+=10){
+        const mode=opaque[k+9];
+        if(mode>=0)continue;
+        materials.add(mode);
+        const norm=Math.hypot(opaque[k+5],opaque[k+6],opaque[k+7]);
+        assert.ok(Math.abs(norm-1)<.001,'invalid normal for material '+mode);
+      }
+      assert.equal(materials.has(-3),petTime>2.6,'eyes close during a rub');
+      if(petTime>2.6)assert.equal(light.length,0,'no glow around the neck');
+    }
+  }
+});
+
+test('JiJi narrows his pupils in daylight without changing the shape of his eyes',()=>{
+  const {cat,cam}=trip(1.6,1/60);
+  function eyes(day){
+    const {opaque}=drawJiJi(builders(),cat,cam,1.02,pawHeight,day);
+    const shape=[];
+    let radius;
+    for(let k=0;k<opaque.length;k+=10)if(opaque[k+9]===-3){
+      radius=opaque[k+8];
+      shape.push(opaque[k],opaque[k+1],opaque[k+2]);
+    }
+    return {shape,radius};
+  }
+  const night=eyes(0),sun=eyes(1);
+  assert.ok(sun.radius>0&&night.radius>sun.radius);
+  assert.deepEqual(sun.shape,night.shape);
+});

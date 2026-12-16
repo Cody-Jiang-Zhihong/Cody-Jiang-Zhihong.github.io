@@ -84,7 +84,6 @@ export function illuminate(world,room,dpr){
           disk(j+sin(t)*.94,-52.8,.89*blink,black);
         }
       }
-      ribbon(8,-38,awake?67:48,6.4,4*t);
       if(awake||t%14>10){
         const a=awake?frac(t):frac(t%14-10);
         star(1+12*sin(a*3),-75-22*a,6*sin(a*PI),gold);

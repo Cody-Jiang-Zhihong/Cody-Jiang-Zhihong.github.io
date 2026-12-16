@@ -8,8 +8,8 @@ const mix=(a,b,t)=>a+(b-a)*t;
 
 function beside(cam,aspect,near,segment){
   const portrait=aspect<1.05;
-  const d=near?2.04:clamp((portrait?3.72:5.25)+3.7*(cam.pitch-.166),2.15,portrait?4.1:5.5);
-  const offset=near?.34:min(2.25,d*min(.49,aspect*.47))*(portrait?-1:1);
+  const d=near?1.64:clamp((portrait?3.72:5.25)+3.7*(cam.pitch-.166),2.15,portrait?4.1:5.5);
+  const offset=near?.14:min(2.25,d*min(.49,aspect*(portrait?.326:.47)))*(portrait?-1:1);
   const start=[cam.x,cam.z],c=cos(cam.yaw),s=sin(cam.yaw);
   // Narrow arches favour single file. Try the far side before shortening
   // the lead so he can keep running past a chair or a column.
@@ -97,149 +97,329 @@ export function createJiJi({segment,pathTo}){
   return {cat,place,advance,call,pet(){cat.petTime=0}};
 }
 
-// Faceted ovals have a cool top light and a thin warm edge on the fur.
-// Shared rings avoid evaluating the same sphere coordinates per frame.
-const ovals=new Map();
-function sphere(n){
-  if(ovals.has(n))return ovals.get(n);
-  const rows=[],h=Math.ceil(n*.6);
-  for(let i=0;i<=h;i++){
-    const a=PI*(i/h-.5);
-    rows.push(Array.from({length:n},(_,j)=>{
-      const b=PI*2*(j+.5)/n;
-      return [sin(b)*cos(a),sin(a),cos(b)*cos(a)];
-    }));
+// Curved surfaces share normals across their cross-sections. The eyes and
+// nose also use this grid, with different materials in coat.js.
+const FUR=-1,EAR=-2,IRIS=-3,NOSE=-4,HAIR=-5;
+const pale=0xffefac,amber=0xffbd43;
+const circles=new Map();
+function circle(n){
+  if(!circles.has(n))circles.set(n,Array.from({length:n+1},(_,i)=>{
+    const theta=i/n*PI*2;
+    return [sin(theta),cos(theta),i/n];
+  }));
+  return circles.get(n);
+}
+function surface(b,rows,material=FUR,loop=true,flip=false){
+  const m=rows.length-1,n=rows[0].length-1;
+  for(let i=0;i<=m;i++){
+    const row=rows[i],above=rows[min(i+1,m)],below=rows[max(0,i-1)];
+    for(let j=0;j<=n;j++){
+      const l=row[j?j-1:loop?n-1:0],r=row[j<n?j+1:loop?1:n];
+      const dx=r[0]-l[0],dy=r[1]-l[1],dz=r[2]-l[2];
+      const a=above[j],c=below[j],x=a[0]-c[0],y=a[1]-c[1],z=a[2]-c[2];
+      const nx=dy*z-dz*y,ny=dz*x-dx*z,nz=dx*y-dy*x;
+      const k=(flip?-1:1)/max(1e-12,Math.sqrt(nx*nx+ny*ny+nz*nz));
+      const v=row[j];
+      v[8]=v[5]??1;
+      v[5]=nx*k;v[6]=ny*k;v[7]=nz*k;
+    }
+    if(!i)continue;
+    for(let j=0;j<n;j++){
+      b.surface(below[j],material);b.surface(below[j+1],material);b.surface(row[j],material);
+      b.surface(below[j+1],material);b.surface(row[j+1],material);b.surface(row[j],material);
+    }
   }
-  ovals.set(n,rows);
-  return rows;
+}
+const identity=(x,y,z)=>[x,y,z];
+function rings(b,sections,n,transform=identity,material=FUR){
+  const unit=circle(n);
+  const rows=sections.map(([y,x,z,w,d,value=1],i)=>unit.map(([s,c,u])=>{
+    const v=transform(x+w*s,y,z+d*c);
+    v.push(u,i/(sections.length-1),value);return v;
+  }));
+  surface(b,rows,material);
+}
+// Parallel transport around a moving centreline keeps the tail and the
+// outer ear folds smooth through tight bends.
+function tube(b,spine,n,material=FUR,value=1){
+  let ax=1,ay=0,az=0;
+  const unit=circle(n),last=spine.length-1;
+  const rows=spine.map(([x,y,z,r,shade=value],i)=>{
+    const a=spine[max(0,i-1)],c=spine[min(last,i+1)];
+    let tx=c[0]-a[0],ty=c[1]-a[1],tz=c[2]-a[2];
+    const k=1/(hypot(tx,ty,tz)||1);tx*=k;ty*=k;tz*=k;
+    if(!i&&abs(tx)>.89){ax=0;ay=1}
+    let bx=ty*az-tz*ay,by=tz*ax-tx*az,bz=tx*ay-ty*ax;
+    const h=1/(hypot(bx,by,bz)||1);bx*=h;by*=h;bz*=h;
+    ax=by*tz-bz*ty;ay=bz*tx-bx*tz;az=bx*ty-by*tx;
+    return unit.map(([s,c,u])=>[x+r*(ax*c+bx*s),y+r*(ay*c+by*s),z+r*(az*c+bz*s),u,i/last,shade]);
+  });
+  surface(b,rows,material);
 }
 
-const dark=0x10131e,fur=0x1c2031,velvet=0x151825,slate=0x323957,
-      amber=0xffbd43,pale=0xffefac,ink=0x060811;
-const plain=(x,y,z)=>[x,y,z];
-export function drawJiJi(b,cat,cam,t,ground){
-  const {at,quad,tri,line,glimmer,point}=b;
+function body(b,cat,level,pose){
+  const {sit,run,phase,gallop,hips,shoulders,rear,front,affection,cy,cz,t}=pose;
+  const tail=[];
+  for(let i=0;i<=21;i++){
+    const f=i/21;
+    const swish=sin(2.38*t-2.8*f)*(.155+affection*.25)+.10*sin(phase)*run;
+    const x=mix((.32+swish)*f*f,cat.curl*(.63+.24*swish)*sin(f*2.38),sit);
+    const z=mix(rear-.17-.37*sin(f*3.33)-run*1.03*f,rear-.14-.27*sin(f*4.82)+f**3*.29+swish*f*f,sit);
+    const y=mix(hips+.034+(.86-.34*run)*sin(f*1.46)+.045*sin(phase-4*f)*run,
+      .073+level(x,z)+.16*(1-f)**4+.045*f**4*(1+sin(2.54*t)),sit);
+    tail.push([x,y,z,(.067-.023*f)*(i===21?.09:i===20?.94:1)]);
+  }
+  tube(b,tail,8);
+  // Haunch, tucked waist, ribcage, sloping shoulders and the bare neck.
+  const spine=[
+    [0,hips-.018,rear-.225,.012],[0,hips,rear-.18,.142],
+    [0,hips,rear-.08,.206],[0,hips,rear,.215],
+    [0,mix(hips,shoulders,.29),mix(rear,front,.29),.179+.014*sit],
+    [0,mix(hips,shoulders,.55),mix(rear,front,.55),.185],
+    [0,mix(hips,shoulders,.83),mix(rear,front,.83),.211],
+    [0,shoulders,front,.205],[0,mix(shoulders,cy,.32),mix(front,cz,.44),.17],
+    [0,mix(shoulders,cy,.69),mix(front,cz,.82),.153],
+    [0,cy,cz,.125],[0,cy+.058,cz,.017]
+  ];
+  tube(b,spine,16);
+  for(const s of [-1,1])for(const hind of [true,false]){
+    const side=s*(hind?.149+.023*sit:.094);
+    const root=hind?rear:front,high=hind?hips:shoulders;
+    const trot=phase+(s===1?PI:0)+(hind?PI:0);
+    const stride=phase+(s===1?.87:0)+(hind?2.74:0);
+    const reach=mix(cos(trot),cos(stride),gallop)*run;
+    const lift=mix(max(0,-sin(trot)),max(0,-sin(stride)),gallop)*run;
+    const toe=root+.058+(hind?.16*sit:.043*sit)+(.203+gallop*.104)*reach;
+    const floor=level(side,toe)+lift*(.126+.074*gallop);
+    const joint=high*.54+floor*.46+.044*lift;
+    const knee=root+.122*reach+(hind?.108:-.048);
+    const ankle=toe-(hind?.098:.038);
+    const y=max(floor+.094,high);
+    if(hind){
+      // A cat runs on its toes. Bend through the hock, then follow the
+      // shin forward to the knee, with round sections across the bend.
+      const thigh=mix(knee,root+.054,sit);
+      const hock=mix(ankle-.047,root-.089,sit);
+      const h=mix(floor,joint,.72);
+      tube(b,[
+        [side,floor+.034,toe-.018,.039,.64],
+        [side,floor+.066,toe-.049,.056,.82],
+        [side,mix(floor,h,.69),mix(toe-.049,hock,.69),.051+.016*sit],
+        [side,h,hock,.055+.026*sit],
+        [side,mix(h,joint+.05,.34),mix(hock,thigh,.16),.058+.035*sit],
+        [side,mix(h,joint+.05,.79),mix(hock,thigh,.62),.083+.022*sit],
+        [side,joint+.056,thigh-.015,.106+.016*sit],
+        [side*.89,mix(joint,y,.74)+.038,thigh,.126+.015*sit],
+        [side*.79,y+.023,mix(thigh,root,.61),.13],
+        [side*.61,y+.105,root,.091],
+        [side*.38,y+.151,root,.029]
+      ],12);
+    }else{
+      rings(b,[
+        [floor+.034,side,toe-.02,.046,.043,.61],
+        [floor+.09,side,ankle,.055,.054,.82],
+        [mix(floor,joint,.72),side,knee*.39+ankle*.61,.048,.049],
+        [joint,side,knee,.064,.074],
+        [mix(joint,y,.51),side,root+.054*reach,.07,.086],
+        [y,side*.93,root,.085,.093],
+        [y+.083,side*.7,root,.061,.062]
+      ],10);
+    }
+    // Flatten each paw underneath and round its leading edge over the toes.
+    rings(b,[
+      [floor+.002,side,toe,.054,.076,.49],
+      [floor+.024,side,toe+.011,.067,.094,.78],
+      [floor+.054,side,toe+.013,.067,.093],
+      [floor+.084,side,toe,.054,.068],
+      [floor+.098,side,toe-.023,.019,.025]
+    ],10);
+  }
+}
+
+// Horizontal sections from chin to crown. The muzzle projects forward
+// while the cheek line narrows below the eyes.
+const skull=[
+  [-.189,.024,.133,.038,.014],[-.179,.077,.084,.099,.02],
+  [-.16,.122,.05,.153,.029],[-.134,.154,.026,.179,.042],
+  [-.108,.186,.009,.194,.041],[-.087,.207,.001,.201,.053],
+  [-.064,.225,-.003,.207,.055],[-.04,.239,-.006,.211,.039],
+  [-.014,.246,-.007,.215,.024],[.014,.244,-.007,.216,.018],
+  [.041,.242,-.009,.219,.009],[.065,.237,-.01,.222,.007],
+  [.086,.23,-.012,.221,.006],[.109,.22,-.014,.214,.004],
+  [.135,.203,-.019,.2,.002],[.159,.174,-.022,.178,0],
+  [.181,.14,-.022,.146,0],[.198,.091,-.021,.1,0],
+  [.207,.042,-.021,.045,0],[.209,.001,-.021,.001,0]
+];
+function faceZ(x,y,z,r,c,muzzle){
+  const u=abs(x);
+  const sq=v=>v*v;
+  const hollow=Math.exp(-sq((u-.1)/.067)-sq((y-.012)/.049));
+  const bridge=Math.exp(-sq(u/.061));
+  const pad=Math.exp(-sq((u-.053)/.045)-sq((y+.104)/.045));
+  return z+r*c+c*(muzzle*bridge-.015*hollow+.035*pad);
+}
+function cheek(x,y){
+  let i=1;
+  while(i<skull.length-1&&skull[i][0]<y)i++;
+  const a=skull[i-1],b=skull[i],t=clamp((y-a[0])/(b[0]-a[0]),0,1);
+  const radius=mix(a[1],b[1],t);
+  return faceZ(x,y,mix(a[2],b[2],t),mix(a[3],b[3],t),
+    Math.sqrt(max(0,1-(x/radius)**2)),mix(a[4],b[4],t));
+}
+function headMesh(b,head,close){
+  const unit=circle(close?48:32);
+  const rows=skull.map(([y,rx,z,r,muzzle],i)=>unit.map(([s,c,u])=>{
+    const x=s*rx,f=c>0?faceZ(x,y,z,r,c,muzzle):z+r*c;
+    const shadow=.61+.39*clamp((y+.19)*12,0,1);
+    return [...head(x,y,f),u,i/(skull.length-1),shadow];
+  }));
+  surface(b,rows);
+  // Charcoal nose leather, softly flared at the sides.
+  rings(b,[
+    [-.109,0,.251,.006,.007,.51],[-.103,0,.254,.02,.012,.68],
+    [-.094,0,.255,.032,.017,.83],[-.083,0,.254,.037,.021,1.06],
+    [-.073,0,.251,.032,.019,1.1],[-.067,0,.245,.018,.009,.97]
+  ],14,head,NOSE);
+  for(const s of [-1,1]){
+    const mouth=[[0,-.107],[0,-.13],[.024,-.144],[.047,-.146],[.074,-.141],[.093,-.133]];
+    tube(b,mouth.map(([x,y],i)=>[...head(s*x,y,cheek(x,y)+.0005),i===5?.0005:.002]),5,NOSE,.25);
+    const line=[
+      [s*.012,-.099,.267,.001],[s*.021,-.09,.27,.0047],
+      [s*.029,-.085,.267,.0037],[s*.035,-.081,.259,.001]
+    ];
+    tube(b,line.map(([x,y,z,r])=>[...head(x,y,z),r]),5,NOSE,.12);
+  }
+}
+function earMesh(b,head,s,t,affection){
+  const twitch=max(0,cos(1.28*t+s*1.24))**12*sin(21*t+s);
+  const spread=.041*twitch+.037*affection;
+  const fold=.043*twitch-.048*affection;
+  // A cupped pinna with a rounded tip, dark back and a rolled lip.
+  function ear(u,v){
+    const lead=v**1.6;
+    const width=.089*(1-v)**.72+.006;
+    const x=.139+.123*v+spread*lead+u*width;
+    const y=.134+.185*v-(.04+.037*u)*(1-v)-(.018*abs(twitch)+.031*affection)*lead;
+    const z=.018-.047*v+fold*lead+(.066*u*u+.008-.047*u)*(1-v**1.4);
+    return head(x*s,y,z);
+  }
+  const shell=[],lining=[],rim=[];
+  const n=10;
+  for(let i=0;i<=n;i++){
+    const v=i/n,front=[],back=[];
+    for(let j=0;j<=n;j++){
+      const u=2*j/n-1;
+      const p=ear(u,v);
+      const recess=(1-u*u)*(.115*(1-v)+.004);
+      const delta=head(0,0,-recess);
+      front.push([...p,j/n,v,.52+.39*u*u+.21*v]);
+      back.push([p[0]+delta[0],p[1]+delta[1],p[2]+delta[2],j/n,v,1.02]);
+    }
+    shell.push(back);lining.push(front);
+    const r=.014-.005*v;
+    rim.unshift([...ear(-1,v),r]);rim.push([...ear(1,v),r]);
+  }
+  surface(b,shell,FUR,false,s>0);
+  surface(b,lining,EAR,false,s<0);
+  // Join the two edges over the tip.
+  const bridge=[...ear(0,1),.009];
+  tube(b,[...rim.slice(0,n+1).reverse(),bridge,...rim.slice(n+1).reverse()],6,FUR,.93);
+}
+function eyeMesh(b,head,s,open,pupil,gaze){
+  const rows=[],upper=[],lower=[],fold=[];
+  const cols=18,steps=6;
+  for(let j=0;j<=steps;j++){
+    const row=[];
+    for(let i=0;i<=cols;i++){
+      // Keep a sliver of height at the canthi for a defined normal.
+      const u=(i*2/cols-1)*.999,arc=(1-u*u)**.64;
+      const x=s*(.102+u*.056);
+      const axis=.016+.014*u;
+      const top=.039*arc*(1-.04*u),low=-.039*arc;
+      const lid=.016*(1-u*u);
+      const dy=mix(lid,mix(low,top,j/steps),open);
+      const y=axis+dy;
+      const z=cheek(x,y)+.0038+.018*(1-u*u)*(.94-.57*((j/steps)*2-1)**2)*open;
+      const p=head(x,y,z);
+      row.push([...p,u*s*1.06-gaze,dy/.046+.19*u,pupil]);
+      if(j===steps){
+        upper.push([...p,.004+.0031*arc]);
+        const brow=y+.005+.006*arc;
+        fold.push([...head(x,brow,cheek(x,brow)-.001),.002+.005*arc]);
+      }
+      if(j===0)lower.push([...p,.0034+.0024*arc]);
+    }
+    rows.push(row);
+  }
+  if(open>.035)surface(b,rows,IRIS,false,s<0);
+  tube(b,upper,5,FUR,.26);
+  tube(b,lower,5,FUR,.58);
+  tube(b,fold,5,FUR,.87);
+}
+function whiskers(b,head,s,t,close){
+  // Dark tapered vibrissae catch a thread of light at a glancing angle.
+  const hair=(points,r,value)=>{
+    const rows=points.map(([x,y,z],i)=>{
+      const f=i/(points.length-1),k=r*(1-.97*f);
+      return [-1,1].map(sign=>[...head(x*s,y+sign*k,z),f,sign,value*(1-.65*f)]);
+    });
+    surface(b,rows,HAIR,false);
+  };
+  for(let i=0;i<(close?6:4);i++){
+    const points=[];
+    const y=-.086-(i%3)*.012-(i>=3?.005:0);
+    for(let j=0;j<=7;j++){
+      const f=j/7;
+      points.push([.051+.021*(i%2)+f*(.281-.013*i+.028*sin(i*4.3)),y+f*(.067-.017*i)-f*f*(.057+.011*i+.011*sin(t+i)),
+        .208+f*.108-f*f*(.148+.027*i)]);
+    }
+    hair(points,.00119,.39);
+  }
+  if(close)for(let i=0;i<2;i++){
+    hair([[.119,.086,.178],[.153,.113,.19],[.178+.03*i,.146,.177],[.228+.026*i,.168,.124]],.0012,.43);
+  }
+}
+
+export function drawJiJi(b,cat,cam,t,ground,day=0){
+  const {at,point,glimmer}=b;
   const {x,z,yaw,phase,petTime}=cat;
   const sit=ease(cat.sit),run=clamp(cat.speed*.26,0,1),gallop=clamp((cat.speed-3)/3,0,1);
   const affection=petTime<2.6?min(1,petTime*4,(2.6-petTime)*2):0;
-  const breath=sin(3.4*t)*.012,hop=run*(.041+.045*gallop)*mix(sin(phase*2),sin(phase),gallop);
-  const y=ground(x,z);
-  const look=atan2(cam.x-x,cam.z-z);
-  function oval(cx,cy,cz,rx,ry,rz,color,n=8,map=plain){
-    const mesh=sphere(n);
-    let prev;
-    for(let i=0;i<mesh.length;i++){
-      const row=mesh[i].map(([a,b,c])=>map(cx+a*rx,cy+b*ry,cz+c*rz));
-      if(prev)for(let j=0;j<n;j++){
-        const k=(j+1)%n;
-        const [u,v,w]=mesh[i][j];
-        const light=.65+.39*v+.12*u+.18*w;
-        const edge=max(0,abs(u)*.75+v*.5-.48);
-        const s=light+edge*edge*4.35;
-        if(i===1)tri(row[j],row[k],prev[k],color,s,1);
-        else if(i===mesh.length-1)tri(prev[j],row[j],prev[k],color,s,1);
-        else quad(row[j],row[k],prev[k],prev[j],color,0,1,s);
-      }
-      prev=row;
-    }
-  }
-  const stroke=(a,c,r,color)=>line(a,c,r,color,1);
+  const breath=sin(2.8*t)*.009,hop=run*(.039+.044*gallop)*mix(sin(phase*2),sin(phase),gallop);
+  const y=ground(x,z),distance=hypot(x-cam.x,z-cam.z);
+  const look=atan2(cam.x-x,cam.z-z),close=distance<3;
+  const stroke=(a,c,r,color)=>b.line(a,c,r,color,1);
   at(x,y,z,yaw,()=>{
     const level=(u,v)=>{
       const [wx,,wz]=point(u,0,v);
       return clamp(ground(wx,wz)-y,-.37,.37);
     };
     const grade=level(0,.39)-level(0,-.39);
-    const hips=.426-.201*sit+hop-.4*grade;
-    const shoulders=.506+.12*sit+breath-.044*run+hop*.69+.41*grade+.042*affection;
-    const rear=-.277+.143*sit,front=.284-.174*sit;
-    // The tail trails a bound, stands upright at a trot and curls along
-    // the floor once the haunches settle.
-    let last=[0,hips+.054,rear-.1];
-    for(let i=1;i<=17;i++){
-      const f=i/17;
-      const swish=sin(3*t-2.8*f)*(.16+affection*.26)+.13*sin(phase)*run;
-      const p=[
-        mix((.24+swish)*f*f,cat.curl*(.64+.11*swish)*sin(f*1.78),sit),
-        mix(hips+.06+(.86-.49*run)*sin(f*1.82)+.079*sin(phase-4*f)*run,
-          .078+.15*(1-f)**3+.11*f**5*(1+sin(2.2*t)),sit),
-        mix(rear-.12-.41*sin(f*3.63)-run*.97*f,rear-.18-.25*sin(f*4.87)+f**3*.45+swish*f*f,sit)
-      ];
-      stroke(last,p,.055-.017*f,fur);
-      if(i===17)oval(...p,.057,.053,.057,slate,6);
-      last=p;
-    }
-    oval(0,hips,rear,.238+.027*sit,.237,.269,fur,10);
-    oval(0,(hips+shoulders)*.5,.002,.203,.205+.068*sit,.348-.114*sit,velvet,10);
-    oval(0,shoulders,front,.209,.251,.224,fur,10);
-    for(const s of [-1,1]){
-      for(const hind of [true,false]){
-        const side=s*(hind?.166:.104);
-        const root=hind?rear:front,high=hind?hips:shoulders;
-        const trot=phase+(s===1?PI:0)+(hind?PI:0);
-        const stride=phase+(s===1?.81:0)+(hind?2.57:0);
-        const reach=mix(cos(trot),cos(stride),gallop)*run;
-        const lift=mix(max(0,-sin(trot)),max(0,-sin(stride)),gallop)*run;
-        const toe=root+.041+(hind?.14*sit:.018*sit)+(.22+gallop*.104)*reach;
-        const foot=[side,.049+level(side,toe)+lift*(.147+.068*gallop),toe];
-        const knee=[side,high*.55+foot[1]*.45+.042*lift,root+.129*reach+(hind?.112:-.065)];
-        const ankle=[side,foot[1]+.085,foot[2]-(hind?.102:.044)];
-        if(hind)oval(side,high-.024,root+.016,.113,.178,.146,fur);
-        stroke([side,high,root],knee,hind?.073:.057,velvet);
-        stroke(knee,ankle,.047,dark);
-        stroke(ankle,foot,.041,fur);
-        oval(...foot,.067,.053,.099,slate,7);
-      }
-    }
-    // Vermilion collar and a swinging brass bell.
-    const neck=front+.089,band=shoulders+.096;
-    oval(0,band,neck,.226,.082,.221,0xfa3623,12);
-    const pendant=[.033*run*sin(phase),band-.091,neck+.202+.018*sin(2*phase)*run];
-    stroke([0,band,neck+.216],pendant,.009,amber);
-    oval(...pendant,.047,.056,.019,amber,9);
-    glimmer(pendant[0],pendant[1],pendant[2]+.031,.16,0xff962b,.83);
-    const tilt=.078*sin(1.7*t)+.29*affection*sin(5.68*petTime);
-    const pitch=clamp(atan2(cam.y-y-.83,hypot(x-cam.x,z-cam.z)),.043,.69)*(1-run)+.15*affection;
+    const hips=.505-.272*sit+hop-.4*grade;
+    const shoulders=.523+.126*sit+breath-.041*run+hop*.69+.41*grade+.035*affection;
+    const rear=-.333+.165*sit,front=.327-.208*sit;
+    const tilt=.057*sin(1.52*t)+.28*affection*sin(4.06*petTime);
     const glance=run*max(0,sin(2.24*t))**6;
-    const yawTo=clamp(angle(look,yaw),-1.23,1.23)*(1-run)+.112*sin(1.64*t)*sit-cat.curl*glance;
-    const cx=sin(phase)*.023*run+.058*sin(petTime*4.5)*affection;
-    const cy=shoulders+.295-.082*run+breath+.043*affection;
-    const cz=neck+.118-.084*sit+.085*run;
+    const yawTo=clamp(angle(look,yaw),-1.23,1.23)*(1-run)+.063*sin(1.64*t)*sit-cat.curl*glance;
+    const cx=sin(phase)*.018*run+.052*sin(petTime*4.5)*affection;
+    const cy=shoulders+.295-.105*run+breath+.033*affection;
+    const cz=front+.186-.099*sit+.13*run;
+    const pitch=clamp(atan2(cam.y-y-cy,max(.12,distance-cz)),-.31,.78)*(1-run)+.185*affection-.03*run;
     const ct=cos(tilt),st=sin(tilt),cp=cos(pitch),sp=sin(pitch);
     function head(u,v,w){
       const d=v*ct+u*st;
       return [u*ct-v*st,d*cp+w*sp,w*cp-d*sp];
     }
+    body(b,cat,level,{sit,run,phase,gallop,hips,shoulders,rear,front,affection,cy,cz,t});
+    const blink=clamp((.997-cos(t*1.48+1.52))*28,0,1);
+    const pupil=.548-.31*day+.032*sin(t*.92);
     at(cx,cy,cz,yawTo,()=>{
-      const ball=(...args)=>oval(...args,head);
-      const trace=(a,c,r,col)=>stroke(head(...a),head(...c),r,col);
-      const plate=(a,c,d,col)=>tri(head(...a),head(...c),head(...d),col,1,1);
-      ball(0,0,0,.313,.258,.255,fur,14);
-      const blink=clamp((.995-cos(t*1.6+1.8))*34,0,1)*(1-affection);
+      headMesh(b,head,close);
       for(const s of [-1,1]){
-        // Triangular pinnae with a second, recessed inner surface.
-        const twitch=.055*max(0,cos(1.38*t+s*1.24))**12*sin(22*t);
-        const tip=[s*(.256+twitch+.063*affection),.398-.061*affection,-.023];
-        const a=[s*.051,.18,.11],c=[s*.292,.06,.079],d=[s*.208,.119,-.143];
-        plate(a,c,tip,velvet);plate(tip,c,d,slate);plate(a,d,tip,dark);
-        plate([s*.114,.177,.151],[s*.261,.117,.116],[.943*tip[0],tip[1]-.058,.035],0xa9585d);
-        trace(c,tip,.008,0x787394);
-        const u=.128*s;
-        if(blink>.53){
-          ball(u,.028,.229,.076,.087*blink,.042,0xd3b741,11);
-          ball(u,.018,.24,.063,.067*blink,.035,0xffd746,10);
-          ball(u,.025,.265,.03+.009*sit,.072*blink,.017,ink,9);
-          ball(u+.017,.052,.281,.013,.016*blink,.006,0xffffff,6);
-          ball(u-.023,.001,.278,.007,.008*blink,.005,pale,6);
-        }else{
-          trace([u-.059,.021,.252],[u,.045,.26],.008,0x978095);
-          trace([u,.045,.26],[u+.059,.021,.252],.008,0x978095);
-        }
-        ball(s*.051,-.063,.217,.077,.061,.051,0x303145,8);
-        trace([0,-.077,.274],[s*.039,-.093,.265],.004,ink);
-        for(let i=0;i<3;i++)trace([s*.105,-.059-i*.022,.244],[s*(.398-.016*i),-.046-i*.066,.221],.0031,0xb6aec1);
+        earMesh(b,head,s,t,affection);
+        eyeMesh(b,head,s,blink*(1-ease(affection)),pupil,.051*sin(1.64*t));
+        whiskers(b,head,s,t,close);
       }
-      plate([-.032,-.041,.274],[.032,-.041,.274],[0,-.075,.276],0xe78a82);
     });
   });
   if(petTime<2.28){

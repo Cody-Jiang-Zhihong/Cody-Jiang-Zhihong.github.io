@@ -44,7 +44,7 @@ export function builders({stream=false}={}){
     [cs,sn]=[cs*cos(r)-sn*sin(r),cs*sin(r)+sn*cos(r)];
     paint();[cs,sn,xx,yy,zz]=prev;
   }
-  function add(p,uv,col,tile,fx){
+  function position(p){
     const [x,y,z]=p;
     const i=out.used;
     if(i===out.data.length){
@@ -54,10 +54,22 @@ export function builders({stream=false}={}){
     }
     const v=out.data;
     v[i]=xx+cs*x+sn*z;v[i+1]=yy+y;v[i+2]=zz+cs*z-sn*x;
+    out.used+=10;
+    return i;
+  }
+  function add(p,uv,col,tile,fx){
+    const i=position(p),v=out.data;
     v[i+3]=uv[0];v[i+4]=uv[1];
     v[i+5]=col[0];v[i+6]=col[1];v[i+7]=col[2];
     v[i+8]=tile;v[i+9]=fx;
-    out.used+=10;
+  }
+  // Smooth surfaces reuse the ten-float stream. The colour slots hold a
+  // world-space normal and the tile slot a material parameter.
+  function surface(v,material){
+    const i=position(v),data=out.data;
+    data[i+3]=v[3];data[i+4]=v[4];
+    data[i+5]=cs*v[5]+sn*v[7];data[i+6]=v[6];data[i+7]=cs*v[7]-sn*v[5];
+    data[i+8]=v[8];data[i+9]=material;
   }
   const tl=[0,0],tr=[1,0],br=[1,1],bl=[0,1];
   function quad(a,b,c,d,col,tile=0,fx=0,s=1,u=0,v=0,w=1,h=1){
@@ -133,7 +145,7 @@ export function builders({stream=false}={}){
     out=solid;
     return {opaque:take(solid),light:take(light)};
   }
-  return {at,point,quad,tri,face,floor,box,pillar,line,ring,disc,glimmer,beam,finish};
+  return {at,point,surface,quad,tri,face,floor,box,pillar,line,ring,disc,glimmer,beam,finish};
 }
 
 export function buildCastle(){

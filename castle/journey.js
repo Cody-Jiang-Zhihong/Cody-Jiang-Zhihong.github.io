@@ -84,7 +84,7 @@ export function crossing(layer,door,image,duration){
 // Each shot carries the same little star along two cubic Bézier curves.
 // Their shared endpoints are locations on the 1200 × 800 room plates.
 const itinerary=[
-  ['hall',1,'JiJi lost the star from his scarf.',
+  ['hall',1,'JiJi batted a star into the hall.',
     [448,-30, 592,260, 323,174, 457,419, 557,607, 407,652, 359,535]],
   ['hall',0,'It bounced past the gallery door.',
     [359,535, 337,269, 191,706, 134,517, 84,351, 183,190, 157,490]],
