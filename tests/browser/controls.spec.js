@@ -51,3 +51,72 @@ test('immersive controls survive landscape rotation without native fullscreen',a
   await page.locator('#map-control').tap();
   await expect(page.locator('#map-dialog')).toBeVisible();
 });
+
+test('a landscape thumb drag turns about a quarter circle without moving',async({page,isMobile})=>{
+  test.skip(!isMobile,'Touch surfaces only');
+  test.setTimeout(66000);
+  await page.setViewportSize({width:844,height:390});
+  await page.goto('/#hall');
+  await expect(page.locator('canvas.keep')).toBeVisible();
+  const cdp=await page.context().newCDPSession(page);
+  const send=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:163,id:0}]:[]});
+  await send('touchStart',670);
+  for(const x of [640,570,490])await send('touchMove',x);
+  await send('touchEnd');
+  await expect(page.locator('#app')).toHaveClass(/has-turned/);
+  await page.keyboard.press('m');
+  await expect(page.locator('#plan-compass')).toHaveAttribute('transform',/rotate\(88\./);
+  await cdp.detach();
+});
+
+test('Safari swipe scrolls the document while the castle stays still',async({page,isMobile})=>{
+  test.skip(!isMobile,'Touch surfaces only');
+  test.setTimeout(66000);
+  await page.setViewportSize({width:768,height:265});
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone) Version/27 Mobile Safari/604.1'});
+    Object.defineProperty(Element.prototype,'requestFullscreen',{value:undefined});
+    Object.defineProperty(Element.prototype,'webkitRequestFullscreen',{value:undefined});
+  });
+  await page.goto('/#hall');
+  const full=page.locator('#full-view');
+  await full.tap();
+  await expect(full).toHaveAccessibleName('Show castle controls');
+  const swipe=page.locator('#safari-swipe');
+  await expect(swipe).toBeVisible();
+  const a=await swipe.boundingBox();
+  const cdp=await page.context().newCDPSession(page);
+  const send=(type,dy)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:dy==null?[]:[{x:a.x+a.width/2,y:a.y+a.height/2-dy,id:1}]});
+  await page.evaluate(()=>{window.panDone=false;window.addEventListener('scrollend',()=>{window.panDone=true},{once:true})});
+  await send('touchStart',0);
+  for(const d of [25,50,75,100,125])await send('touchMove',d);
+  await send('touchEnd');
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(15);
+  await page.waitForFunction(()=>window.panDone);
+  await page.setViewportSize({width:768,height:353});
+  await expect(swipe).toBeHidden();
+  await expect.poll(async()=>Math.round((await page.locator('canvas.keep').boundingBox()).y)).toBe(0);
+  await expect(page.locator('canvas.keep')).toHaveCSS('height','353px');
+  await full.tap();
+  await expect(page.locator('#touch-tools')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+  await cdp.detach();
+});
+
+test('home screen launches compact and native fullscreen tracks browser state',async({page,isMobile})=>{
+  test.skip(!isMobile,'Touch surfaces only');
+  test.setTimeout(66000);
+  await page.goto('/#hall');
+  const full=page.locator('#full-view');
+  await full.tap();
+  await expect(full).toHaveAccessibleName('Exit full screen');
+  expect(await page.evaluate(()=>document.fullscreenElement===document.documentElement)).toBe(true);
+  await page.evaluate(()=>document.exitFullscreen());
+  await expect(full).toHaveAccessibleName('Full screen');
+  await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+  await page.reload();
+  await expect(full).toHaveAccessibleName('Show castle controls');
+  await expect(page.locator('#focus-tip')).toBeHidden();
+  await full.tap();
+  await expect(page.locator('#touch-tools')).toBeVisible();
+});

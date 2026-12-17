@@ -598,7 +598,6 @@ html:has(.app.walking) .illustration-link,.side-floor.mapped .floor-plan button,
 #stride,#leap,#full-view{display:none}
 .walking #full-view{display:grid;place-items:center;width:44px;height:44px;color:var(--gold);touch-action:manipulation}
 #full-view svg,#stride svg,#leap svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
-#full-view[aria-pressed=false] svg+svg,#full-view[aria-pressed=true] svg:first-child{display:none}
 #focus-tip{position:absolute;top:calc(max(env(safe-area-inset-top),6px) + 56px);left:50%;translate:-50% 0;width:max-content;max-width:min(90vw,26rem);padding:8px 14px;text-align:center;font-size:.82rem;line-height:1.4;color:var(--ivory);background:#071626ed;border:1px solid #edce8d91;border-radius:6px}
 .app.immersive,.app.immersive .stage,:fullscreen .app,:fullscreen .stage{height:100dvh;width:100vw}
 .app.immersive .stage{--bottom:max(8px,env(safe-area-inset-bottom))}
@@ -701,4 +700,25 @@ html:has(.app.walking) .illustration-link,.side-floor.mapped .floor-plan button,
   .app.walking .brand{font-size:0}
   .app.walking .stage{--slot:36px;--unit:38px}
   .app.walking .room-name .gesture{font-size:.62rem!important}
+}
+
+/* Only the hint accepts a browser pan. The canvas and pad keep touch-action:none. */
+html.safari-pan{height:auto;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+html.safari-pan body{height:calc(100lvh + 260px);overflow:visible}
+.safari-pan .app.immersive{position:fixed;top:0;left:0}
+.safari-pan .app.immersive,.safari-pan .app.immersive .stage{height:var(--view-height,100dvh)}
+.safari-pan #focus-tip{
+  top:auto;bottom:max(13dvh,calc(env(safe-area-inset-bottom) + 16px));z-index:5;
+  display:flex;align-items:center;pointer-events:auto;padding:0;touch-action:pan-y;
+  max-width:min(90vw,21rem);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+.safari-pan #focus-tip button{display:flex;align-items:center;justify-content:center;min-height:48px;touch-action:pan-y}
+#safari-swipe{gap:8px;padding:6px 12px;text-align:left}
+#focus-tip svg{width:21px;height:21px;flex:none;fill:none;stroke:var(--gold);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#dismiss-tip{min-width:44px;border-left:1px solid var(--line)}
+@media(orientation:portrait){
+  .safari-pan #focus-tip{bottom:max(31dvh,calc(var(--pad-y) + 4.7 * var(--unit)))}
+}
+@media(orientation:landscape){
+  .safari-pan #focus-tip{max-width:min(21rem,49vw)}
 }

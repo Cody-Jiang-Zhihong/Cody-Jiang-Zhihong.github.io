@@ -1,4 +1,4 @@
-import {walkControls} from './controls.js?v=constellation1';
+import {walkControls} from './controls.js?v=swipe2';
 import {loft,onFlight,mouth,nextFloor,upperClear} from './lofts.js?v=constellation1';
 import {dock,gangway,keelZ} from './airship.js?v=harbor1';
 import {flightAt,flights,west,east,local,top,atPost,chamberClear,suite} from './levels.js?v=doorposts1';
@@ -12,6 +12,13 @@ import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.j
 const {sin,cos,PI,min,max,abs,hypot,atan2}=Math;
 const clamp=(n,a,b)=>min(b,max(a,n));
 const angle=(to,from)=>atan2(sin(to-from),cos(to-from));
+// Use the short side for touch. A thumb covers about the same distance
+// after rotation, even when the address bar changes the available height.
+export function lookRates(width,height,touch){
+  if(!touch)return {yaw:3.45/max(490,width),pitch:2.68/height};
+  const span=min(width,height);
+  return {yaw:3.35/clamp(span,365,680),pitch:2.82/clamp(span,310,680)};
+}
 const exitNames=['great-hall','study','observatory','workshop','terrace','sea'];
 const roomFor=zone=>zone==='terrace'||zone==='sea'?'hall':zone;
 export function viewpoint(item){
@@ -463,7 +470,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
   }
   function dragBegin(e){
     if(e.button!==0||drag||blocked())return;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,base:cam.yaw,pitch:cam.pitch,moved:false};
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,rates:lookRates(width,height,e.pointerType==='touch'),moved:false};
     if(e.target===canvas&&e.pointerType==='touch'){
       const touch=drag;
       win.setTimeout(()=>{
@@ -479,8 +486,10 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     if(!drag.moved){world.setPointerCapture(e.pointerId);drag.moved=true}
     cancel();hover=-1;lastInput=t;
     app.classList.add('has-turned');
-    cam.yaw=drag.base-dx*2.65/max(490,width);
-    cam.pitch=clamp(drag.pitch+dy*2.03/height,-1.21,1.31);
+    // Incremental motion lets a finger reverse immediately at either pitch limit.
+    cam.yaw-=dx*drag.rates.yaw;
+    cam.pitch=clamp(cam.pitch+dy*drag.rates.pitch,-1.21,1.31);
+    drag.x=e.clientX;drag.y=e.clientY;
   }
   function dragEnd(e){
     if(!drag||e.pointerId!==drag.id)return;

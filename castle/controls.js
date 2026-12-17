@@ -26,7 +26,6 @@ export function walkControls(win,{cancel,blocked,resize}){
   panel.append(jump);
   const expand=make('full-view','Full screen','M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6');
   expand.setAttribute('aria-pressed','false');
-  expand.innerHTML+=icon('M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6');
   $('menu-control').before(expand);
   const message=doc.createElement('div');
   message.id='focus-tip';message.setAttribute('role','status');message.hidden=true;panel.append(message);
@@ -85,43 +84,113 @@ export function walkControls(win,{cancel,blocked,resize}){
     return 5.35*hop*(.56-hop);
   }
   const native=()=>doc.fullscreenElement||doc.webkitFullscreenElement;
+  const installed=win.navigator.standalone||win.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const safari=/iPhone|iPod|iPad/.test(win.navigator.userAgent)&&/Safari/.test(win.navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS/.test(win.navigator.userAgent);
+  const zh=/^zh/i.test(win.navigator.language);
+  let startInstalled=installed,requesting=false;
+  const showTools=icon('M3 5h18v14H3z M3 14h18 M9 14v5 M15 14v5');
+  const enterIcon=expand.innerHTML;
+  const exitIcon=icon('M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6');
+  const available=()=>!!((root.requestFullscreen&&doc.fullscreenEnabled!==false)||
+    (root.webkitRequestFullscreen&&doc.webkitFullscreenEnabled!==false));
+  function reflect(){
+    const full=native()===root;
+    expand.innerHTML=full?exitIcon:focus?showTools:enterIcon;
+    expand.title=full?'Exit full screen':focus?'Show castle controls':
+      installed||!available()?'Immersive view':'Full screen';
+    expand.setAttribute('aria-label',expand.title);
+    expand.setAttribute('aria-pressed',String(focus));
+  }
+  reflect();
+  const swipe=make('safari-swipe',zh?'在此上滑收起工具栏':'Swipe up here to collapse the toolbar','M5 12l7-7 7 7M5 19l7-7 7 7');
+  const dismiss=make('dismiss-tip',zh?'关闭提示':'Dismiss tip','M6 6l12 12M18 6 6 18');
+  const label=doc.createElement('span');
+  swipe.append(label);
+  const viewport=win.visualViewport;
+  let origin;
+  function hideTip(){
+    message.hidden=true;
+    win.clearTimeout(tipTimer);
+  }
+  function guide(){
+    if(message.hidden)return;
+    label.textContent=zh?'地址栏左侧菜单 → 隐藏工具栏':'Safari page menu → Hide Toolbar';
+    tipTimer=win.setTimeout(hideTip,6500);
+  }
+  dismiss.addEventListener('click',hideTip);
+  swipe.addEventListener('click',guide);
+  swipe.addEventListener('touchend',()=>{
+    if(message.hidden)return;
+    win.clearTimeout(tipTimer);
+    tipTimer=win.setTimeout(guide,850);
+  },{passive:true});
+  function size(){
+    if(!attached)return;
+    if(root.classList.contains('safari-pan')&&viewport&&viewport.scale===1){
+      app.style.setProperty('--view-height',viewport.height+'px');
+      if(origin&&Math.abs(viewport.width-origin.width)<4&&viewport.height>origin.height+18)hideTip();
+    }
+    resize();
+  }
   function focusMode(active){
     focus=active;
+    hideTip();
     app.classList.toggle('immersive',active);
-    expand.setAttribute('aria-pressed',String(active));
-    expand.title=active?'Exit full screen':'Full screen';
-    expand.setAttribute('aria-label',expand.title);
-    message.hidden=true;win.clearTimeout(tipTimer);
-    win.requestAnimationFrame(resize);
+    const pan=active&&!native()&&!installed&&safari;
+    root.classList.toggle('safari-pan',pan);
+    if(!pan)app.style.removeProperty('--view-height');
+    reflect();
+    if(pan){
+      origin={width:win.innerWidth,height:viewport?.height||win.innerHeight};
+      label.textContent=zh?'从这里上滑收起 Safari 工具栏':'Swipe up here to tuck away Safari’s bars';
+      message.replaceChildren(swipe,dismiss);
+      message.hidden=false;
+    }else if(active&&!native()&&!installed){
+      message.textContent=zh?'浏览器未允许全屏，已收起站内菜单。':'Full screen unavailable. Castle controls hidden.';
+      message.hidden=false;tipTimer=win.setTimeout(hideTip,3600);
+    }
+    win.requestAnimationFrame(size);
   }
-  const sync=()=>focusMode(native()===root);
+  function sync(){
+    requesting=false;
+    focusMode(attached&&native()===root);
+  }
+  function denied(){
+    if(!requesting)return;
+    requesting=false;
+    if(attached)focusMode(true);
+  }
   for(const type of ['fullscreenchange','webkitfullscreenchange'])doc.addEventListener(type,sync);
+  for(const type of ['fullscreenerror','webkitfullscreenerror'])doc.addEventListener(type,denied);
   async function leave(){
-    focusMode(false);
+    requesting=false;
     if(native()===root){
       try{await (doc.exitFullscreen||doc.webkitExitFullscreen).call(doc)}catch{sync()}
-    }
+    }else focusMode(false);
   }
   expand.addEventListener('click',async()=>{
     if(focus||native()===root){await leave();return}
-    const request=root.requestFullscreen||root.webkitRequestFullscreen;
-    focusMode(true);
-    if(request){
-      try{
-        if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});
-        else root.webkitRequestFullscreen();
-        return;
-      }catch{/* The compact viewport still works when the browser refuses fullscreen. */}
-    }
-    if(!focus||win.navigator.standalone||win.matchMedia('(display-mode: standalone)').matches)return;
-    message.textContent=/iPhone|iPod|iPad/.test(win.navigator.userAgent)?
-      'For hidden browser bars, use Share → Add to Home Screen → Open as Web App.':'Immersive view · Rotate your phone for landscape.';
-    message.hidden=false;tipTimer=win.setTimeout(()=>message.hidden=true,5600);
+    if(installed||!available()){focusMode(true);return}
+    if(requesting)return;
+    requesting=true;
+    try{
+      if(root.requestFullscreen&&doc.fullscreenEnabled!==false){
+        await root.requestFullscreen({navigationUI:'hide'});
+        if(requesting&&native()===root)sync();
+        else denied();
+      }else{
+        root.webkitRequestFullscreen();
+        win.setTimeout(denied,1500);
+      }
+    }catch{denied()}
   });
   doc.addEventListener('keydown',e=>{
     if(focus&&!native()&&e.key==='Escape'&&!blocked())focusMode(false);
   });
-  win.visualViewport?.addEventListener('resize',()=>{if(attached)resize()});
+  viewport?.addEventListener('resize',size);
+  win.addEventListener('resize',()=>{
+    if(root.classList.contains('safari-pan'))win.requestAnimationFrame(size);
+  });
   function layout(active){
     attached=active;
     const touch=active&&win.matchMedia('(pointer:coarse)').matches;
@@ -129,7 +198,8 @@ export function walkControls(win,{cancel,blocked,resize}){
     if(!touch&&bar.contains(footer)){panel.append(footer);panel.before(settings)}
     bar.hidden=!touch;
     expand.hidden=!active;
-    if(!active){if(focus)leave();release();hop=0;crouch(false)}
+    if(active&&startInstalled){startInstalled=false;focusMode(true)}
+    if(!active){if(focus||requesting)leave();release();hop=0;crouch(false)}
   }
   return {get stick(){return stick},get slow(){return slow},step,leap,release,layout};
 }

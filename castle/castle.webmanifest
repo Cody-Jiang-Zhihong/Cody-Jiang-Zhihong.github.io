@@ -3,7 +3,7 @@
   "short_name":"Cody’s Castle",
   "start_url":"/#hall",
   "scope":"/",
-  "display":"standalone",
+  "display":"fullscreen",
   "orientation":"any",
   "theme_color":"#080f1c",
   "background_color":"#080f1c",
