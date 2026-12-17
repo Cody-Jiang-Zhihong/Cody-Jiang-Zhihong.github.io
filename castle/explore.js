@@ -1,5 +1,5 @@
 import {coastTime} from './daylight.js';
-import { createWalk } from './walk.js?v=doorposts1';
+import { createWalk } from './walk.js?v=constellation1';
 import { illuminate } from './light.js?v=home3';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
@@ -21,7 +21,7 @@ export function createExplorer(win, motion, portrait, visit) {
     app.classList.toggle('touch-first',phone);
     if(room!=='hall'||app.classList.contains('on-terrace')||app.classList.contains('by-sea'))return;
     $('room-subtitle').textContent=walking?'WASD to move · Drag to look · Click to walk':'Click a doorway or use W A S D to explore.';
-    gesture.textContent=walking?'Drag to look · Tap to walk · Use the joystick':'Swipe to turn · Tap a light to enter';
+    gesture.textContent=walking?'Hold arrows to walk · Drag to look · Tap to move':'Swipe to turn · Tap a light to enter';
   };
   const keys=doc.querySelector('.controls-note .keys'), touch=doc.querySelector('.controls-note .touch');
   const walkKeys=keys.textContent,walkTouch=touch.textContent;

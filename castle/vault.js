@@ -1,13 +1,14 @@
-import {loft,loftFloor,onFlight} from './lofts.js?v=upper1';
-import {sentryParts,posture} from './watch.js?v=doorposts1';
+import {buildHand,handPose} from './hand.js?v=constellation1';
+import {loft,loftFloor,onFlight,overlooks} from './lofts.js?v=constellation1';
+import {sentryParts,posture} from './watch.js?v=constellation1';
 import {cellar} from './cellar.js?v=doorposts1';
 import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=doorposts1';
 import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=harbor1';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=doorposts1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=constellation1';
 import {companionShader} from './coat.js?v=onyx2';
-import {drawJiJi} from './jiji.js?v=upper1';
+import {drawJiJi} from './jiji.js?v=constellation1';
 
 const vertex=`
 precision highp float;
@@ -16,6 +17,8 @@ attribute vec2 tex;
 attribute vec4 tint;
 attribute float kind;
 uniform vec4 post;
+uniform vec4 sleeve;
+uniform vec2 wrist;
 uniform vec3 eye;
 uniform vec4 look;
 uniform vec2 lens;
@@ -27,6 +30,13 @@ varying float mode;
 varying float depth;
 void main(){
   vec3 p=position;
+  if(kind==7.){
+    float a=wrist.x,b=wrist.y;
+    p.yz=mat2(cos(b),sin(b),-sin(b),cos(b))*(p.yz-vec2(0.,3.85))+vec2(0.,3.85);
+    p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xy;
+    gl_Position=vec4(p.xy*sleeve.zw+sleeve.xy*p.z,p.z*.99-.43,p.z);
+    colour=tint.rgb;uv=tex;wp=p;depth=p.z;mode=7.;return;
+  }
   if(any(notEqual(post,vec4(0.)))){
     float c=cos(post.w),s=sin(post.w);
     p.xz=mat2(c,-s,s,c)*p.xz;
@@ -90,6 +100,10 @@ uniform vec4 solar;
 ${companionShader}
 float pool(vec3 p){return 1./(1.+dot(p,p));}
 void main(){
+  if(mode>6.5&&mode<7.5){
+    vec3 shade=mix(vec3(1.02,.95,.895),vec3(.83,.93,1.07),smoothstep(.06,.66,wp.x));
+    gl_FragColor=vec4(colour*shade,1.);return;
+  }
   if(mode<-.5){
     gl_FragColor=vec4(companion(),1.);
     return;
@@ -147,9 +161,9 @@ void main(){
     vec3 ambient=vec3(.40,.76,.95)*shade;
     float flicker=.99+.046*sin(t*5.1+z)+.026*cos(t*12.1+p.x);
     vec3 lp=vec3(x,p.y,z);
-    if(x>7.5&&x<14.&&p.y>4.45&&z<32.){
-      float lampZ=min(abs(z-13.5),abs(z+3.28));
-      vec3 rail=vec3(abs(x-10.68)-1.48,p.y-11.71,lampZ);
+    if(x>7.49&&x<14.01&&p.y>4.45&&z<32.01){
+      float lampZ=min(abs(z-${loft.top.toFixed(3)}),abs(z+3.28));
+      vec3 rail=vec3(abs(x-10.68)-1.48,p.y-${(loft.deck+1.61).toFixed(3)},lampZ);
       ambient+=vec3(1.23,.68,.24)*(pool(rail*1.22)+pool(vec3(rail.x,p.y-6.11,z-24.)*1.22));
       ambient+=vec3(.16,.28,.38)*smoothstep(8.,12.,p.y);
     }
@@ -158,7 +172,7 @@ void main(){
       +pool((vec3(x,h,z)-vec3(13.2,1.93,8.98))*.51)+pool((vec3(x,h,z)-vec3(13.2,1.93,15.02))*.51);
     fire+=pool((vec3(abs(mod(x+4.75,9.5)-4.75),h,z)-vec3(2.94,1.9,31.14))*.57);
     fire+=pool((lp-vec3(0.,11.9,9.))*.32)+pool((lp-vec3(5.25,9.,20.))*.43);
-    if(x>14.||z>32.){
+    if(x>14.01||z>32.01){
       float u=x>14.?abs(z-12.):abs(mod(p.x+4.75,9.5)-4.75);
       float d=x>14.?x-14.:z-32.;
       fire+=pool(vec3(u,h-7.,d-5.)*.36)+pool(vec3(u-3.,h-1.75,d-8.)*.39);
@@ -285,7 +299,7 @@ export function createVault(canvas){
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const uni=Object.fromEntries(['lens','eye','look','clock','solar','post'].map(n=>[n,gl.getUniformLocation(program,n)]));
+  const uni=Object.fromEntries(['lens','eye','look','clock','solar','post','sleeve','wrist'].map(n=>[n,gl.getUniformLocation(program,n)]));
   const attrs=['position','tex','tint','kind'].map((name,i)=>{
     const id=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(id);
     return [id,[3,2,4,1][i],[0,12,20,36][i]];
@@ -351,8 +365,9 @@ export function createVault(canvas){
 
   // Standard armour is shared by stance. The captain has his own silhouette.
   const stances=new Map(),helmets=new Map();
-  const guards=posts.map(([,,,,rank],i)=>{
-    const side=rank==='lieutenant'||i%2?1:-1,stance=rank==='captain'?rank:side;
+  const watch=[...posts,...overlooks];
+  const guards=watch.map(([,,,,rank],i)=>{
+    const side=rank==='lieutenant'||i%2?1:-1,stance=rank==='captain'||rank==='warden'?rank:side;
     if(!stances.has(stance)||!helmets.has(rank)){
       const {helm,...body}=sentryParts(builders(),side,rank);
       if(!stances.has(stance))stances.set(stance,Object.entries(body).map(([part,m])=>[part,batch(m)]));
@@ -369,6 +384,7 @@ export function createVault(canvas){
     gl.uniform4f(uni.post,0,0,0,0);
   }
   const scratch=builders({stream:true}),motion={};
+  const hand=upload(buildHand(builders()));
   function draw({buf,count}){
     if(!count)return;
     gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -447,7 +463,7 @@ export function createVault(canvas){
       visible.push(motion.cat);
     }
     const sentinels=[];
-    for(const [i,post] of posts.entries()){
+    for(const [i,post] of watch.entries()){
       const [,x,z]=post;
       if(z< -4?!seascape:!towardHall)continue;
       if((x-cam.x)*Math.sin(cam.yaw)+(z-cam.z)*Math.cos(cam.yaw)<-2)continue;
@@ -493,6 +509,12 @@ export function createVault(canvas){
     for(const mesh of visible)draw(mesh.light);
     drawGuards(sentinels,'light');
     gl.disable(gl.BLEND);gl.depthMask(true);
+    // The near view has its own depth range, clear of railings and walls.
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    const [x,y,sx,sy,roll,pitch]=handPose(canvas.width/canvas.height,cam.stride,cam.swing);
+    gl.uniform4f(uni.sleeve,x,y,sx,sy);
+    gl.uniform2f(uni.wrist,roll,pitch);
+    draw(hand);
     if(ready)blit(output,null,gl.COLOR_BUFFER_BIT);
   }
   return {render,resize,software};

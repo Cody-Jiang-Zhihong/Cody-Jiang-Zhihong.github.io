@@ -344,13 +344,28 @@ export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
 // rigid groups without rebuilding or re-uploading a single vertex.
 export function sentryParts(b,side,rank='marine'){
   const parts={};
-  sentinel(b,0,0,side,false,parts,rank);
+  const overlook=rank==='warden';
+  sentinel(b,0,0,side,overlook,parts,rank);
+  if(overlook){
+    // Pitch the helmet, crest and eye lights as one around the neck.
+    const c=cos(.49),s=sin(.49),pivot=2.29;
+    for(const mesh of Object.values(parts.helm))for(let i=0;i<mesh.length;i+=10){
+      const y=mesh[i+1]-pivot,z=mesh[i+2];
+      mesh[i+1]=pivot+c*y+s*z;
+      mesh[i+2]=c*z-s*y;
+    }
+  }
   parts.arms=b.finish();
   return parts;
 }
 
-export function posture([,x,z,base],time,cam,index){
+export function posture([,x,z,base,rank,height],time,cam,index){
   const phase=1.975*index+z*.31, t=time*(.91+.07*Math.sin(phase));
+  if(rank==='warden'){
+    const turn=base+.024*sin(.73*t+phase),y=height+.012*sin(t*1.44+phase);
+    return {legs:[x,height,z,base],coat:[x,y,z,turn],arms:[x,y,z,turn],
+      helm:[x,y,z,turn+.16*sin(t*.39+phase)]};
+  }
   const bearing=Math.atan2(x-cam.x,z-cam.z)-base;
   const facing=Math.atan2(sin(bearing),cos(bearing));
   const attention=Math.max(0,1-Math.hypot(x-cam.x,z-cam.z)/7)*Math.max(0,cos(facing*.7));

@@ -39,7 +39,7 @@ for(const side of [-1,1]){
         for(let i=0;i<steps;i++){
           const h=heightAt(cam.x,cam.z,cam.upper);
           assert.ok(move(cam,dx/steps,dz/steps));
-          assert.ok(Math.abs(heightAt(cam.x,cam.z,cam.upper)-h)<.064);
+          assert.ok(Math.abs(heightAt(cam.x,cam.z,cam.upper)-h)<=.11*loft.rise/loft.tread+.00001);
         }
         assert.equal(cam.upper,!!waypoint[2]);
         pos=waypoint;
@@ -59,11 +59,11 @@ for(const side of [-1,1]){
         const before=heightAt(cam.x,cam.z,cam.upper);
         if(i<240)assert.ok(move(cam,0,dir*.075));
         cam.y=heightAt(cam.x,cam.z,cam.upper)+1.83;
-        assert.ok(Math.abs(cam.y-1.83-before)<.041);
+        assert.ok(Math.abs(cam.y-1.83-before)<=.075*loft.rise/loft.tread+.00001);
         jiji.advance(cam,ratio,t+=1/30,1/30);
         assert.ok(clear(cat.x,cat.z,cat.upper));
         const h=heightAt(cat.x,cat.z,cat.upper);
-        assert.ok(Math.abs(last-h)<.26);
+        assert.ok(Math.abs(last-h)<=13.6/30*loft.rise/loft.tread+.001);
         last=h;
       }
       assert.equal(cam.upper,dir<0);

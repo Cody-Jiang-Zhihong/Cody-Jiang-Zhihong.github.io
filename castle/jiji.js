@@ -1,4 +1,4 @@
-import {nextFloor} from './lofts.js?v=upper1';
+import {nextFloor} from './lofts.js?v=constellation1';
 // JiJi travels on the same floor plan as the visitor. A spot a few steps
 // ahead keeps him in view even when the visitor never looks down.
 const {sin,cos,abs,atan2,hypot,min,max,PI}=Math;
@@ -10,7 +10,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 function beside(cam,aspect,near,segment){
   const portrait=aspect<1.05;
   const d=near?1.64:clamp((portrait?3.72:5.25)+3.7*(cam.pitch-.166),2.15,portrait?4.1:5.5);
-  const offset=near?.14:min(2.25,d*min(.49,aspect*(portrait?.326:.47)))*(portrait?-1:1);
+  const offset=near?.14:(portrait?d*aspect*.079:min(2.19,d*.386));
   const start=[cam.x,cam.z,cam.upper],c=cos(cam.yaw),s=sin(cam.yaw);
   // Narrow arches favour single file. Try the far side before shortening
   // the lead so he can keep running past a chair or a column.

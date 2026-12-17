@@ -1,0 +1,11 @@
+{
+  "name":"Cody Jiang — A Castle of Small Worlds",
+  "short_name":"Cody’s Castle",
+  "start_url":"/#hall",
+  "scope":"/",
+  "display":"standalone",
+  "orientation":"any",
+  "theme_color":"#080f1c",
+  "background_color":"#080f1c",
+  "icons":[{"src":"/castle/assets/crest.svg","type":"image/svg+xml","sizes":"any"}]
+}

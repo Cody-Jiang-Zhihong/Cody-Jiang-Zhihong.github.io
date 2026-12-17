@@ -1,7 +1,7 @@
-import {buildLoft,loftFloor} from './lofts.js?v=upper1';
+import {buildLoft,loftFloor,loft} from './lofts.js?v=constellation1';
 import {shipHeight} from './airship.js?v=harbor1';
 import {flights,flightAt,point,local,west,east,floorLevel,suite} from './levels.js?v=doorposts1';
-import {buildSuite,hearthside,lampLight} from './home.js?v=doorposts1';
+import {buildSuite,hearthside,lampLight} from './home.js?v=constellation1';
 import {buildCellar,cellar,moonwell} from './cellar.js?v=doorposts1';
 import {furnish,mechanisms} from './curios.js?v=home3';
 import {seaCourt} from './shore.js?v=harbor1';
@@ -349,7 +349,12 @@ export function buildCastle(){
     for(const s of [-1,1]){
       for(const z of [0,8,16,24,32]){
         column(s*7.55,z,7.09,z===32?4.5:0,.96);
-        column(s*7.55,z,5.07,10.24,.63);
+        column(s*7.55,z,15.31-loft.deck,loft.deck,.63);
+        if(z!==32){
+          pillar(s*7.55,7.09,z,.64,loft.deck-7.09,deep,10,.49);
+          pillar(s*7.55,10.47,z,.55,.25,stone,10,.69);
+          pillar(s*7.55,10.72,z,.7,.062,gold,10);
+        }
         if(z>0 && z<32){
           const y=z===24?5.75:1.75;
           brazier(s*6.65,y-1.75,z-1.01,1.25);
@@ -382,15 +387,15 @@ export function buildCastle(){
         for(let i=0;i<(s>0?3:1);i++)box(m+.24*(i-(s>0?1:0)),f.start+4.94,-.18,.095,.49,.08,s>0?hot:0x69eeff,0,1);
         portal(0,0,0,4.4,6.6,9.54);
         for(const x of s<0?[-8]:[-8,8])windowAt(x,1.32,-.16,3.57,6.93);
-        for(const z of [4,12,20,28])windowAt(s*(portalZ-z),10.5,-.18,4.64,8.6);
+        for(const z of [4,12,20,28])windowAt(s*(portalZ-z),loft.deck+.36,-.18,4.64,6.81);
 
         box(mid,18.91,-3.19,span,.55,6.48,navy);
         wall(mid,15,-6.4,span,4,deep);
         box(mid,15.12,-6.43,span,.25,.6,brass);
-        balustrade(mid,10.1,-6.45,span);
+        balustrade(mid,loft.deck,-6.45,span);
         // The first bay from the gate to the nearest column is only 4 m.
-        arch(s*(portalZ-gate/2),7,-6.45,-gate/2,2.2,9.7,.245);
-        for(let z=4;z<back;z+=8)arch(s*(portalZ-z),7,-6.45,4,2.2,9.7,.245);
+        arch(s*(portalZ-gate/2),7,-6.45,-gate/2,2.2,loft.deck-1,.245);
+        for(let z=4;z<back;z+=8)arch(s*(portalZ-z),7,-6.45,4,2.2,loft.deck-1,.245);
         for(const x of [-8,8]) {
           beam([x-2,9,-.5],[x+2,9,-.5],[x+4,.15,-13],[x-2,.15,-13],0x88dcff,.24);
           beam([x-1,8.5,-.5],[x+1,8.5,-.5],[x+1.9,.15,-12],[x-1,.15,-12],0xffde95,.24);
@@ -420,7 +425,7 @@ export function buildCastle(){
       for(const s of [-1,1])wall(x+s*(w/2+(9.5-w)/4),4.5,32, (9.5-w)/2,6.9);
     }
     for(const s of [-1,1]){
-      windowAt(s*10.72,12,31.75,3.97,6.7);
+      windowAt(s*10.72,loft.deck+.46,31.75,3.97,6.57);
       flag(s*6.05,8.76,31.01,2.27,9.67);
       column(s*4.45,31.62,7.05,4.5,.63);
     }

@@ -1,12 +1,13 @@
-import {loft,onFlight,mouth,nextFloor,upperClear} from './lofts.js?v=upper1';
+import {walkControls} from './controls.js?v=constellation1';
+import {loft,onFlight,mouth,nextFloor,upperClear} from './lofts.js?v=constellation1';
 import {dock,gangway,keelZ} from './airship.js?v=harbor1';
 import {flightAt,flights,west,east,local,top,atPost,chamberClear,suite} from './levels.js?v=doorposts1';
 import {cellar,cellarClear} from './cellar.js?v=doorposts1';
 import {pieces,inRoom,occupied} from './furniture.js?v=home3';
 import {coastTime} from './daylight.js';
-import {createVault,lens,project,pawHeight} from './vault.js?v=doorposts1';
-import {createJiJi} from './jiji.js?v=upper1';
-import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=doorposts1';
+import {createVault,lens,project,pawHeight} from './vault.js?v=constellation1';
+import {createJiJi} from './jiji.js?v=constellation1';
+import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=constellation1';
 
 const {sin,cos,PI,min,max,abs,hypot,atan2}=Math;
 const clamp=(n,a,b)=>min(b,max(a,n));
@@ -229,16 +230,17 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
   }
   embark.addEventListener('click',board);
   let zone='hall',room,world,nodes=[],targets=[],objects=[],keys=new Set(),seeking,auto=[],yawGoal,pitchGoal;
-  let crossing=false,walking=false,drag,stick,selected=-1,hover=-1,hot=-1,locked=false;
+  let crossing=false,walking=false,drag,selected=-1,hover=-1,hot=-1,locked=false;
   let handle=0,then=0,t=0,travel=0,beat=0,width=0,height=0,abort,lastInput=0,lastPaint=0;
   let budget=vault.software?475000:1870000,slow=0,frames=0;
   const blocked=()=>doc.hidden||!!doc.querySelector('dialog[open]');
   let originals=[];
   const cancel=()=>{auto=[];seeking=null;yawGoal=pitchGoal=undefined;locked=false};
+  const controls=walkControls(win,{cancel(){cancel();hover=-1;lastInput=t},blocked,resize});
+  let crouchHeight=0;
   function halt(){
     win.cancelAnimationFrame(handle);handle=then=0;
-    keys.clear();stick=drag=null;
-    $('stride').classList.remove('active');
+    keys.clear();drag=null;controls.release();
   }
   function dispose(){
     halt();cancel();walking=false;crossing=false;abort?.abort();
@@ -249,7 +251,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       $('return-hall').hidden=true;
     }
     clearPieces();canvas.remove();rose.remove();book.remove();pet.remove();app.classList.remove('on-terrace','walking-now');
-    $('stride').hidden=true;
+    $('stride').hidden=true;controls.layout(false);
     $('plan-terrace').hidden=$('plan-sea').hidden=$('go-sea').hidden=true;
     $('map-dialog').classList.remove('mapped');
     $('turn-left').disabled=$('turn-right').disabled=false;
@@ -264,6 +266,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(walking){dispose();onError()}});
   function resize(){
     if(!walking)return;
+    controls.layout(true);
     width=stage.clientWidth||1;height=stage.clientHeight||1;
     vault.resize(width,height,win.devicePixelRatio||1,budget);
   }
@@ -387,6 +390,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
   }
   function look(i){
     if(!nodes[i])return;
+    app.classList.add('has-turned');
     cancel();
     const [x,y,z]=targets[i],dx=x-cam.x,dz=z-cam.z;
     yawGoal=atan2(dx,dz);pitchGoal=atan2(y-cam.y,hypot(dx,dz));
@@ -444,6 +448,9 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
   function keyDown(e){
     if(!walking||!e.key||blocked()||e.altKey||e.ctrlKey||e.metaKey)return;
     const key=e.key.toLowerCase();
+    if(key===' '&&!e.target?.closest?.('button,a,input,textarea,[contenteditable]')){
+      e.preventDefault();if(!e.repeat)controls.leap();return;
+    }
     if(key==='t'&&zone==='sea'){e.preventDefault();if(!e.repeat)light.cycle();return}
     if(!['a','s','d','w','arrowup','arrowdown','arrowleft','arrowright','q','e','m','j','shift','escape'].includes(key))return;
     if(key==='escape'&&!auto.length)return;
@@ -460,7 +467,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     if(e.target===canvas&&e.pointerType==='touch'){
       const touch=drag;
       win.setTimeout(()=>{
-        if(drag!==touch||touch.moved||!walking||blocked()||stick)return;
+        if(drag!==touch||touch.moved||!walking||blocked()||controls.stick)return;
         touch.called=true;callCat();
       },580);
     }
@@ -471,6 +478,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     if(!drag.moved&&hypot(dx,dy)<5)return;
     if(!drag.moved){world.setPointerCapture(e.pointerId);drag.moved=true}
     cancel();hover=-1;lastInput=t;
+    app.classList.add('has-turned');
     cam.yaw=drag.base-dx*2.65/max(490,width);
     cam.pitch=clamp(drag.pitch+dy*2.03/height,-1.21,1.31);
   }
@@ -518,25 +526,6 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       tap.animate?.([{opacity:1,transform:'scale(.35)'},{opacity:0,transform:'scale(2)'}],{duration:640});
     }
   }
-  const joystick=$('stride');
-  function stickMove(e){
-    if(stick?.id!==e.pointerId)return;
-    const rect=joystick.getBoundingClientRect();
-    let dx=e.clientX-rect.x-rect.width/2,dz=e.clientY-rect.y-rect.height/2;
-    const radius=max(29,hypot(dx,dz));
-    stick.x=dx/radius;stick.z=-dz/radius;
-    joystick.firstElementChild.style.translate=(stick.x*28)+'px '+(-stick.z*28)+'px';
-  }
-  joystick.addEventListener('pointerdown',e=>{
-    if(!walking||stick)return;
-    e.preventDefault();cancel();hover=-1;
-    joystick.setPointerCapture(e.pointerId);stick={id:e.pointerId};
-    joystick.classList.add('active');stickMove(e);
-  });
-  joystick.addEventListener('pointermove',stickMove);
-  joystick.addEventListener('lostpointercapture',()=>{
-    stick=null;joystick.classList.remove('active');joystick.firstElementChild.style.translate='';
-  });
   function coast(inside){
     app.classList.toggle('by-sea',inside);
     if(!inside){dockMode='';embark.hidden=true}
@@ -564,16 +553,17 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
   function seaside(){
     if(!walking||zone==='sea'||room!=='hall')return;
     cancel();keys.clear();zone='sea';opening=false;gate=0;
-    Object.assign(cam,{upper:false,x:0,z:keelZ,y:1.83,yaw:PI,pitch:.082});
+    Object.assign(cam,{stride:0,swing:0,upper:false,x:0,z:keelZ,y:1.83,yaw:PI,pitch:.082});
     app.classList.add('has-turned');app.classList.remove('on-terrace');
     coast(true);jiji.place(cam,width/height);setGaze(-1);mark();markCat();
     vault.render(cam,t,zone,-1,jiji.cat,gate,light.update());
   }
   function update(dt){
     const pressed=k=>keys.has(k)?1:0;
+    const {stick,slow}=controls;
     const sideways=pressed('d')-pressed('a')+(stick?.x||0);
     const forward=pressed('w')-pressed('s')+(stick?.z||0);
-    const speed=(keys.has('shift')?8.9:5.42)*dt/max(1,hypot(sideways,forward));
+    const speed=(slow?2.55:keys.has('shift')?8.9:5.42)*dt/max(1,hypot(sideways,forward));
     cam.yaw+=(pressed('arrowright')-pressed('arrowleft'))*dt*1.76;
     cam.pitch=clamp(cam.pitch+(pressed('arrowup')-pressed('arrowdown'))*dt*1.15,-1.21,1.31);
     let dx=speed*(forward*sin(cam.yaw)+sideways*cos(cam.yaw));
@@ -662,7 +652,12 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       $('room-subtitle').textContent=cam.upper?'Return by the blue stairs.':'WASD to move · Drag to look · Click to walk';
       locked=false;hover=-1;
     }
-    cam.y=heightAt(cam.x,cam.z,cam.upper)+1.83+(!reduced()&&dist>.001?.026*sin(travel*3.9):0);
+    cam.stride=travel*PI/1.87;
+    const speedRatio=clamp(dist/(max(.001,dt)*5.42),0,1.13);
+    cam.swing=reduced()?0:(cam.swing||0)+(speedRatio-(cam.swing||0))*(1-Math.exp(-dt*12));
+    crouchHeight+=((slow?.49:0)-crouchHeight)*(1-Math.exp(-dt*18));
+    const bounce=controls.step(dt);
+    cam.y=heightAt(cam.x,cam.z,cam.upper)+1.83-crouchHeight+bounce+(!reduced()&&dist>.001?.026*sin(travel*3.9):0);
     if(!reduced()||dist>.00001)jiji.advance(cam,width/height,t,dt);
     if(zone==='hall'&&dist>.001&&travel>1.17)app.classList.add('learned');
     const next=zoneAt(cam.x,cam.z),dest=roomFor(next);
@@ -732,7 +727,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       t=0;starStart=-50;gate=0;opening=false;splash=null;
       cancel();keys.clear();zone=name;lastInput=0;
       const [x,,z]=globalPoint(zone,0,0,flight ? (reduced()?(flight===west?cellar.entry:suite.stop):.16) : zone==='hall'?-1:1.52);
-      Object.assign(cam,{upper:false,x,y:heightAt(x,z)+1.83,z,yaw:flight?flight.side*PI/2:wings[zone]?.[3]??0,pitch:flight?(reduced()?.08:flight===west?-.45:.39):zone==='hall'?.166:.126});
+      Object.assign(cam,{stride:0,swing:0,upper:false,x,y:heightAt(x,z)+1.83,z,yaw:flight?flight.side*PI/2:wings[zone]?.[3]??0,pitch:flight?(reduced()?.08:flight===west?-.45:.39):zone==='hall'?.166:.126});
       if(flight===west&&reduced())cam.yaw+=Math.atan2(cellar.axis,cellar.well-cellar.entry);
       if(!walking)app.classList.remove('learned');
     }
@@ -777,7 +772,7 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     doc.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()),opt);
     win.addEventListener('blur',halt,opt);
     win.addEventListener('focus',resume,opt);
-    joystick.hidden=false;
+    $('stride').hidden=false;
     $('map-dialog').classList.add('mapped');
     $('plan-compass').style.display=flight?'none':'';
     $('plan-terrace').hidden=$('plan-sea').hidden=false;
