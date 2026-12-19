@@ -1,4 +1,4 @@
-import {mantle,lion,axe,marshalPose,dress} from './marshal.js?v=moonwatch1';
+import {mantle,lion,axe,marshalPose,dress} from './marshal.js?v=breakwater1';
 // Original figures modelled in metres. Each armour shell is made
 // from rings with varying oval cross-sections, giving a bevel at every rim.
 const {PI,cos,sin}=Math;

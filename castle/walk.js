@@ -1,4 +1,5 @@
-import {marshal} from './marshal.js?v=moonwatch1';
+import {onBridge,onDeck,hitsWalker,station} from './bastion.js?v=breakwater1';
+import {marshal} from './marshal.js?v=breakwater1';
 import {walkControls} from './controls.js?v=swipe2';
 import {loft,onFlight,mouth,nextFloor,upperClear} from './lofts.js?v=constellation1';
 import {dock,gangway,keelZ} from './airship.js?v=harbor1';
@@ -6,9 +7,9 @@ import {flightAt,flights,west,east,local,top,atPost,chamberClear,suite} from './
 import {cellar,cellarClear} from './cellar.js?v=doorposts1';
 import {pieces,inRoom,occupied} from './furniture.js?v=home3';
 import {coastTime} from './daylight.js';
-import {createVault,lens,project,pawHeight} from './vault.js?v=moonwatch1';
+import {createVault,lens,project,pawHeight} from './vault.js?v=breakwater1';
 import {createJiJi} from './jiji.js?v=constellation1';
-import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=moonwatch1';
+import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=breakwater1';
 
 const {sin,cos,PI,min,max,abs,hypot,atan2}=Math;
 const clamp=(n,a,b)=>min(b,max(a,n));
@@ -61,7 +62,7 @@ export function clear(x,z,upper=false){
   const [u,v]=localPoint(area,x,z);
   if(occupied(area,u,v))return false;
   const [,y,,,w,d]=wings[area];
-  if(area==='sea'&&gangway(v-dock.axis,u))return true;
+  if(area==='sea'&&(gangway(v-dock.axis,u)||onBridge(x,z-keelZ)))return true;
   if(abs(u)>w-.93||v>d-.92||area!=='sea'&&v<1.09&&abs(u)>(y?1.05:1.36))return false;
   if(area==='sea'){
     const a=abs(u);
@@ -214,16 +215,22 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
   $('scene-location').after(embark);
   let dockMode='';
   function mooring(){
-    const mode=zone!=='sea'?'':-cam.x>dock.hatch?'cabin':-cam.x>dock.start?'pier':'court';
+    const mode=zone!=='sea'?'':cam.x>5.69?'bastion':-cam.x>dock.hatch?'cabin':-cam.x>dock.start?'pier':'court';
     if(dockMode===mode)return;
     dockMode=mode;
-    embark.hidden=!mode;
+    embark.hidden=!mode||mode==='bastion';
     if(!mode)return;
-    const caption=mode==='cabin'?'The Starwing':mode==='pier'?'Starwing Pier':'The Sea Court';
+    const caption=mode==='bastion'?'The Iron Watch':mode==='cabin'?'The Starwing':mode==='pier'?'Starwing Pier':'The Sea Court';
     $('scene-location').textContent=caption;
     const label=mode==='cabin'?'Return to the pier':mode==='pier'?'Walk to the flight deck':'Board the Starwing  ↗';
     embark.textContent=label;
-    $('scene-announcement').textContent=caption+'. '+(mode==='cabin'?'Walk ahead to the windows or back down the ramp.':'The transport is moored to the right of the sea gates.');
+    $('scene-announcement').textContent=caption+'. '+(mode==='bastion'?'An armoured walker patrols the outer platform.':mode==='cabin'?'Walk ahead to the windows or back down the ramp.':'The walker patrols the platform on the left. The transport is moored on the right.');
+  }
+  function visitWalker(){
+    keys.clear();
+    walkTo(clamp(station.x-2.7-3.64*lens(width/height)[0],6.9,10.38),station.z);
+    seeking=[station.x,3.06,station.z];
+    $('scene-announcement').textContent='Approaching the armoured walker on the left platform.';
   }
   function board(){
     if(zone!=='sea'||blocked())return;
@@ -440,7 +447,12 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       if(Math.hypot(parseFloat(node.style.left)-width/2,parseFloat(node.style.top)-height/2)<Math.min(width,height)*.092){node.click();return}
     }
     if(flights[zone]){if(nodes[0]&&!nodes[0].classList.contains('outside'))nodes[0].click();return}
-    if(zone==='sea'){if(cam.x< -5||sin(cam.yaw)<-.62)board();else returnToHall();return}
+    if(zone==='sea'){
+      if(hitsWalker(cam,[sin(cam.yaw),Math.tan(cam.pitch),cos(cam.yaw)]))visitWalker();
+      else if(cam.x< -5||sin(cam.yaw)<-.62)board();
+      else returnToHall();
+      return;
+    }
     if(room==='hall'&&abs(angle(cam.yaw,PI))<.68&&cam.z<6){walkOutside();return}
     if(selected>=0){nodes[selected].click();return}
     const options=targets.map(([x,y,z],i)=>[abs(angle(atan2(x-cam.x,z-cam.z),cam.yaw)),i]);
@@ -505,11 +517,12 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
       }
     }
     const hit=aimFloor(cam,ray);
+    if(zone==='sea'&&hitsWalker(cam,ray)){visitWalker();return}
     if(zone==='sea'&&vx<-.01&&-cam.x<dock.hatch){
       const d=(-dock.hatch-cam.x)/vx,h=cam.y+d*dy;
       if(abs(cam.z+d*vz-keelZ)<3.42&&h>1.42&&h<5.92){board();return}
     }
-    if(zone==='sea'&&(!hit||hit[1]< -22.5||Math.abs(hit[0])>10.7)&&!(hit&&gangway(hit[1]-keelZ,-hit[0]))){
+    if(zone==='sea'&&(!hit||hit[1]< -22.5||Math.abs(hit[0])>10.7)&&!(hit&&(gangway(hit[1]-keelZ,-hit[0])||onDeck(hit[0],hit[1]-keelZ)))){
       if(cam.x< -dock.start)return;
       const [fx]=lens(width/height);
       if(dy>.026){

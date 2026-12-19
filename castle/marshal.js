@@ -112,10 +112,10 @@ export function axe({at,tri,quad,pillar,line,glimmer},gem){
 
 // Reuse the untextured facets' UV and atlas slots for their local normals.
 // The crest, gem lights and luminous edge keep their regular materials.
-export function dress(parts){
+export function dress(parts,size=scale,material=8){
   for(const {opaque,light} of Object.values(parts)){
     for(const m of [opaque,light]){
-      for(let i=0;i<m.length;i+=10)for(let j=0;j<3;j++)m[i+j]*=scale;
+      for(let i=0;i<m.length;i+=10)for(let j=0;j<3;j++)m[i+j]*=size;
     }
     const m=opaque;
     for(let i=0;i<m.length;i+=30){
@@ -125,7 +125,7 @@ export function dress(parts){
       const x=b*f-c*e,y=c*d-a*f,z=a*e-b*d,length=Math.hypot(x,y,z);
       if(!length)continue;
       for(let j=i;j<i+30;j+=10){
-        m[j+3]=x/length;m[j+4]=y/length;m[j+8]=z/length;m[j+9]=8;
+        m[j+3]=x/length;m[j+4]=y/length;m[j+8]=z/length;m[j+9]=material;
       }
     }
   }

@@ -1,3 +1,4 @@
+import {bastion} from './bastion.js?v=breakwater1';
 import {mooredShip} from './airship.js?v=harbor1';
 // Local coordinates face out to sea. The hinge line is z=0.
 const {cos,sin,PI,abs,min,max}=Math,TAU=PI*2;
@@ -75,10 +76,8 @@ export function seaCourt(b,{arch,flag,paving,windowAt,column},hallHalfWidth){
   for(const s of [-1,1]){
     floor(s*2.41,.024,9.25,.076,18.5,brass);
     floor(s*2.53,.022,9.25,.036,18.5,brass);
-    if(s===1){
-      at(10.52,0,4.68,PI/2,()=>rail(0,0,9.34,.94));
-      at(10.52,0,15.83,PI/2,()=>rail(0,0,5.23,.94));
-    }else at(s*10.52,0,9.25,PI/2,()=>rail(0,0,18.42,.94));
+    at(s*10.52,0,4.68,PI/2,()=>rail(0,0,9.34,.94));
+    at(s*10.52,0,15.83,PI/2,()=>rail(0,0,5.23,.94));
     // Separate the half-rounds from the gate wall by 4 cm.
     // The larger round towers stand beyond the side walls, including their flared stone bands.
     tower(s*9.12,.04,3.18,15.8,true);
@@ -90,7 +89,11 @@ export function seaCourt(b,{arch,flag,paving,windowAt,column},hallHalfWidth){
       windowAt(s*5.29,12.15,-.24,2.7,5.86);
     });
     for(let i=0;i<3;i++){
-      if(s===1&&i===1)continue;
+      if(i===1){
+        // Preserve the seeded flowers, reefs and beacon beyond the old bed.
+        if(s===-1)for(let k=0;k<88*5+30;k++)rand();
+        continue;
+      }
       const z=6.14+i*4.6;
       lamp(s*9.7,z);lamp(s*6.32,z);
       box(s*8,.01,z,2.7,.38,3.56,rock,1);
@@ -112,11 +115,8 @@ export function seaCourt(b,{arch,flag,paving,windowAt,column},hallHalfWidth){
     }
     lamp(s*3.61,3.75);
     for(const x of [4.1,8.35])lamp(s*x,18.24);
-    if(s===1)continue;
-    pillar(6.32*s,0,11.5,.075,7.34,brass,8);
-    pillar(6.32*s,7.34,11.5,.155,.37,gold,6,0);
-    flag(6.32*s,3,11.5,1.34,4.15);
   }
+  bastion(b);
   mooredShip(b);
   at(0,0,.31,PI,()=>{
     arch(0,6.72,0,2.92,2.45,0,.31,6.72);

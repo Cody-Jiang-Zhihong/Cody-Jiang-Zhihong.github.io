@@ -1,13 +1,15 @@
+import {station} from './bastion.js?v=breakwater1';
+import {walkerParts,walkerPose} from './walker.js?v=breakwater1';
 import {buildHand,handPose} from './hand.js?v=constellation1';
 import {loft,loftFloor,onFlight,overlooks} from './lofts.js?v=constellation1';
-import {marshal} from './marshal.js?v=moonwatch1';
-import {sentryParts,posture} from './watch.js?v=moonwatch1';
+import {marshal} from './marshal.js?v=breakwater1';
+import {sentryParts,posture} from './watch.js?v=breakwater1';
 import {cellar} from './cellar.js?v=doorposts1';
 import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=doorposts1';
 import {createOcean} from './tide.js?v=surf2';
-import {seaLife,gateLeaves} from './shore.js?v=harbor1';
+import {seaLife,gateLeaves} from './shore.js?v=breakwater1';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=moonwatch1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=breakwater1';
 import {companionShader} from './coat.js?v=onyx2';
 import {drawJiJi} from './jiji.js?v=constellation1';
 
@@ -18,6 +20,7 @@ attribute vec2 tex;
 attribute vec4 tint;
 attribute float kind;
 uniform vec4 post;
+uniform vec2 hinge;
 uniform vec4 sleeve;
 uniform vec2 wrist;
 uniform vec3 eye;
@@ -39,6 +42,7 @@ void main(){
     colour=tint.rgb;uv=tex;wp=p;depth=p.z;mode=7.;return;
   }
   if(any(notEqual(post,vec4(0.)))){
+    p.yz=mat2(hinge.x,hinge.y,-hinge.y,hinge.x)*p.yz;
     float c=cos(post.w),s=sin(post.w);
     p.xz=mat2(c,-s,s,c)*p.xz;
     p+=post.xyz;
@@ -47,19 +51,24 @@ void main(){
   float phase=dot(p,vec3(13.57,2.7,21.32));
   float gain=1.;
   vec2 offset=vec2(0.);
-  if(kind==8.){
+  if(kind==8.||kind==9.){
     vec3 n=vec3(tex,tint.w);
     float c=cos(post.w),s=sin(post.w);
+    n.yz=mat2(hinge.x,hinge.y,-hinge.y,hinge.x)*n.yz;
     n.xz=mat2(c,-s,s,c)*n.xz;
     vec3 view=normalize(eye-p);
     if(dot(n,view)<0.)n=-n;
-    vec3 key=normalize(vec3(-.78,.72,-.48));
-    vec3 rim=normalize(vec3(.22,.75,1.));
+    vec3 key=normalize(kind==9.?vec3(-.76,.73,.33):vec3(-.78,.72,-.48));
+    vec3 rim=normalize(kind==9.?vec3(.48,.67,-.85):vec3(.22,.75,1.));
     float a=max(0.,dot(n,key)),b=max(0.,dot(n,rim));
     float metal=step(.13,tint.r-tint.b)*step(.21,tint.g);
     float sheen=pow(max(0.,dot(n,normalize(key+view))),17.);
     float edge=pow(1.-clamp(dot(n,view),0.,1.),3.);
     vec3 light=vec3(.56,.51,.57)+a*vec3(.72,.63,.49)+b*vec3(.31,.4,.66);
+    if(kind==9.){
+      light+=vec3(.07,.16,.29)*b;
+      metal=max(metal,.53);
+    }
     colour=tint.rgb*light+metal*vec3(.59,.48,.32)*sheen+edge*vec3(.11,.16,.21);
   }
   if(kind==2.){
@@ -97,7 +106,7 @@ void main(){
   vec3 v=vec3(q.x*look.y-q.z*look.x,q.y*look.w-f*look.z,f*look.w+q.y*look.z);
   v.xy+=offset;
   gl_Position=vec4(v.xy*lens,v.z*1.002-0.18,v.z);
-  if(kind!=8.)colour=tint.rgb*gain*(kind>4.5?.81:1.);
+  if(kind!=8.&&kind!=9.)colour=tint.rgb*gain*(kind>4.5?.81:1.);
   uv=(vec2(mod(tint.w,4.),floor(tint.w*.25))+.006+.988*tex)*.25;
   wp=p; mode=kind; depth=v.z;
   if(kind<-.5){uv=tex;colour=tint.rgb;depth=tint.w;}
@@ -116,6 +125,12 @@ uniform vec4 solar;
 ${companionShader}
 float pool(vec3 p){return 1./(1.+dot(p,p));}
 void main(){
+  if(mode>8.5&&mode<9.5){
+    vec3 paint=colour*mix(vec3(.59,.74,.99),vec3(1.,1.,1.),solar.x);
+    paint+=colour*solar.y*vec3(.28,.084,.02);
+    gl_FragColor=vec4(mix(paint,vec3(.09,.18,.32),smoothstep(7.,42.,depth)*.38),1.);
+    return;
+  }
   if(mode>7.5&&mode<8.5){
     gl_FragColor=vec4(mix(colour,vec3(.09,.16,.24),smoothstep(5.,28.,depth)*.23),1.);
     return;
@@ -234,7 +249,7 @@ void main(){
     colourOut=c*illum+vec3(.065,.023,.002)*amber;
     if(c.r>1.12*c.b)colourOut+=c*vec3(.19,.099,.045);
   }
-  if(z< -3.92&&mode!=1.){
+  if(z< -3.92&&abs(mode-1.)>.5){
     float day=solar.x;
     float fire=solar.y;
     float night=1.-day;
@@ -262,6 +277,10 @@ void main(){
       court+=skyLight*runoff*spread*.51;
       court*=.59+.41*smoothstep(.0,1.38,abs(x-7.8));
     }
+    if(p.x>10.7&&h<.087&&h>=0.){
+      vec2 d=p.xz-vec2(${station.x.toFixed(2)},${station.z.toFixed(2)});
+      court*=.48+.52*smoothstep(1.,3.68,length(d));
+    }
     colourOut=mix(colourOut,court,smoothstep(3.92,4.07,-z));
   }
   if(mode>3.5&&mode<4.5&&p.z>32.&&abs(p.y-4.5)<.025){
@@ -275,7 +294,7 @@ void main(){
     fog=mix(fog,vec3(.795,.365,.36),solar.y*.83);
     mist*=.82;
   }
-  if(mode==1.)mist*=.46;
+  if(abs(mode-1.)<.5)mist*=.46;
   gl_FragColor=vec4(mix(colourOut,fog,mist),1.);
 }`;
 
@@ -327,7 +346,7 @@ export function createVault(canvas){
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const uni=Object.fromEntries(['lens','eye','look','clock','solar','post','sleeve','wrist'].map(n=>[n,gl.getUniformLocation(program,n)]));
+  const uni=Object.fromEntries(['lens','eye','look','clock','solar','post','hinge','sleeve','wrist'].map(n=>[n,gl.getUniformLocation(program,n)]));
   const attrs=['position','tex','tint','kind'].map((name,i)=>{
     const id=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(id);
     return [id,[3,2,4,1][i],[0,12,20,36][i]];
@@ -411,6 +430,21 @@ export function createVault(canvas){
     }
     gl.uniform4f(uni.post,0,0,0,0);
   }
+  // Each rigid link is uploaded once, only when the gate first opens.
+  let walker;
+  function drawWalker(pose,pass){
+    if(!pose)return;
+    if(!walker)walker=Object.entries(walkerParts(builders())).map(([id,m])=>[id,batch(m)]);
+    for(const [id,m] of walker){
+      if(!m[pass].count)continue;
+      const [x,y,z,yaw,pitch]=pose[id];
+      gl.uniform4f(uni.post,x,y,z,yaw);
+      gl.uniform2f(uni.hinge,Math.cos(pitch),Math.sin(pitch));
+      draw(m[pass]);
+    }
+    gl.uniform4f(uni.post,0,0,0,0);
+    gl.uniform2f(uni.hinge,1,0);
+  }
   const scratch=builders({stream:true}),motion={};
   const hand=upload(buildHand(builders()));
   function draw({buf,count}){
@@ -443,6 +477,8 @@ export function createVault(canvas){
     gl.clearColor(.036,.1,.18,1);
     const flight=flights[key],axis=wings[key]?.[3]??0;
     const outdoors=key==='sea',seascape=outdoors||gate>0&&key==='hall';
+    gl.uniform2f(uni.hinge,1,0);
+    const rig=seascape?walkerPose(time,cam):null;
     const towardHall=flight?Math.abs(cam.x)<18||Math.sin(cam.yaw)*flight.side<.22:
       key==='hall'||Math.cos(cam.yaw-axis)<.85||(outdoors&&cam.z>-10);
     const visible=towardHall?[rooms.hall]:[];
@@ -503,12 +539,23 @@ export function createVault(canvas){
     }
     for(const mesh of visible)draw(mesh.opaque);
     drawGuards(sentinels,'opaque');
+    drawWalker(rig,'opaque');
     gl.depthMask(false);
     if(seascape){
       ocean(cam,time,sun,lens(canvas.width/canvas.height));
       gl.useProgram(program);
     }
     gl.enable(gl.BLEND);
+    if(rig){
+      // Draw the feet's contact shadows outside the static scenery cache.
+      for(const side of [-1,1]){
+        const [x,y,z]=rig['foot'+side];
+        scratch.floor(x,.058,z,2.58,2.15,0xffffff,11,5,1.28-(y-.57)*2.2);
+      }
+      motion.treads=upload(scratch.finish().opaque,motion.treads);
+      gl.blendFunc(gl.ZERO,gl.ONE_MINUS_SRC_COLOR);
+      draw(motion.treads);
+    }
     if(cat){
       // Multiply a soft contact shadow onto each tread under the cat.
       const {x,z}=cat;
@@ -540,6 +587,7 @@ export function createVault(canvas){
     gl.blendFunc(gl.ONE,gl.ONE);
     for(const mesh of visible)draw(mesh.light);
     drawGuards(sentinels,'light');
+    drawWalker(rig,'light');
     gl.disable(gl.BLEND);gl.depthMask(true);
     // The near view has its own depth range, clear of railings and walls.
     gl.clear(gl.DEPTH_BUFFER_BIT);
