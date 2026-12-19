@@ -11,7 +11,7 @@ test('turn left at sea, tap the walker and walk back to the flight pier',async({
   const location=page.locator('#scene-location');
   await expect(location).toHaveText('The Sea Court');
   const {width,height}=page.viewportSize();
-  const dx=Math.PI/2/lookRates(width,height,isMobile).yaw;
+  const dx=-Math.PI/2/lookRates(width,height,isMobile).yaw;
   const x=(width-dx)*.5,y=height*.42;
   if(isMobile){
     const cdp=await page.context().newCDPSession(page);

@@ -500,8 +500,10 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
     cancel();hover=-1;lastInput=t;
     app.classList.add('has-turned');
     // Incremental motion lets a finger reverse immediately at either pitch limit.
-    cam.yaw-=dx*drag.rates.yaw;
-    cam.pitch=clamp(cam.pitch+dy*drag.rates.pitch,-1.21,1.31);
+    // Match the arrow keys: positive yaw looks right, positive pitch looks up.
+    // Pointer Y increases down the screen.
+    cam.yaw+=dx*drag.rates.yaw;
+    cam.pitch=clamp(cam.pitch-dy*drag.rates.pitch,-1.21,1.31);
     drag.x=e.clientX;drag.y=e.clientY;
   }
   function dragEnd(e){

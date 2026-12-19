@@ -16,7 +16,7 @@ test('two thumbs can move and turn independently, then stop, crouch and jump',as
   await send('touchStart',[a]);
   await expect(up).toHaveClass(/held/);
   await send('touchStart',[a,b]);
-  await send('touchMove',[a,{...b,x:b.x-36}]);
+  await send('touchMove',[a,{...b,x:b.x+36}]);
   await expect(up).toHaveClass(/held/);
   await expect.poll(async()=> (await flower.boundingBox())?.x).toBeLessThan(start.x-10);
   await expect.poll(async()=> (await flower.boundingBox())?.width).toBeGreaterThan(start.width+3);
@@ -52,7 +52,7 @@ test('immersive controls survive landscape rotation without native fullscreen',a
   await expect(page.locator('#map-dialog')).toBeVisible();
 });
 
-test('a landscape thumb drag turns about a quarter circle without moving',async({page,isMobile})=>{
+test('a leftward landscape thumb drag turns left about a quarter circle without moving',async({page,isMobile})=>{
   test.skip(!isMobile,'Touch surfaces only');
   test.setTimeout(66000);
   await page.setViewportSize({width:844,height:390});
@@ -65,7 +65,7 @@ test('a landscape thumb drag turns about a quarter circle without moving',async(
   await send('touchEnd');
   await expect(page.locator('#app')).toHaveClass(/has-turned/);
   await page.keyboard.press('m');
-  await expect(page.locator('#plan-compass')).toHaveAttribute('transform',/rotate\(88\./);
+  await expect(page.locator('#plan-compass')).toHaveAttribute('transform',/rotate\(-88\./);
   await cdp.detach();
 });
 
@@ -119,4 +119,36 @@ test('home screen launches compact and native fullscreen tracks browser state',a
   await expect(page.locator('#focus-tip')).toBeHidden();
   await full.tap();
   await expect(page.locator('#touch-tools')).toBeVisible();
+});
+
+test('the view follows a right/up drag and reverses on a left/down drag without lifting',async({page,isMobile})=>{
+  test.setTimeout(45000);
+  await page.goto('/#hall');
+  await expect(page.locator('canvas.keep')).toBeVisible();
+  const rose=page.locator('.rose');
+  await expect(rose).toBeVisible();
+  // The fixed window moves across the screen opposite the camera.
+  const center=()=>rose.evaluate(el=>[parseFloat(el.style.left),parseFloat(el.style.top)]);
+  const [cx,cy]=await center();
+  const {width,height}=page.viewportSize();
+  const x=width*.64,y=height*.57,dx=isMobile?21:width*.05,dy=isMobile?18:height*.05;
+  const touch=isMobile?await page.context().newCDPSession(page):null;
+  const move=async(x,y)=>touch
+    ?touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y,id:1}]})
+    :page.mouse.move(x,y);
+  if(touch)await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+  else {await page.mouse.move(x,y);await page.mouse.down()}
+  try{
+    await move(x+dx,y-dy);
+    await expect.poll(async()=>{const [u,v]=await center();return u<cx-8&&v>cy+8}).toBe(true);
+    await move(x-dx,y+dy);
+    await expect.poll(async()=>{const [u,v]=await center();return u>cx+8&&v<cy-8}).toBe(true);
+    await move(x,y);
+    await expect.poll(async()=>{const [u,v]=await center();return Math.hypot(u-cx,v-cy)}).toBeLessThan(3);
+  }finally{
+    if(touch){
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await touch.detach();
+    }else await page.mouse.up();
+  }
 });

@@ -27,7 +27,7 @@ test('the hall responds to walking, head movement and the rose window',async({pa
   const {width,height}=page.viewportSize();
   await page.mouse.move(width*.6,height*.59);await page.mouse.down();
   // Keep the window in frame at the higher look sensitivity, even in portrait.
-  await page.mouse.move(width*.50,height*.64,{steps:3});await page.mouse.up();
+  await page.mouse.move(width*.70,height*.54,{steps:3});await page.mouse.up();
   await expect.poll(async()=> (await rose.boundingBox())?.x??Infinity).toBeLessThan(before.x-8);
   await page.locator('#map-control').click();
   await expect(page.locator('#map-dialog')).toBeVisible();

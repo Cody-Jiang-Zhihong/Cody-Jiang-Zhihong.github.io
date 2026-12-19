@@ -1,5 +1,5 @@
 import {coastTime} from './daylight.js';
-import { createWalk } from './walk.js?v=ignition1';
+import { createWalk } from './walk.js?v=look1';
 import { illuminate } from './light.js?v=home3';
 
 const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
@@ -241,7 +241,7 @@ export function createExplorer(win, motion, portrait, visit) {
         world.setPointerCapture(e.pointerId); suppress = true;
         world.classList.add('turning');
       }
-      if(suppress && !reduced()) drag.offset = dx;
+      if(suppress && !reduced()) drag.offset = -dx;
       return;
     }
     if(e.pointerType==='touch' || e.buttons || onPhone()) return;
@@ -264,8 +264,9 @@ export function createExplorer(win, motion, portrait, visit) {
     drag = null;
     if(e.type==='pointercancel' || !suppress) return;
     if(Math.abs(dx)>Math.abs(dy) && Math.abs(dx)>22) {
-      if(initial>=0) look(initial+(dx>0?-1:1));
-      else turn(dx>0?-1:1);
+      const direction = Math.sign(dx);
+      if(initial>=0) look(initial+direction);
+      else turn(direction);
     } else if(Math.abs(dy)>35) step(dy<0?1:-1);
   }
   function enter(node,name,locations) {
