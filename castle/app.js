@@ -1,7 +1,7 @@
 import { mountBook } from './folio.js?v=folio1';
 import { crossing, createTour } from './journey.js?v=home3';
 import { lookThrough } from './telescope.js?v=night1';
-import { createExplorer } from './explore.js?v=breakwater1';
+import { createExplorer } from './explore.js?v=ignition1';
 import { content } from './content.js?v=paw1';
 import { hallway, exhibits } from './scene-map.js?v=night1';
 import { parseRoute, pathFor } from './routes.js?v=home3';

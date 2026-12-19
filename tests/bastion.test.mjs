@@ -57,3 +57,26 @@ test('the walker plants its feet while each rigid link follows its pivot',()=>{
   assert.ok(salute.fist[4]<pose.fist[4]-.88);
   assert.ok(Math.abs(walkerPose(3,{x:0,z}).hull[3]-walkerPose(9,{x:0,z}).hull[3])>.5);
 });
+
+test('both arms clear the side walks and the low approach during a full cycle',()=>{
+  const parts=walkerParts(builders());
+  let lowX=Infinity,side=0;
+  for(let j=0;j<96;j++){
+    for(const dz of [-3.98,0,3.98]){
+      const pose=walkerPose(j/8,{x:13,z:z+dz});
+      for(const id of ['fist','gun']){
+        const [u,y,v,yaw,pitch]=pose[id],mesh=parts[id].opaque;
+        const c=Math.cos(pitch),s=Math.sin(pitch),a=Math.cos(yaw),b=Math.sin(yaw);
+        for(let i=0;i<mesh.length;i+=10){
+          const h=y+mesh[i+1]*c-mesh[i+2]*s;
+          if(h>2.36)continue;
+          const d=mesh[i+1]*s+mesh[i+2]*c;
+          lowX=Math.min(lowX,u+mesh[i]*a+d*b);
+          side=Math.max(side,Math.abs(v-z+d*a-mesh[i]*b));
+        }
+      }
+    }
+  }
+  assert.ok(lowX>x-3.53,lowX);
+  assert.ok(side<3.58,side);
+});

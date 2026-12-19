@@ -1,5 +1,5 @@
-import {bastion} from './bastion.js?v=breakwater1';
-import {mooredShip} from './airship.js?v=harbor1';
+import {bastion} from './bastion.js?v=ignition1';
+import {mooredShip} from './airship.js?v=ignition1';
 // Local coordinates face out to sea. The hinge line is z=0.
 const {cos,sin,PI,abs,min,max}=Math,TAU=PI*2;
 const white=0xffffff,rock=0x547087,deep=0x253b57,stone=0xa6b3bc,ink=0x12243a,

@@ -1,6 +1,6 @@
 // Left of the gate when looking out to sea. The bridge and the flight
 // pier share an axis. Distances along the new causeway increase eastward.
-import {keelZ} from './airship.js?v=harbor1';
+import {keelZ} from './airship.js?v=ignition1';
 export const station={x:16.65,z:keelZ,front:12.05,end:21.25,half:4.75};
 const {x,z,front,end,half}=station;
 const outline=d=>half-Math.max(0,front+1.32-d,d-end+1.32);

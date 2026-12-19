@@ -1,5 +1,6 @@
-import {station} from './bastion.js?v=breakwater1';
-import {walkerParts,walkerPose} from './walker.js?v=breakwater1';
+import {engines,spool,impeller,ignition} from './airship.js?v=ignition1';
+import {station} from './bastion.js?v=ignition1';
+import {walkerParts,walkerPose} from './walker.js?v=ignition1';
 import {buildHand,handPose} from './hand.js?v=constellation1';
 import {loft,loftFloor,onFlight,overlooks} from './lofts.js?v=constellation1';
 import {marshal} from './marshal.js?v=breakwater1';
@@ -7,9 +8,9 @@ import {sentryParts,posture} from './watch.js?v=breakwater1';
 import {cellar} from './cellar.js?v=doorposts1';
 import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=doorposts1';
 import {createOcean} from './tide.js?v=surf2';
-import {seaLife,gateLeaves} from './shore.js?v=breakwater1';
+import {seaLife,gateLeaves} from './shore.js?v=ignition1';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=breakwater1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=ignition1';
 import {companionShader} from './coat.js?v=onyx2';
 import {drawJiJi} from './jiji.js?v=constellation1';
 
@@ -445,6 +446,19 @@ export function createVault(canvas){
     gl.uniform4f(uni.post,0,0,0,0);
     gl.uniform2f(uni.hinge,1,0);
   }
+  const rotors=new Map();
+  function drawRotors(t){
+    for(const engine of engines){
+      const {x,y,z,r}=engine;
+      if(!rotors.has(r))rotors.set(r,upload(impeller(builders(),r).opaque));
+      const {angle}=spool(t,engine);
+      gl.uniform4f(uni.post,x,y,z,0);
+      gl.uniform2f(uni.hinge,Math.cos(angle),Math.sin(angle));
+      draw(rotors.get(r));
+    }
+    gl.uniform2f(uni.hinge,1,0);
+    gl.uniform4f(uni.post,0,0,0,0);
+  }
   const scratch=builders({stream:true}),motion={};
   const hand=upload(buildHand(builders()));
   function draw({buf,count}){
@@ -519,7 +533,8 @@ export function createVault(canvas){
     }
     if(seascape){
       motion.surf=batch(seaLife(scratch,time,sun,splash),motion.surf);
-      visible.push(motion.surf);
+      motion.engines=batch(ignition(scratch,time),motion.engines);
+      visible.push(motion.surf,motion.engines);
     }
     if(cat){
       const ground=(x,z)=>catGround(cat,x,z);
@@ -540,6 +555,7 @@ export function createVault(canvas){
     for(const mesh of visible)draw(mesh.opaque);
     drawGuards(sentinels,'opaque');
     drawWalker(rig,'opaque');
+    if(seascape)drawRotors(time);
     gl.depthMask(false);
     if(seascape){
       ocean(cam,time,sun,lens(canvas.width/canvas.height));

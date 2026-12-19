@@ -14,6 +14,83 @@ const coal=0x101e31,slate=0x334963,steel=0x708fa4,frost=0xc3daeb,blue=0x2459b9,
   lapis=0x10346b,sky=0x518ce0,brass=0xb86b29,gold=0xffbe54,lemon=0xffea97,
   red=0xa8112a,ice=0x72f4ff,ember=0xff472c,white=0xf8fcff;
 const tau=PI*2;
+const pods=[[4.75,3.23,17.59,1.47],[3.42,5.37,19.33,.76]];
+export const engines=[-1,1].flatMap(side=>pods.map(([x,y,d,r],i)=>({
+  x:-d,y,z:keelZ+side*x,r,side,upper:!!i
+})));
+
+// Integrate a gentle run-up rather than multiplying the time by a changing
+// speed. Opposing rotors keep spinning in one direction through the surge.
+export function spool(t,{side,upper}){
+  const a=t*.93+(upper?.58:0);
+  const power=.5-.5*cos(a);
+  const angle=side*((upper?3.87:2.76)*t-1.77*sin(a)+(upper?1.23:0));
+  return {angle,power};
+}
+export function impeller(b,r){
+  const {at,quad,tri,ring,disc}=b;
+  // The shaft runs along world X. Rotate each swept, folded blade around it.
+  at(0,0,0,-PI/2,()=>{
+    const p=(a,k,d)=>[r*k*cos(a),r*k*sin(a),r*d];
+    for(let i=0;i<15;i++){
+      const a=i*tau/15;
+      const tip=p(a,.703,-.025),root=p(a+.39,.225,-.074);
+      const ridge=p(a+.153,.689,-.062),hub=p(a+.565,.225,-.102);
+      quad(root,tip,ridge,hub,i%3?0x3175b8:0x89dcff,0,1);
+      quad(hub,ridge,p(a+.32,.69,.022),p(a+.699,.222,-.032),lapis,0,1);
+      tri(tip,ridge,p(a+.29,.452,-.048),i%3?sky:ice,1,1);
+    }
+    for(let i=0;i<3;i++){
+      const a=i*tau/3;
+      for(let j=0;j<5;j++){
+        const l=a+.126*j,h=l+.13;
+        quad(p(l,.68,-.084),p(h,.68,-.084),p(h,.724,-.084),p(l,.724,-.084),ice,0,1,1.55);
+      }
+    }
+    disc(0,0,-.13*r,.304*r,coal,0,true,1,20);
+    ring(0,0,-.14*r,.277*r,.026*r,ice,true,1,22);
+    disc(0,0,-.156*r,.208*r,0x148fff,0,true,1,18);
+    disc(0,0,-.167*r,.119*r,white,0,true,1,16);
+  });
+  return b.finish();
+}
+
+// Additive exhaust, cooling jets, running lights and spill over the deck.
+// All positions are relative to the moored hull, outside the boarding lane.
+export function ignition(b,t){
+  const {glimmer,beam}=b;
+  for(const e of engines){
+    const {x,y,z,r}=e,{power,angle}=spool(t,e);
+    const heat=.34+.65*power+.053*sin(t*18+y);
+    glimmer(x+.29*r,y,z,1.65*r,0x168cff,.34+heat*.44);
+    glimmer(x+.35*r,y,z,.68*r,0x8eeaff,.48+.57*heat);
+    const len=r*(.48+1.45*heat);
+    for(let j=1;j<=4;j++){
+      const u=j/5;
+      glimmer(x+.17*r+u*len,y,z,r*(.63-.32*u),0x43b6ff,(1-u)*heat*.72);
+    }
+    const p=(a,u,v)=>[x+r*.132+len*v,y+r*u*cos(a),z+r*u*sin(a)];
+    for(let j=0;j<12;j++){
+      const a=j*tau/12+angle,h=a+.37;
+      const f=.56+.265*sin(t*8+j*2.71);
+      beam(p(a,.32,0),p(h,.32,0),p(h+.15,.152,f),p(a+.15,.152,f),0x258bff,.63*heat);
+      if(j%3===0){
+        const d=(t*1.73+j*.21)%1;
+        glimmer(...p(a,.55-.23*d,d),r*.081,ice,(1-d)*heat);
+      }
+    }
+    if(!e.upper){
+      glimmer(x+.54,.16,z-.98*e.side,2.31,0x1176ff,.47*heat);
+      const blink=(.5+.5*cos(3.53*t+e.side))**14;
+      glimmer(-16.7,3.398,keelZ+10.49*e.side,1.89,e.side>0?ice:ember,blink*1.73);
+      for(let j=0;j<7;j++){
+        const d=13.06+j*.75,flash=(.5+.5*cos(t*4.2-j*.95))**5;
+        glimmer(-d,shipHeight(d)+.092,keelZ+1.32*e.side,.46,ice,.72*flash);
+      }
+    }
+  }
+  return b.finish();
+}
 export function mooredShip(b){
   const {at,box,quad,tri,pillar,ring,disc,line,glimmer,floor,face}=b;
   at(0,0,dock.axis,PI/2,()=>{
@@ -86,7 +163,7 @@ export function mooredShip(b){
       line(L(2.9,8.5,18.4),L(2.9,8.5,20.1),.092,white);
       line(L(2.47,7.45,18.28),L(2.47,7.45,22.07),.115,white);
       // Concentric ceramic rings and recessed illuminated turbine vanes.
-      for(const [x,y,z,r] of [[4.75,3.23,17.59,1.47],[3.42,5.37,19.33,.76]]){
+      for(const [x,y,z,r] of pods){
         const P=(a,k,d)=>L(x+cos(a)*k*r,y+sin(a)*k*r,z+d);
         const bands=[[0,.77],[.11,.94,gold],[.35,1,slate],[.75,1.06,blue],[1.15,1.08,sky],[1.32,1.08,frost],
           [2.49,1.02,blue],[2.78,1.08,gold],[3.3,1.07,lapis],[5.9,.9,blue],[6.1,.79,steel],[6.44,.71,coal]];
@@ -96,15 +173,16 @@ export function mooredShip(b){
             const [d0,k]=bands[j-1],[d1,q,c]=bands[j];
             quad(P(a,k,d0),P(h,k,d0),P(h,q,d1),P(a,q,d1),c,0,0,.87+.24*sin(a));
           }
-          quad(P(a,.71,.033),P(h-.06,.71,.033),P(h+.15,.25,.035),P(h,.25,.035),i%3?0x266aab:ice,0,1);
         }
-        disc(s*x,y,z+.069,r*.82,coal,0,true,0,32);
+        disc(s*x,y,z+.089,r*.82,coal,0,true,0,32);
         disc(s*x,y,z+6.42,r*.71,steel,0,true,0,32);
-        ring(s*x,y,z,.72*r,.033,ice,true,1,32);
-        ring(s*x,y,z-.015,.31*r,.042,ice,true,1,22);
-        disc(s*x,y,z-.02,.245*r,steel,0,true,0,22);
-        disc(s*x,y,z-.04,.147*r,lemon,0,true,1,16);
-        glimmer(s*x,y,z-.09,r*1.43,0x238bff,.59);
+        ring(s*x,y,z,.736*r,.024*r,ice,true,1,32);
+        ring(s*x,y,z-.034,.787*r,.048*r,coal,true,0,32);
+        // The fixed collar frames the independently spinning vanes.
+        for(let i=0;i<12;i++){
+          const a=tau*i/12;
+          quad(P(a,.795,-.088),P(a+.33,.795,-.088),P(a+.31,.934,.061),P(a+.02,.934,.061),i%2?frost:steel);
+        }
         for(let i=0;i<6;i++){
           const a=tau*i/6;
           line(P(a,.85,0),P(a,.94,-.03),.057,frost);

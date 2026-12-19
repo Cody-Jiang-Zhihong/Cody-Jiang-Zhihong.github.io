@@ -1,10 +1,10 @@
 import {buildLoft,loftFloor,loft} from './lofts.js?v=constellation1';
-import {shipHeight} from './airship.js?v=harbor1';
+import {shipHeight} from './airship.js?v=ignition1';
 import {flights,flightAt,point,local,west,east,floorLevel,suite} from './levels.js?v=doorposts1';
 import {buildSuite,hearthside,lampLight} from './home.js?v=breakwater1';
 import {buildCellar,cellar,moonwell} from './cellar.js?v=doorposts1';
 import {furnish,mechanisms} from './curios.js?v=home3';
-import {seaCourt} from './shore.js?v=breakwater1';
+import {seaCourt} from './shore.js?v=ignition1';
 // World space is measured in metres. X runs east, Y is height, +Z is north.
 const {sin,cos,PI,hypot,abs,min,max}=Math,TAU=2*PI;
 const white=0xffffff,blue=0x6c91b0,stone=0x6286a4,edge=0x9bafbd,deep=0x284861,ink=0x14283d,
