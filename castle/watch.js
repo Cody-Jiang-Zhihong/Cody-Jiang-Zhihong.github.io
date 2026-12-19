@@ -1,3 +1,4 @@
+import {mantle,lion,axe,marshalPose,dress} from './marshal.js?v=moonwatch1';
 // Original figures modelled in metres. Each armour shell is made
 // from rings with varying oval cross-sections, giving a bevel at every rim.
 const {PI,cos,sin}=Math;
@@ -126,6 +127,7 @@ function skullBadge({tri,quad}){
 
 export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
   const {at,quad,tri,box,face,pillar,line,disc,glimmer}=b;
+  const commander=rank==='marshal';
   const captain=!custodes&&rank==='captain';
   const metal=custodes?0xf0a539:0x1258cd,highlight=custodes?lit:0x438bfc,trim=custodes?0x995223:gold;
   function shell(x,y,z,rx,rz,profile,n=10,striped=false){
@@ -153,9 +155,9 @@ export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
     }
     for(const s of [-1,1])box(x+s*k*.81,y-.94*k,z,.81*k,.34*k,.025,cream,0,1);
   };
-  at(x,custodes?.045:.018,z,custodes?sign*.09:0,()=>{
-    disc(0,.003,0,.76,0x201c29,0,false,0,22);
-    if(custodes){
+  at(x,commander?.005:custodes?.045:.018,z,custodes&&!commander?sign*.09:0,()=>{
+    if(!commander)disc(0,.003,0,.76,0x201c29,0,false,0,22);
+    if(custodes&&!commander){
       // A crimson cloak falls in pleats behind the gilded cuirass.
       const fold=(i,q)=>[(i-6)*(.086+.042*q),2.43-q*(2.31-.03*cos(i*2)),.33+.19*q+.071*cos(PI*i)-.005*(i-6)**2];
       for(let i=0;i<12;i++){
@@ -180,6 +182,7 @@ export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
     }
     if(rig)rig.legs=b.finish();
     if(captain)regalia(b,gem);
+    if(commander)mantle(b,gem);
     if(!custodes){
 
       box(0,1.48,.37,.71,.88,.43,metal);
@@ -244,7 +247,7 @@ export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
         box(0,2.617,0,.068,.038,.252,helm);
       }
     }
-    if(captain){
+    if(captain||commander){
       gem(0,2.479,-.304,.04,ruby);
       for(const s of [-1,1])for(let j=0;j<5;j++){
         const a=.28+j*.222,h=2.484+.035*j/5;
@@ -325,7 +328,10 @@ export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
         }
       });
     }
-    if(custodes){
+    if(commander){
+      lion(b,shell,gem);
+      axe(b,gem);
+    }else if(custodes){
       at(.815*sign,0,-.428,0,()=>{
         pillar(0,.005,0,.037,2.9,iron,8);
         for(const h of [.04,.41,1.49,1.89,2.52,2.841])pillar(0,h,0,.061,.097,gold,8);
@@ -345,7 +351,8 @@ export function sentinel(b,x,z,sign,custodes=false,rig,rank='marine'){
 export function sentryParts(b,side,rank='marine'){
   const parts={};
   const overlook=rank==='warden';
-  sentinel(b,0,0,side,overlook,parts,rank);
+  const commander=rank==='marshal';
+  sentinel(b,0,0,commander?-1:side,overlook||commander,parts,rank);
   if(overlook){
     // Pitch the helmet, crest and eye lights as one around the neck.
     const c=cos(.49),s=sin(.49),pivot=2.29;
@@ -356,10 +363,12 @@ export function sentryParts(b,side,rank='marine'){
     }
   }
   parts.arms=b.finish();
+  if(commander)dress(parts);
   return parts;
 }
 
 export function posture([,x,z,base,rank,height],time,cam,index){
+  if(rank==='marshal')return marshalPose(time);
   const phase=1.975*index+z*.31, t=time*(.91+.07*Math.sin(phase));
   if(rank==='warden'){
     const turn=base+.024*sin(.73*t+phase),y=height+.012*sin(t*1.44+phase);

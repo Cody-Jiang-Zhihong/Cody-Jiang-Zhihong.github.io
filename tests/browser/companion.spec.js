@@ -13,7 +13,15 @@ test('JiJi comes when called, can be petted, and stays with the visitor upstairs
   if(isMobile){
     const cdp=await page.context().newCDPSession(page);
     const {width,height}=page.viewportSize();
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:width*.51,y:height*.674}]});
+    // Summon on open floor. Pressing JiJi's hit area is the separate pet action.
+    const point=await page.evaluate(([w,h])=>{
+      for(const v of [.61,.59,.63,.674])for(const u of [.51,.4,.6]){
+        const x=w*u,y=h*v;
+        if(document.elementFromPoint(x,y)?.matches('canvas.keep'))return {x,y};
+      }
+    },[width,height]);
+    expect(point).toBeDefined();
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
     await expect(page.locator('#scene-announcement')).toContainText('JiJi comes');
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await cdp.detach();

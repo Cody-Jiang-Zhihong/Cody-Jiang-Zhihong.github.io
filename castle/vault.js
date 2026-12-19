@@ -1,12 +1,13 @@
 import {buildHand,handPose} from './hand.js?v=constellation1';
 import {loft,loftFloor,onFlight,overlooks} from './lofts.js?v=constellation1';
-import {sentryParts,posture} from './watch.js?v=constellation1';
+import {marshal} from './marshal.js?v=moonwatch1';
+import {sentryParts,posture} from './watch.js?v=moonwatch1';
 import {cellar} from './cellar.js?v=doorposts1';
 import {flightAt,floorLevel,flights,run,west,posts} from './levels.js?v=doorposts1';
 import {createOcean} from './tide.js?v=surf2';
 import {seaLife,gateLeaves} from './shore.js?v=harbor1';
 import {paintAtlas} from './glass.js';
-import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=constellation1';
+import {builders,buildCastle,liveObjects,wings,localPoint,heightAt} from './masonry.js?v=moonwatch1';
 import {companionShader} from './coat.js?v=onyx2';
 import {drawJiJi} from './jiji.js?v=constellation1';
 
@@ -46,6 +47,21 @@ void main(){
   float phase=dot(p,vec3(13.57,2.7,21.32));
   float gain=1.;
   vec2 offset=vec2(0.);
+  if(kind==8.){
+    vec3 n=vec3(tex,tint.w);
+    float c=cos(post.w),s=sin(post.w);
+    n.xz=mat2(c,-s,s,c)*n.xz;
+    vec3 view=normalize(eye-p);
+    if(dot(n,view)<0.)n=-n;
+    vec3 key=normalize(vec3(-.78,.72,-.48));
+    vec3 rim=normalize(vec3(.22,.75,1.));
+    float a=max(0.,dot(n,key)),b=max(0.,dot(n,rim));
+    float metal=step(.13,tint.r-tint.b)*step(.21,tint.g);
+    float sheen=pow(max(0.,dot(n,normalize(key+view))),17.);
+    float edge=pow(1.-clamp(dot(n,view),0.,1.),3.);
+    vec3 light=vec3(.56,.51,.57)+a*vec3(.72,.63,.49)+b*vec3(.31,.4,.66);
+    colour=tint.rgb*light+metal*vec3(.59,.48,.32)*sheen+edge*vec3(.11,.16,.21);
+  }
   if(kind==2.){
     float ripple=sin(tex.y*7.-t*2.5+p.x*1.3)+.43*cos(tex.y*12.-t*3.3+p.z);
     p.x+=.116*tex.y*ripple;p.z-=tex.y*(.18+.14*ripple);
@@ -81,7 +97,7 @@ void main(){
   vec3 v=vec3(q.x*look.y-q.z*look.x,q.y*look.w-f*look.z,f*look.w+q.y*look.z);
   v.xy+=offset;
   gl_Position=vec4(v.xy*lens,v.z*1.002-0.18,v.z);
-  colour=tint.rgb*gain*(kind>4.5?.81:1.);
+  if(kind!=8.)colour=tint.rgb*gain*(kind>4.5?.81:1.);
   uv=(vec2(mod(tint.w,4.),floor(tint.w*.25))+.006+.988*tex)*.25;
   wp=p; mode=kind; depth=v.z;
   if(kind<-.5){uv=tex;colour=tint.rgb;depth=tint.w;}
@@ -100,6 +116,10 @@ uniform vec4 solar;
 ${companionShader}
 float pool(vec3 p){return 1./(1.+dot(p,p));}
 void main(){
+  if(mode>7.5&&mode<8.5){
+    gl_FragColor=vec4(mix(colour,vec3(.09,.16,.24),smoothstep(5.,28.,depth)*.23),1.);
+    return;
+  }
   if(mode>6.5&&mode<7.5){
     vec3 shade=mix(vec3(1.02,.95,.895),vec3(.83,.93,1.07),smoothstep(.06,.66,wp.x));
     gl_FragColor=vec4(colour*shade,1.);return;
@@ -119,6 +139,10 @@ void main(){
   float x=abs(p.x);
   float z=p.z;
   vec3 colourOut;
+  // The moon spans the edge of the bedroom lighting region.
+  if(mode>.5&&mode<1.5&&z>75.&&p.y>16.){
+    gl_FragColor=vec4(c*1.07,1.);return;
+  }
   if(p.x< -14.001&&p.z>19.7){
     vec3 q=vec3(abs(z-${(west.z+cellar.axis).toFixed(2)}),p.y+${(-west.end).toFixed(2)},-p.x-${(14+cellar.offset).toFixed(2)});
     float lamp=pool((vec3(q.xy,abs(q.z-13.3))-vec3(3.38,3.25,2.475))*.86);
@@ -239,6 +263,10 @@ void main(){
       court*=.59+.41*smoothstep(.0,1.38,abs(x-7.8));
     }
     colourOut=mix(colourOut,court,smoothstep(3.92,4.07,-z));
+  }
+  if(mode>3.5&&mode<4.5&&p.z>32.&&abs(p.y-4.5)<.025){
+    vec2 feet=p.xz-vec2(${marshal[1]},${marshal[2]});
+    colourOut*=.37+.63*smoothstep(.29,1.35,length(feet*vec2(.88,1.2)));
   }
   float mist=1.-exp(-max(0.,depth-3.)*.012);
   vec3 fog=vec3(.096,.237,.34)+vec3(.06,.08,.1)*smoothstep(3.,17.,p.y);
@@ -365,9 +393,9 @@ export function createVault(canvas){
 
   // Standard armour is shared by stance. The captain has his own silhouette.
   const stances=new Map(),helmets=new Map();
-  const watch=[...posts,...overlooks];
+  const watch=[...posts,...overlooks,marshal];
   const guards=watch.map(([,,,,rank],i)=>{
-    const side=rank==='lieutenant'||i%2?1:-1,stance=rank==='captain'||rank==='warden'?rank:side;
+    const side=rank==='lieutenant'||i%2?1:-1,stance=rank==='captain'||rank==='warden'||rank==='marshal'?rank:side;
     if(!stances.has(stance)||!helmets.has(rank)){
       const {helm,...body}=sentryParts(builders(),side,rank);
       if(!stances.has(stance))stances.set(stance,Object.entries(body).map(([part,m])=>[part,batch(m)]));
@@ -465,7 +493,11 @@ export function createVault(canvas){
     const sentinels=[];
     for(const [i,post] of watch.entries()){
       const [,x,z]=post;
-      if(z< -4?!seascape:!towardHall)continue;
+      if(post===marshal){
+        // Visible through the arch and inside the terrace, including when
+        // the hall is culled as the visitor faces the parapet.
+        if(!visible.includes(rooms.terrace))continue;
+      }else if(z< -4?!seascape:!towardHall)continue;
       if((x-cam.x)*Math.sin(cam.yaw)+(z-cam.z)*Math.cos(cam.yaw)<-2)continue;
       sentinels.push([i,posture(post,time,cam,i)]);
     }

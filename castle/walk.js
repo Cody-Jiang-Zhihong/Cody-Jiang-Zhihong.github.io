@@ -1,3 +1,4 @@
+import {marshal} from './marshal.js?v=moonwatch1';
 import {walkControls} from './controls.js?v=swipe2';
 import {loft,onFlight,mouth,nextFloor,upperClear} from './lofts.js?v=constellation1';
 import {dock,gangway,keelZ} from './airship.js?v=harbor1';
@@ -5,9 +6,9 @@ import {flightAt,flights,west,east,local,top,atPost,chamberClear,suite} from './
 import {cellar,cellarClear} from './cellar.js?v=doorposts1';
 import {pieces,inRoom,occupied} from './furniture.js?v=home3';
 import {coastTime} from './daylight.js';
-import {createVault,lens,project,pawHeight} from './vault.js?v=constellation1';
+import {createVault,lens,project,pawHeight} from './vault.js?v=moonwatch1';
 import {createJiJi} from './jiji.js?v=constellation1';
-import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=constellation1';
+import {globalPoint,localPoint,wings,heightAt,fixtures,ledger} from './masonry.js?v=moonwatch1';
 
 const {sin,cos,PI,min,max,abs,hypot,atan2}=Math;
 const clamp=(n,a,b)=>min(b,max(a,n));
@@ -69,7 +70,7 @@ export function clear(x,z,upper=false){
     if(a>5.69)return false;
     return true;
   }
-  if(area==='terrace')return hypot(abs(u)-3.37,v-9.7)>.8;
+  if(area==='terrace')return hypot(abs(u)-3.37,v-9.7)>.8&&hypot(x-marshal[1],z-marshal[2])>1.36;
   if(hypot(abs(u)-(w-1.41),v-4)<.77)return false;
   for(const [i,[a,,b]] of fixtures[area].entries()){
     const width=i===1?2.03:y?1.5:1.93;
@@ -806,10 +807,8 @@ export function createWalk(win,chime,visit,onError,reduced=()=>false){
   $('plan-terrace').addEventListener('click',()=>{
     $('map-dialog').close();
     if(!walking)return;
-    if(zone!=='terrace'){
-      walkTo(9.5,30.05);
-      auto.push([9.5,36.45]);
-    }
+    // Stop just inside the arch, with supper and the marshal in view.
+    if(zone!=='terrace')approach(4);
     resume();
   });
   function returnToHall(){

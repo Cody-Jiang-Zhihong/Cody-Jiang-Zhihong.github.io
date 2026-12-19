@@ -1,7 +1,7 @@
 import {buildLoft,loftFloor,loft} from './lofts.js?v=constellation1';
 import {shipHeight} from './airship.js?v=harbor1';
 import {flights,flightAt,point,local,west,east,floorLevel,suite} from './levels.js?v=doorposts1';
-import {buildSuite,hearthside,lampLight} from './home.js?v=constellation1';
+import {buildSuite,hearthside,lampLight} from './home.js?v=moonwatch1';
 import {buildCellar,cellar,moonwell} from './cellar.js?v=doorposts1';
 import {furnish,mechanisms} from './curios.js?v=home3';
 import {seaCourt} from './shore.js?v=harbor1';
@@ -671,8 +671,8 @@ export function buildCastle(){
       for(let j=0;j<4;j++)face(x,h-1.5-j*1.84,z-r,.3,.86,hot,0,1);
     }
     for(let j=0;j<25;j++)pillar(j*6-72,-30,57+rand()*9,11,37+rand()*16,blue,5,0);
-    glimmer(0,16,46,26,0xffcf73,.65);
-    disc(0,16,46,6,hot,0,true,1);
+    glimmer(0,19.15,46,26,0xffcf73,.65);
+    disc(0,19.15,46,6,hot,0,true,1);
     for(let j=0;j<360;j++)glimmer((rand()-.5)*150,rand()*60,54,.068+rand()*.137,hot,2);
     motes(11,12,0,12,125);
   }
